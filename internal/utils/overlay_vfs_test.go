@@ -3,7 +3,7 @@ package utils
 import (
 	"testing"
 
-	"github.com/microsoft/typescript-go/shim/vfs"
+	"github.com/microsoft/TypeScript/tsc/shim/vfs"
 	"gotest.tools/v3/assert"
 )
 
