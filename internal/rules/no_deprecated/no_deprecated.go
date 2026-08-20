@@ -4,8 +4,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/microsoft/typescript-go/shim/ast"
-	"github.com/microsoft/typescript-go/shim/checker"
+	"github.com/microsoft/TypeScript/tsc/shim/ast"
+	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
@@ -189,7 +189,7 @@ var NoDeprecatedRule = rule.Rule{
 				if extends := ast.GetClassExtendsHeritageElement(container); extends != nil {
 					superTypeNodes = append(superTypeNodes, extends)
 				}
-				superTypeNodes = append(superTypeNodes, ast.GetImplementsTypeNodes(container)...)
+				superTypeNodes = append(superTypeNodes, ast.GetImplementsHeritageClauseElements(container)...)
 			}
 
 			isStatic := ast.HasStaticModifier(declaration)
