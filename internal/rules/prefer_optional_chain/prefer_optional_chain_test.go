@@ -11,6 +11,15 @@ import (
 func TestPreferOptionalChainRule(t *testing.T) {
 	t.Parallel()
 	validCases := []rule_tester.ValidTestCase{
+		{Code: `declare const a: { p: string }; declare const p: string; a.p !== p || a.p.length === 0;`},
+		{Code: `declare const a: { p: string | null }; declare const p: string; a.p !== p || a.p.length === 0;`},
+		{Code: `declare const a: { p: { q: number } | null }; a.p !== a || a.p.q === 0;`},
+		{Code: `declare const a: { p: string }; declare const p: string; a.p != p || a.p.length === 0;`},
+		{Code: `declare const a: { p: string | null }; declare const p: string; a.p != p || a.p.length === 0;`},
+		{Code: `declare const a: { p: { q: number } | null }; a.p != a || a.p.q === 0;`},
+		{Code: `declare const a: { p: string }; declare const p: string; a.p == p || a.p.length === 0;`},
+		{Code: `declare const a: { p: string | null }; declare const p: string; a.p == p || a.p.length === 0;`},
+		{Code: `declare const a: { p: { q: number } | null }; a.p == a || a.p.q === 0;`},
 		{Code: `foo || {};`},
 		{Code: `foo || ({} as any);`},
 		{Code: `(foo || {})?.bar;`},
@@ -4649,6 +4658,14 @@ x?.s && x.s.t && x.s.t.length;`},
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
 		},
 	)
+	invalidCases = append(invalidCases, rule_tester.InvalidTestCase{
+		Code:   `declare const a: { p: { q: number | undefined } | undefined }; a.p === undefined || a.p.q === undefined;`,
+		Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain", Suggestions: []rule_tester.InvalidTestCaseSuggestion{{MessageId: "optionalChainSuggest", Output: `declare const a: { p: { q: number | undefined } | undefined }; a.p?.q === undefined;`}}}},
+	}, rule_tester.InvalidTestCase{
+		Code:   `declare const a: { p: { q: number | null } | null }; a.p == null || a.p.q == null;`,
+		Output: []string{`declare const a: { p: { q: number | null } | null }; a.p?.q == null;`},
+		Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+	})
 
 	validCases = append(validCases,
 		rule_tester.ValidTestCase{Code: `declare const o: { lockfile?: { kind: string } } | undefined; o === undefined || o.lockfile?.kind !== "x";`},
