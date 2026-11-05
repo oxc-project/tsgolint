@@ -1448,6 +1448,24 @@ interface Target<A, B> {
 declare const from: Sender<number, Fruit>;
 const to: Target<Fruit, number> = from;
 `},
+		{Code: `
+enum Fruit {
+  Apple,
+}
+
+declare const fruits: Fruit[];
+const maybeFruits: Fruit[] | undefined = fruits;
+    `},
+		{Code: `
+type Delegate<T> = {
+  findMany(args: T): T[];
+  count(args: T): number;
+  [index: number]: T;
+};
+
+declare const client: Delegate<{ a: 1 }> | Delegate<{ b: 2 }>;
+const same: Delegate<{ a: 1 }> | Delegate<{ b: 2 }> = client;
+    `},
 	}, []rule_tester.InvalidTestCase{
 		{Code: `
 enum Fruit {
@@ -2902,5 +2920,21 @@ interface Target<A, B> {
 declare const from: Sender<Fruit, number>;
 const to: Target<Fruit, number> = from;
 `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "unsafeEnumAssignment", Line: 15}}},
+		{Code: `
+enum Fruit {
+  Apple,
+}
+
+declare const numbers: number[];
+const fruits: Fruit[] | undefined = numbers;
+      `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "unsafeEnumAssignment"}}},
+		{Code: `
+enum Fruit {
+  Apple,
+}
+
+declare const numbers: number[] | string[];
+const fruits: Fruit[] | undefined = numbers;
+      `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "unsafeEnumAssignment"}}},
 	})
 }
