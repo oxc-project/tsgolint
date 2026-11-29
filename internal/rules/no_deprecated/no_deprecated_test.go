@@ -2909,6 +2909,49 @@ void { normalVariable };`,
 			},
 		},
 		{
+			Code: `
+class Base {
+  /** @deprecated Use other. */
+  method(): void {}
+}
+class Sub extends Base {
+  override method(): void {}
+}
+new Sub().method();
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "deprecatedWithReason",
+					Line:      9,
+					Column:    11,
+					EndLine:   9,
+					EndColumn: 17,
+				},
+			},
+		},
+		{
+			Code: `
+interface Base {
+  /** @deprecated Use other. */
+  value: number;
+}
+interface Override extends Base {
+  value: number;
+}
+declare const override: Override;
+override.value;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "deprecatedWithReason",
+					Line:      10,
+					Column:    10,
+					EndLine:   10,
+					EndColumn: 15,
+				},
+			},
+		},
+		{
 			Code: `import { deprecatedVariable } from './deprecated';
 deprecatedVariable;`,
 			Errors: []rule_tester.InvalidTestCaseError{
