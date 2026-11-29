@@ -336,8 +336,10 @@ func getValueTypesOfArrayLike(
 		return checker.Checker_getTypeArguments(typeChecker, t)
 	}
 
-	if numberIndexType := utils.GetNumberIndexType(typeChecker, t); numberIndexType != nil {
-		return []*checker.Type{numberIndexType}
+	if typeChecker.IsArrayLikeType(t) {
+		if numberIndexType := utils.GetNumberIndexType(typeChecker, t); numberIndexType != nil {
+			return []*checker.Type{numberIndexType}
+		}
 	}
 
 	if checker.Type_objectFlags(t)&checker.ObjectFlagsReference != 0 {
