@@ -273,6 +273,12 @@ var NoUnnecessaryTypeAssertionRule = rule.Rule{
 				checker.Checker_isTypeAssignableTo(ctx.TypeChecker, b, a)
 		}
 
+		hasUndefinedConstituent := func(t *checker.Type) bool {
+			return slices.ContainsFunc(utils.UnionTypeParts(t), func(part *checker.Type) bool {
+				return utils.IsTypeFlagSet(part, checker.TypeFlagsUndefined)
+			})
+		}
+
 		areUnionPartsEquivalentIgnoringUndefined := func(uncast, cast *checker.Type) bool {
 			uncastParts := utils.Set[*checker.Type]{}
 			for _, part := range utils.UnionTypeParts(uncast) {
@@ -394,8 +400,8 @@ var NoUnnecessaryTypeAssertionRule = rule.Rule{
 			}
 
 			if compilerOptions.ExactOptionalPropertyTypes.IsTrue() &&
-				utils.IsTypeFlagSet(uncast, checker.TypeFlagsUndefined) &&
-				utils.IsTypeFlagSet(cast, checker.TypeFlagsUndefined) {
+				hasUndefinedConstituent(uncast) &&
+				hasUndefinedConstituent(cast) {
 				return areUnionPartsEquivalentIgnoringUndefined(uncast, cast)
 			}
 
