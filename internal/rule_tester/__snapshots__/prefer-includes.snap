@@ -567,3 +567,12 @@ Message: Use 'includes()' method instead.
      |           ~~~~~~~~~~~~~~~~~~~
    7 |         }
 ---
+
+[TestPreferIncludesRule/invalid-60 - 1]
+Diagnostic 1: preferStringIncludes (3:30 - 3:43)
+Message: Use `String#includes()` method with a string instead.
+   2 |         let re = /abc/;
+   3 |         export const found = re.test('xyz');
+     |                              ~~~~~~~~~~~~~~
+   4 |       
+---

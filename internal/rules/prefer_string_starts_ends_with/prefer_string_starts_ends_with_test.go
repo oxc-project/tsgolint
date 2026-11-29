@@ -453,6 +453,33 @@ func TestPreferStringStartsEndsWithRule(t *testing.T) {
       `,
 			Options: rule_tester.OptionsFromJSON[PreferStringStartsEndsWithOptions](`{"allowSingleElementEquality":"always"}`),
 		},
+		{
+			Code: `
+        let pattern = /^a/;
+        pattern = /^b/;
+        export function f(s: string) {
+          return pattern.test(s);
+        }
+      `,
+		},
+		{
+			Code: `
+        let prefix = 'a';
+        prefix = 'ab';
+        export function hasPrefix(s: string) {
+          return s.slice(0, 1) === prefix;
+        }
+      `,
+		},
+		{
+			Code: `
+        let expected: RegExpMatchArray | null = null;
+        expected = 'a'.match(/a/);
+        export function same(s: string) {
+          return s.match(/^a/) === expected;
+        }
+      `,
+		},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
@@ -1611,6 +1638,39 @@ func TestPreferStringStartsEndsWithRule(t *testing.T) {
           s.startsWith(needle);
         }
       `},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: `preferStartsWith`,
+				},
+			},
+		},
+		{
+			Code: `
+        let pattern = /^a/;
+        export function f(s: string) {
+          return pattern.test(s);
+        }
+      `,
+			Output: []string{`
+        let pattern = /^a/;
+        export function f(s: string) {
+          return s.startsWith("a");
+        }
+      `},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: `preferStartsWith`,
+				},
+			},
+		},
+		{
+			Code: `
+        export function starts(s: string, empty: boolean) {
+          let needle = 'a';
+          if (empty) needle = '';
+          return s[0] === needle;
+        }
+      `,
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: `preferStartsWith`,

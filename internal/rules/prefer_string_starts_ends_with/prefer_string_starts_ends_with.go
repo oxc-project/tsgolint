@@ -191,16 +191,8 @@ var PreferStringStartsEndsWithRule = rule.Rule{
 				return node.Text(), true
 			}
 
-			if ast.IsIdentifier(node) {
-				symbol := ctx.TypeChecker.GetSymbolAtLocation(node)
-				if symbol == nil || symbol.ValueDeclaration == nil || !ast.IsVariableDeclaration(symbol.ValueDeclaration) {
-					return "", false
-				}
-				decl := symbol.ValueDeclaration.AsVariableDeclaration()
-				if decl.Initializer == nil {
-					return "", false
-				}
-				return staticString(decl.Initializer)
+			if initializer := utils.GetConstantVariableInitializer(ctx.TypeChecker, node); initializer != nil {
+				return staticString(initializer)
 			}
 
 			return "", false
@@ -226,16 +218,8 @@ var PreferStringStartsEndsWithRule = rule.Rule{
 			if utils.IsUndefinedLiteral(node) {
 				return nullishKindUndefined
 			}
-			if ast.IsIdentifier(node) {
-				symbol := ctx.TypeChecker.GetSymbolAtLocation(node)
-				if symbol == nil || symbol.ValueDeclaration == nil || !ast.IsVariableDeclaration(symbol.ValueDeclaration) {
-					return nullishKindUnknown
-				}
-				decl := symbol.ValueDeclaration.AsVariableDeclaration()
-				if decl.Initializer == nil {
-					return nullishKindUnknown
-				}
-				return getNullishKind(decl.Initializer)
+			if initializer := utils.GetConstantVariableInitializer(ctx.TypeChecker, node); initializer != nil {
+				return getNullishKind(initializer)
 			}
 			return nullishKindUnknown
 		}
@@ -422,15 +406,11 @@ var PreferStringStartsEndsWithRule = rule.Rule{
 					flags = args[1].AsStringLiteral().Text
 				}
 			case ast.IsIdentifier(node):
-				symbol := ctx.TypeChecker.GetSymbolAtLocation(node)
-				if symbol == nil || symbol.ValueDeclaration == nil || !ast.IsVariableDeclaration(symbol.ValueDeclaration) {
+				initializer := utils.GetConstantVariableInitializer(ctx.TypeChecker, node)
+				if initializer == nil {
 					return nil, false
 				}
-				decl := symbol.ValueDeclaration.AsVariableDeclaration()
-				if decl.Initializer == nil {
-					return nil, false
-				}
-				return parseRegExp(decl.Initializer)
+				return parseRegExp(initializer)
 			default:
 				return nil, false
 			}
