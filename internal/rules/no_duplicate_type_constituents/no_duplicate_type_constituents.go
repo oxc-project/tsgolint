@@ -408,12 +408,17 @@ var NoDuplicateTypeConstituentsRule = rule.Rule{
 					return
 				}
 
+				parent := node.Parent
+				for parent.Kind == ast.KindParenthesizedType {
+					parent = parent.Parent
+				}
+
 				checkDuplicate(node, func(constituentNodeType *checker.Type, constituentNode *ast.Node) {
-					if !ast.IsParameterDeclaration(node.Parent) {
+					if !ast.IsParameterDeclaration(parent) {
 						return
 					}
-					param := node.Parent.AsParameterDeclaration()
-					if param.QuestionToken == nil || ast.IsParameterPropertyDeclaration(node.Parent, node.Parent.Parent) {
+					param := parent.AsParameterDeclaration()
+					if param.QuestionToken == nil || ast.IsParameterPropertyDeclaration(parent, parent.Parent) {
 						return
 					}
 					if utils.IsTypeFlagSet(constituentNodeType, checker.TypeFlagsUndefined) {
