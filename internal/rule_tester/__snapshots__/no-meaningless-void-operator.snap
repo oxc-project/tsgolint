@@ -131,3 +131,11 @@ Message: void operator is useless here; it should only discard a call's return v
    4 | void [1, 2];
      | ~~~~~~~~~~~
 ---
+
+[TestNoMeaninglessVoidOperatorRule/invalid-17 - 1]
+Diagnostic 1: meaninglessVoidOperator (1:1 - 1:35)
+Message: void operator shouldn't be used on void; it should convey that a return value is being ignored
+   1 | void /** @type {unknown} */ (run());
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   2 | /** @returns {void} */
+---
