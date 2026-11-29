@@ -92,17 +92,18 @@ var NoFloatingPromisesRule = rule.Rule{
 
 		addAwait := func(
 			expression *ast.Expression,
-			node *ast.ExpressionStatement,
+			node *ast.Node,
+			rawExpression *ast.Expression,
 		) []rule.RuleFix {
 			if ast.IsVoidExpression(expression) {
 				voidTokenRange := scanner.GetRangeOfTokenAtPosition(ctx.SourceFile, expression.Pos())
 				return []rule.RuleFix{rule.RuleFixReplaceRange(voidTokenRange, "await")}
 			}
-			if isHigherPrecedenceThanUnary(node.Expression) {
-				return []rule.RuleFix{rule.RuleFixInsertBefore(ctx.SourceFile, &node.Node, "await ")}
+			if isHigherPrecedenceThanUnary(rawExpression) {
+				return []rule.RuleFix{rule.RuleFixInsertBefore(ctx.SourceFile, node, "await ")}
 			}
 			return []rule.RuleFix{
-				rule.RuleFixInsertBefore(ctx.SourceFile, &node.Node, "await ("),
+				rule.RuleFixInsertBefore(ctx.SourceFile, node, "await ("),
 				rule.RuleFixInsertAfter(expression, ")"),
 			}
 		}
@@ -414,6 +415,70 @@ var NoFloatingPromisesRule = rule.Rule{
 			}
 		}
 
+		checkNode := func(node *ast.Node, rawExpression *ast.Expression, isRoot bool) {
+			expression := ast.SkipParentheses(rawExpression)
+
+			if isKnownSafePromiseReturn(expression) {
+				return
+			}
+
+			result := isUnhandledPromise(expression, isRoot)
+
+			if result == nil {
+				return
+			}
+			if result.promiseArray {
+				var msg rule.RuleMessage
+				if opts.IgnoreVoid {
+					msg = buildFloatingPromiseArrayVoidMessage()
+				} else {
+					msg = buildFloatingPromiseArrayMessage()
+				}
+				ctx.ReportDiagnostic(buildDiagnostic(result, msg))
+			} else if opts.IgnoreVoid {
+				var msg rule.RuleMessage
+				if result.nonFunctionHandler != nil {
+					msg = buildFloatingUselessRejectionHandlerVoidMessage()
+				} else {
+					msg = buildFloatingVoidMessage()
+				}
+
+				ctx.ReportDiagnosticWithSuggestions(buildDiagnostic(result, msg), func() []rule.RuleSuggestion {
+					return []rule.RuleSuggestion{
+						{
+							Message: buildFloatingFixVoidMessage(),
+							FixesArr: func() []rule.RuleFix {
+								if isHigherPrecedenceThanUnary(rawExpression) {
+									return []rule.RuleFix{rule.RuleFixInsertBefore(ctx.SourceFile, node, "void ")}
+								}
+								return []rule.RuleFix{
+									rule.RuleFixInsertBefore(ctx.SourceFile, node, "void ("),
+									rule.RuleFixInsertAfter(expression, ")"),
+								}
+							}(),
+						},
+						{
+							Message:  buildFloatingFixAwaitMessage(),
+							FixesArr: addAwait(expression, node, rawExpression),
+						},
+					}
+				})
+			} else {
+				var msg rule.RuleMessage
+				if result.nonFunctionHandler != nil {
+					msg = buildFloatingUselessRejectionHandlerMessage()
+				} else {
+					msg = buildFloatingMessage()
+				}
+				ctx.ReportDiagnosticWithSuggestions(buildDiagnostic(result, msg), func() []rule.RuleSuggestion {
+					return []rule.RuleSuggestion{{
+						Message:  buildFloatingFixAwaitMessage(),
+						FixesArr: addAwait(expression, node, rawExpression),
+					}}
+				})
+			}
+		}
+
 		return rule.RuleListeners{
 			ast.KindExpressionStatement: func(node *ast.Node) {
 				exprStatement := node.AsExpressionStatement()
@@ -422,66 +487,12 @@ var NoFloatingPromisesRule = rule.Rule{
 					return
 				}
 
-				expression := ast.SkipParentheses(exprStatement.Expression)
-
-				if isKnownSafePromiseReturn(expression) {
-					return
-				}
-
-				result := isUnhandledPromise(expression, true)
-
-				if result == nil {
-					return
-				}
-				if result.promiseArray {
-					var msg rule.RuleMessage
-					if opts.IgnoreVoid {
-						msg = buildFloatingPromiseArrayVoidMessage()
-					} else {
-						msg = buildFloatingPromiseArrayMessage()
-					}
-					ctx.ReportDiagnostic(buildDiagnostic(result, msg))
-				} else if opts.IgnoreVoid {
-					var msg rule.RuleMessage
-					if result.nonFunctionHandler != nil {
-						msg = buildFloatingUselessRejectionHandlerVoidMessage()
-					} else {
-						msg = buildFloatingVoidMessage()
-					}
-
-					ctx.ReportDiagnosticWithSuggestions(buildDiagnostic(result, msg), func() []rule.RuleSuggestion {
-						return []rule.RuleSuggestion{
-							{
-								Message: buildFloatingFixVoidMessage(),
-								FixesArr: func() []rule.RuleFix {
-									if isHigherPrecedenceThanUnary(exprStatement.Expression) {
-										return []rule.RuleFix{rule.RuleFixInsertBefore(ctx.SourceFile, node, "void ")}
-									}
-									return []rule.RuleFix{
-										rule.RuleFixInsertBefore(ctx.SourceFile, node, "void ("),
-										rule.RuleFixInsertAfter(expression, ")"),
-									}
-								}(),
-							},
-							{
-								Message:  buildFloatingFixAwaitMessage(),
-								FixesArr: addAwait(expression, exprStatement),
-							},
-						}
-					})
-				} else {
-					var msg rule.RuleMessage
-					if result.nonFunctionHandler != nil {
-						msg = buildFloatingUselessRejectionHandlerMessage()
-					} else {
-						msg = buildFloatingMessage()
-					}
-					ctx.ReportDiagnosticWithSuggestions(buildDiagnostic(result, msg), func() []rule.RuleSuggestion {
-						return []rule.RuleSuggestion{{
-							Message:  buildFloatingFixAwaitMessage(),
-							FixesArr: addAwait(expression, exprStatement),
-						}}
-					})
+				checkNode(node, exprStatement.Expression, true)
+			},
+			ast.KindArrowFunction: func(node *ast.Node) {
+				body := node.Body()
+				if ast.IsVoidExpression(ast.SkipParentheses(body)) {
+					checkNode(body, body, false)
 				}
 			},
 		}
