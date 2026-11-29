@@ -1,9 +1,12 @@
 package prefer_return_this_type
 
 import (
+	"slices"
+
 	"github.com/microsoft/typescript-go/shim/ast"
 	"github.com/microsoft/typescript-go/shim/checker"
 	"github.com/typescript-eslint/tsgolint/internal/rule"
+	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
 
 func buildUseThisTypeMessage() rule.RuleMessage {
@@ -88,8 +91,10 @@ var PreferReturnThisTypeRule = rule.Rule{
 
 					if checker.InterfaceType_thisType(classType) == t {
 						hasReturnThis = true
+						return false
 					}
-					return false
+
+					return utils.IsUnionType(t) && slices.Contains(t.Types(), classType.AsType())
 				})
 
 				if hasReturnClassType || !hasReturnThis {
