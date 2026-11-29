@@ -32,24 +32,25 @@ func formatPropertyNameForReport(name string) string {
 }
 
 func isNodeCalleeOfParent(node *ast.Node) bool {
-	if node.Parent == nil {
+	parent := ast.WalkUpParenthesizedExpressions(node.Parent)
+	if parent == nil {
 		return false
 	}
-	switch node.Parent.Kind {
+	switch parent.Kind {
 	case ast.KindNewExpression:
-		newExpr := node.Parent.AsNewExpression()
-		return newExpr.Expression == node
+		newExpr := parent.AsNewExpression()
+		return ast.SkipParentheses(newExpr.Expression) == node
 	case ast.KindCallExpression:
-		callExpr := node.Parent.AsCallExpression()
-		return callExpr.Expression == node
+		callExpr := parent.AsCallExpression()
+		return ast.SkipParentheses(callExpr.Expression) == node
 	case ast.KindTaggedTemplateExpression:
-		taggedTemplate := node.Parent.AsTaggedTemplateExpression()
-		return taggedTemplate.Tag == node
+		taggedTemplate := parent.AsTaggedTemplateExpression()
+		return ast.SkipParentheses(taggedTemplate.Tag) == node
 	case ast.KindJsxOpeningElement:
-		jsxOpening := node.Parent.AsJsxOpeningElement()
+		jsxOpening := parent.AsJsxOpeningElement()
 		return jsxOpening.TagName == node
 	case ast.KindJsxSelfClosingElement:
-		return node.Parent.AsJsxSelfClosingElement().TagName == node
+		return parent.AsJsxSelfClosingElement().TagName == node
 	default:
 		return false
 	}
@@ -201,7 +202,7 @@ var NoDeprecatedRule = rule.Rule{
 				return false, ""
 			}
 
-			tsNode := node.Parent
+			tsNode := ast.WalkUpParenthesizedExpressions(node.Parent)
 			// Get the resolved signature for the call
 			signature := checker.Checker_getResolvedSignature(ctx.TypeChecker, tsNode, nil, 0)
 			if signature == nil {

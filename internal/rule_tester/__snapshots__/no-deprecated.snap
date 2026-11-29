@@ -1461,6 +1461,22 @@ Message: `Widget` is deprecated.
    9 |       
 ---
 
+[TestNoDeprecatedRule/invalid-158 - 1]
+Diagnostic 1: deprecatedWithReason (7:2 - 7:2)
+Message: `f` is deprecated. Use the new overload.
+   6 | (f)('new');
+   7 | (f)('old');
+     |  ~
+   8 | declare const obj: {
+
+Diagnostic 2: deprecated (14:6 - 14:6)
+Message: `m` is deprecated.
+  13 | (obj.m)('new');
+  14 | (obj.m)('old');
+     |      ~
+  15 |       
+---
+
 [TestNoDeprecatedShorthandAllowanceSources/invalid-0 - 1]
 Diagnostic 1: deprecated (2:8 - 2:22)
 Message: `deprecatedValue` is deprecated.
