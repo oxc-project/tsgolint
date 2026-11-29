@@ -3965,12 +3965,12 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     "file_path": "fixtures/basic/rules/switch-exhaustiveness-check/index.ts",
     "kind": 0,
     "message": {
-      "description": "Function 'handleStatus' expected a return value.",
-      "id": "missingReturnValue",
+      "description": "Expected to return a value at the end of function 'handleStatus'.",
+      "id": "missingReturn",
     },
     "range": {
-      "end": 337,
-      "pos": 125,
+      "end": 146,
+      "pos": 134,
     },
     "rule": "consistent-return",
   },

@@ -3,12 +3,23 @@ package consistent_return
 import (
 	"fmt"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/microsoft/typescript-go/shim/ast"
 	"github.com/microsoft/typescript-go/shim/checker"
+	"github.com/microsoft/typescript-go/shim/core"
+	"github.com/microsoft/typescript-go/shim/scanner"
 	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
+
+func buildMissingReturnMessage(functionNameWithKind string) rule.RuleMessage {
+	return rule.RuleMessage{
+		Id:          "missingReturn",
+		Description: "Expected to return a value at the end of " + functionNameWithKind + ".",
+	}
+}
 
 func buildMissingReturnValueMessage(functionNameWithKind string) rule.RuleMessage {
 	return rule.RuleMessage{
@@ -29,7 +40,6 @@ type functionState struct {
 	upper                    *functionState
 	hasReturn                bool
 	hasReturnValue           bool
-	hasMismatch              bool
 	allowsVoidReturn         bool
 	allowsVoidReturnComputed bool
 	messageId                string
@@ -59,6 +69,56 @@ func getFunctionNameWithKind(sourceFile *ast.SourceFile, node *ast.Node) string 
 	}
 
 	return fmt.Sprintf("%s '%s'", kindPrefix, nameText)
+}
+
+// isConstructor reports whether ESLint's consistent-return skips the implicit return check for
+// node: class constructors and functions whose name starts with an uppercase letter.
+func isConstructor(node *ast.Node) bool {
+	if ast.IsConstructorDeclaration(node) {
+		return true
+	}
+	if !ast.IsFunctionDeclaration(node) && !ast.IsFunctionExpression(node) {
+		return false
+	}
+	name := node.Name()
+	if name == nil {
+		return false
+	}
+	first, _ := utf8.DecodeRuneInString(name.Text())
+	return unicode.ToLower(first) != first
+}
+
+// getImplicitReturnRange returns where ESLint's consistent-return reports a missing return at
+// the end of node: the `=>` of an arrow function, the key of a method, or else the function's
+// name or first token.
+func getImplicitReturnRange(sourceFile *ast.SourceFile, node *ast.Node) core.TextRange {
+	switch node.Kind {
+	case ast.KindArrowFunction:
+		return utils.TrimNodeTextRange(sourceFile, node.AsArrowFunction().EqualsGreaterThanToken)
+	case ast.KindMethodDeclaration, ast.KindGetAccessor, ast.KindSetAccessor:
+		if ast.IsMethodDeclaration(node) || ast.IsClassLike(node.Parent) {
+			name := node.Name()
+			if ast.IsComputedPropertyName(name) {
+				name = ast.SkipParentheses(name.Expression())
+			}
+			return utils.TrimNodeTextRange(sourceFile, name)
+		}
+		return scanner.GetRangeOfTokenAtPosition(sourceFile, node.ParameterList().Pos()-1)
+	}
+
+	if name := node.Name(); name != nil {
+		return utils.TrimNodeTextRange(sourceFile, name)
+	}
+	pos := node.Pos()
+	if modifiers := node.Modifiers(); modifiers != nil {
+		for _, modifier := range modifiers.Nodes {
+			if modifier.Kind == ast.KindAsyncKeyword {
+				return utils.TrimNodeTextRange(sourceFile, modifier)
+			}
+		}
+		pos = modifiers.End()
+	}
+	return scanner.GetRangeOfTokenAtPosition(sourceFile, pos)
 }
 
 func isPromiseVoid(typeChecker *checker.Checker, node *ast.Node, t *checker.Type, visited map[*checker.Type]struct{}) bool {
@@ -139,8 +199,8 @@ var ConsistentReturnRule = rule.Rule{
 
 		// allowsVoidReturn lazily computes (and memoizes) whether the function may
 		// legitimately return void/thenable-void. This requires a GetTypeAtLocation
-		// call, which we defer until a return statement or the exit check actually
-		// needs it — most functions never reach those branches.
+		// call, which we defer until a bare return statement actually needs it —
+		// most functions never reach that branch.
 		allowsVoidReturn := func(fn *functionState) bool {
 			if !fn.allowsVoidReturnComputed {
 				fn.allowsVoidReturn = isReturnVoidOrThenableVoid(ctx, fn.node)
@@ -158,12 +218,12 @@ var ConsistentReturnRule = rule.Rule{
 
 		exitFunction := func(_node *ast.Node) {
 			if currentFunction != nil {
-				if !currentFunction.hasMismatch &&
-					currentFunction.hasReturn &&
-					currentFunction.hasReturnValue &&
-					currentFunction.node.Flags&ast.NodeFlagsHasImplicitReturn != 0 &&
-					!allowsVoidReturn(currentFunction) {
-					ctx.ReportNode(currentFunction.node, buildMissingReturnValueMessage(getFunctionNameWithKind(ctx.SourceFile, currentFunction.node)))
+				node := currentFunction.node
+				if currentFunction.hasReturnValue &&
+					node.Flags&ast.NodeFlagsHasImplicitReturn != 0 &&
+					!isConstructor(node) {
+					name := getFunctionNameWithKind(ctx.SourceFile, node)
+					ctx.ReportRange(getImplicitReturnRange(ctx.SourceFile, node), buildMissingReturnMessage(strings.ToLower(name[:1])+name[1:]))
 				}
 				currentFunction = currentFunction.upper
 			}
@@ -193,7 +253,6 @@ var ConsistentReturnRule = rule.Rule{
 			}
 
 			if currentFunction.hasReturnValue != hasReturnValue {
-				currentFunction.hasMismatch = true
 				reportMismatchedReturnStatement(ctx, node, currentFunction)
 			}
 		}
