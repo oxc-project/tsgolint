@@ -449,25 +449,35 @@ var NoUselessDefaultAssignmentRule = rule.Rule{
 				return
 			}
 
-			parameters := checker.Signature_parameters(signatures[0])
-			if paramIndex >= len(parameters) {
-				return
-			}
-
-			paramSymbol := parameters[paramIndex]
-			if paramSymbol == nil {
-				return
-			}
-
-			if paramSymbol.ValueDeclaration != nil && ast.IsParameterDeclaration(paramSymbol.ValueDeclaration) && paramSymbol.ValueDeclaration.AsParameterDeclaration().DotDotDotToken != nil {
-				return
-			}
-
-			if !utils.IsSymbolFlagSet(paramSymbol, ast.SymbolFlagsOptional) {
-				paramType := checker.Checker_getTypeOfSymbol(ctx.TypeChecker, paramSymbol)
-				if !utils.IsTypeParameter(paramType) && !canBeUndefined(paramType) {
-					reportUselessDefaultAssignment(node, "parameter", paramType)
+			var reportType *checker.Type
+			defaultCanBeUsed := slices.ContainsFunc(signatures, func(signature *checker.Signature) bool {
+				parameters := checker.Signature_parameters(signature)
+				if paramIndex >= len(parameters) {
+					return true
 				}
+
+				paramSymbol := parameters[paramIndex]
+				if paramSymbol == nil {
+					return true
+				}
+
+				if paramSymbol.ValueDeclaration != nil && ast.IsParameterDeclaration(paramSymbol.ValueDeclaration) && paramSymbol.ValueDeclaration.AsParameterDeclaration().DotDotDotToken != nil {
+					return true
+				}
+
+				if utils.IsSymbolFlagSet(paramSymbol, ast.SymbolFlagsOptional) {
+					return true
+				}
+
+				paramType := checker.Checker_getTypeOfSymbol(ctx.TypeChecker, paramSymbol)
+				if reportType == nil {
+					reportType = paramType
+				}
+				return utils.IsTypeParameter(paramType) || canBeUndefined(paramType)
+			})
+
+			if !defaultCanBeUsed {
+				reportUselessDefaultAssignment(node, "parameter", reportType)
 			}
 		}
 
