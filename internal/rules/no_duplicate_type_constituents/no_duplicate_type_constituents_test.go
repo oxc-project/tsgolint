@@ -832,5 +832,14 @@ type T = Record<string, A  >;
 				},
 			},
 		},
+		{
+			Code:   "type T = `x${string}y` | number | number;",
+			Output: []string{"type T = `x${string}y` | number  ;"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
 	})
 }
