@@ -1030,6 +1030,22 @@ if (!a || b === a || b.indexOf('input, button, a')) {
         }
         typeof ambientFlag !== 'undefined' && ambientFlag.on;
       `},
+		{Code: `
+        declare const x: { n: number } | undefined;
+        x && (x.n = 1);
+      `},
+		{Code: `
+        declare const x: { n: number } | undefined;
+        x && (x.n += 1);
+      `},
+		{Code: `
+        declare const x: { n: number } | undefined;
+        x && x.n + 1;
+      `},
+		{Code: `
+        declare const x: { n: number | null } | undefined;
+        !x || (x.n = null);
+      `},
 	}
 
 	invalidCases := []rule_tester.InvalidTestCase{

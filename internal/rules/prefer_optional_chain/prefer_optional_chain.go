@@ -1512,6 +1512,10 @@ outer3:
 		}
 	}
 
+	if ast.IsBinaryExpression(unwrapped) && !ast.IsEqualityOperator(unwrapped.AsBinaryExpression().OperatorToken.Kind) {
+		return Operand{typ: OperandTypeInvalid, node: node}
+	}
+
 	if ast.IsBinaryExpression(unwrapped) {
 		binExpr := unwrapped.AsBinaryExpression()
 		op := binExpr.OperatorToken.Kind
@@ -1616,17 +1620,6 @@ outer3:
 
 	if ast.IsBinaryExpression(unwrapped) {
 		binExpr := unwrapped.AsBinaryExpression()
-
-		// Relational operators (<, >, <=, >=, in, instanceof) should not participate in optional chaining.
-		switch binExpr.OperatorToken.Kind {
-		case ast.KindLessThanToken,
-			ast.KindGreaterThanToken,
-			ast.KindLessThanEqualsToken,
-			ast.KindGreaterThanEqualsToken,
-			ast.KindInKeyword,
-			ast.KindInstanceOfKeyword:
-			return Operand{typ: OperandTypeInvalid, node: node}
-		}
 
 		left := ast.SkipParentheses(binExpr.Left)
 		right := ast.SkipParentheses(binExpr.Right)
