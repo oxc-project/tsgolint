@@ -221,3 +221,10 @@ Message: ["prot"] is better written in dot notation.
   14 | obj['prot'];
      |     ~~~~~~
 ---
+
+[TestDotNotation/invalid-28 - 1]
+Diagnostic 1: useDot (1:3 - 1:10)
+Message: ["fooBaz"] is better written in dot notation.
+   1 | a['fooBaz'];
+     |   ~~~~~~~~
+---

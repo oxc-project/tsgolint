@@ -2,11 +2,11 @@ package dot_notation
 
 import (
 	"fmt"
-	"regexp"
 	"strconv"
 	"strings"
 	"unicode/utf8"
 
+	"github.com/dlclark/regexp2/v2"
 	"github.com/microsoft/typescript-go/shim/ast"
 	"github.com/microsoft/typescript-go/shim/checker"
 	"github.com/microsoft/typescript-go/shim/core"
@@ -175,9 +175,9 @@ var DotNotationRule = rule.Rule{
 	Run: func(ctx rule.RuleContext, options any) rule.RuleListeners {
 		opts := utils.UnmarshalOptions[DotNotationOptions](options, "dot-notation")
 
-		allowPattern := (*regexp.Regexp)(nil)
+		allowPattern := (*regexp2.Regexp)(nil)
 		if opts.AllowPattern != "" {
-			compiled, err := regexp.Compile(opts.AllowPattern)
+			compiled, err := regexp2.Compile(opts.AllowPattern, regexp2.ECMAScript|regexp2.Unicode)
 			if err != nil {
 				panic(fmt.Sprintf("dot-notation: invalid allowPattern %q: %v", opts.AllowPattern, err))
 			}
@@ -204,8 +204,10 @@ var DotNotationRule = rule.Rule{
 				return
 			}
 
-			if allowPattern != nil && allowPattern.MatchString(value) {
-				return
+			if allowPattern != nil {
+				if matched, err := allowPattern.MatchString(value); err == nil && matched {
+					return
+				}
 			}
 
 			msg := buildUseDotMessage(formatted)
