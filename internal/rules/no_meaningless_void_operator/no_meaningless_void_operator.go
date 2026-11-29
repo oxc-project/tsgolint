@@ -68,6 +68,19 @@ func previousStatementLacksSemicolon(sourceFile *ast.SourceFile, statement *ast.
 	return i > 0 && !strings.HasSuffix(sourceFile.Text()[:statements[i-1].End()], ";")
 }
 
+func skipParenthesesAndJSDocCasts(node *ast.Node) *ast.Node {
+	for {
+		switch {
+		case ast.IsParenthesizedExpression(node):
+			node = node.Expression()
+		case (ast.IsAsExpression(node) || ast.IsSatisfiesExpression(node)) && node.Type().Flags&ast.NodeFlagsReparsed != 0:
+			node = node.Expression()
+		default:
+			return node
+		}
+	}
+}
+
 var NoMeaninglessVoidOperatorRule = rule.Rule{
 	Name: "no-meaningless-void-operator",
 	Run: func(ctx rule.RuleContext, options any) rule.RuleListeners {
@@ -80,13 +93,14 @@ var NoMeaninglessVoidOperatorRule = rule.Rule{
 				if ast.IsAssignmentExpression(inner, false) || (ast.IsNumericLiteral(inner) && inner.AsNumericLiteral().Text == "0") {
 					return
 				}
-				argType := ctx.TypeChecker.GetTypeAtLocation(arg)
+				typedArg := skipParenthesesAndJSDocCasts(arg)
+				argType := ctx.TypeChecker.GetTypeAtLocation(typedArg)
 				fixRemoveVoidKeyword := func() []rule.RuleFix {
 					return removeVoidKeyword(ctx, node, arg)
 				}
 
 				if !ast.IsCallExpression(inner) || ast.IsImportCall(inner) {
-					if utils.IsThenableType(ctx.TypeChecker, arg, argType) {
+					if utils.IsThenableType(ctx.TypeChecker, typedArg, argType) {
 						return
 					}
 					message := rule.RuleMessage{

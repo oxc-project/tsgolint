@@ -51,6 +51,7 @@ void bar(); // discarding a number
 			Code:    `declare let x: never; declare function fail(): never; void (x = fail());`,
 			Options: rule_tester.OptionsFromJSON[NoMeaninglessVoidOperatorOptions](`{"checkNever": true}`),
 		},
+		{Code: `declare function run(): void; void (run() as unknown);`},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code:   "void (() => {})();",
@@ -190,6 +191,19 @@ run()
 				{MessageId: "meaninglessVoidOnNonCall"},
 				{MessageId: "meaninglessVoidOnNonCall"},
 			},
+		},
+		{
+			Code: `void /** @type {unknown} */ (run());
+/** @returns {void} */
+function run() {}
+`,
+			FileName: "repro.js",
+			TSConfig: "./tsconfig.checkJs.json",
+			Output: []string{` /** @type {unknown} */ (run());
+/** @returns {void} */
+function run() {}
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "meaninglessVoidOperator", Line: 1, Column: 1}},
 		},
 	})
 }
