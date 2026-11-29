@@ -3569,6 +3569,24 @@ lookup('a')?.x;
 lookup(1).x;
       `}}}},
 		},
+		{
+			Code: `
+[1].filter((): boolean => true);
+[1].filter(function (): boolean {
+  return false;
+});
+[1].filter(x => {
+  if (x) {
+  }
+  return true;
+});
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "alwaysTruthy", Line: 2, Column: 27, EndLine: 2, EndColumn: 31},
+				{MessageId: "alwaysFalsy", Line: 4, Column: 10, EndLine: 4, EndColumn: 15},
+				{MessageId: "alwaysTruthyFunc", Line: 6, Column: 12, EndLine: 10, EndColumn: 2},
+			},
+		},
 	})
 }
 
