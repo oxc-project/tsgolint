@@ -513,6 +513,12 @@ class OtherClass extends BaseClass {
 const oc = new OtherClass();
 oc.superLogThis();
     `},
+			{Code: `
+function foo(x: { m?(): void }) {
+  if (x.m ?? false) {
+  }
+}
+      `},
 		}), slices.Concat([]rule_tester.InvalidTestCase{
 		{
 			// TODO(port):
@@ -1340,6 +1346,19 @@ const unbound = new Foo().unbound;
 					Line:      5,
 					Column:    17,
 					EndColumn: 34,
+				}},
+			},
+			{
+				Code: `
+function foo(x: { m?(): void }, fallback: () => void) {
+  const f = x.m ?? fallback;
+}
+      `,
+				Errors: []rule_tester.InvalidTestCaseError{{
+					MessageId: "unboundWithoutThisAnnotation",
+					Line:      3,
+					Column:    13,
+					EndColumn: 16,
 				}},
 			},
 		}))

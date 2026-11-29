@@ -117,7 +117,7 @@ func isSafeUse(node *ast.Node) bool {
 			case ast.KindExclamationEqualsToken, ast.KindExclamationEqualsEqualsToken, ast.KindEqualsEqualsToken, ast.KindEqualsEqualsEqualsToken, ast.KindInstanceOfKeyword:
 				return true
 			}
-			if ast.IsLogicalBinaryOperator(operatorKind) {
+			if ast.IsLogicalOrCoalescingBinaryOperator(operatorKind) {
 				continue
 			}
 			if ast.IsAssignmentExpression(parent, true) {
