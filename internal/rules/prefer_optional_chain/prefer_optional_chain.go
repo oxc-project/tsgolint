@@ -680,42 +680,6 @@ func (t *TypeInfo) HasNoNullableTypes() bool {
 	return !t.hasNull && !t.hasUndefined && !t.hasAny && !t.hasUnknown
 }
 
-func (t *TypeInfo) CanBeUndefinedLike() bool {
-	return len(t.parts) == 0 || t.hasUndefined || t.hasVoid || t.hasAny || t.hasUnknown
-}
-
-func (t *TypeInfo) CanBeNullishLike() bool {
-	return len(t.parts) == 0 || t.hasNull || t.hasUndefined || t.hasVoid || t.hasAny || t.hasUnknown
-}
-
-func (t *TypeInfo) IsAlwaysUndefinedLike() bool {
-	if len(t.parts) == 0 || t.IsAnyOrUnknown() {
-		return false
-	}
-
-	for _, part := range t.parts {
-		if !utils.IsTypeUndefinedType(part) && !utils.IsTypeVoidType(part) {
-			return false
-		}
-	}
-
-	return true
-}
-
-func (t *TypeInfo) IsAlwaysNullishLike() bool {
-	if len(t.parts) == 0 || t.IsAnyOrUnknown() {
-		return false
-	}
-
-	for _, part := range t.parts {
-		if !utils.IsTypeNullType(part) && !utils.IsTypeUndefinedType(part) && !utils.IsTypeVoidType(part) {
-			return false
-		}
-	}
-
-	return true
-}
-
 type chainProcessor struct {
 	ctx                rule.RuleContext
 	opts               PreferOptionalChainOptions
@@ -2415,17 +2379,23 @@ func (processor *chainProcessor) isSafeTrailingComparisonValue(operator ast.Kind
 		return false
 	}
 
-	info := processor.getTypeInfo(value)
+	parts := utils.UnionTypeParts(utils.GetConstrainedTypeAtLocation(processor.ctx.TypeChecker, value))
+	hasFlag := func(flags checker.TypeFlags) func(*checker.Type) bool {
+		return func(part *checker.Type) bool {
+			return utils.IsTypeFlagSet(part, flags)
+		}
+	}
+	maybeUndefinedFlags := checker.TypeFlagsAny | checker.TypeFlagsUnknown | checker.TypeFlagsInstantiableNonPrimitive | checker.TypeFlagsUndefined | checker.TypeFlagsVoid
 
 	switch operator {
 	case ast.KindEqualsEqualsToken:
-		return !info.CanBeNullishLike()
+		return !utils.Some(parts, hasFlag(maybeUndefinedFlags|checker.TypeFlagsNull))
 	case ast.KindEqualsEqualsEqualsToken:
-		return !info.CanBeUndefinedLike()
+		return !utils.Some(parts, hasFlag(maybeUndefinedFlags))
 	case ast.KindExclamationEqualsToken:
-		return info.IsAlwaysNullishLike()
+		return utils.Every(parts, hasFlag(checker.TypeFlagsUndefined|checker.TypeFlagsNull))
 	case ast.KindExclamationEqualsEqualsToken:
-		return info.IsAlwaysUndefinedLike()
+		return utils.Every(parts, hasFlag(checker.TypeFlagsUndefined))
 	case ast.KindLessThanToken,
 		ast.KindGreaterThanToken,
 		ast.KindLessThanEqualsToken,

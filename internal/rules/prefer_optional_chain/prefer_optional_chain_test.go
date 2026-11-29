@@ -53,6 +53,70 @@ func TestPreferOptionalChainRule(t *testing.T) {
         const b = 0;
         b != null && a !== null && a !== undefined;
       `},
+		{Code: `
+        declare const foo: { bar?: number } | undefined;
+        function f<T>(v: T) {
+          return foo && foo.bar === v;
+        }
+      `},
+		{Code: `
+        declare const foo: { bar?: number } | undefined;
+        function f<T>(v: T) {
+          return !foo || foo.bar !== v;
+        }
+      `},
+		{Code: `
+        declare const foo: { bar?: number } | undefined;
+        declare const v: void;
+        foo && foo.bar === v;
+      `},
+		{Code: `
+        declare const foo: { bar?: number } | undefined;
+        declare const v: void;
+        !foo || foo.bar !== v;
+      `},
+		{Code: `
+        declare const foo: { bar?: number } | undefined;
+        function f<T extends number | undefined>(v: T) {
+          return foo && foo.bar === v;
+        }
+      `},
+		{Code: `
+        declare const foo: { bar?: number } | undefined;
+        function f<T>(v: T) {
+          return foo && foo.bar == v;
+        }
+      `},
+		{Code: `
+        declare const foo: { bar?: number } | undefined;
+        function f<T>(v: T) {
+          return !foo || foo.bar != v;
+        }
+      `},
+		{Code: `
+        declare const foo: { bar?: number } | undefined;
+        function f<T extends number | null>(v: T) {
+          return foo && foo.bar == v;
+        }
+      `},
+		{Code: `
+        function f<T, K extends keyof T>(foo: { bar?: number } | undefined, v: T[K]) {
+          return foo && foo.bar === v;
+        }
+      `},
+		{Code: `
+        function f<T, K extends keyof T>(foo: { bar?: number } | undefined, v: T[K]) {
+          return !foo || foo.bar !== v;
+        }
+      `},
+		{Code: `
+        function f<T>(
+          foo: { bar?: number } | undefined,
+          v: T extends string ? undefined : number,
+        ) {
+          return foo && foo.bar === v;
+        }
+      `},
 		{Code: `foo && foo.bar == undeclaredVar;`},
 		{Code: `foo && foo.bar == null;`},
 		{Code: `foo && foo.bar == undefined;`},
