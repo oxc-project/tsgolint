@@ -405,5 +405,24 @@ func TestConsistentReturnRule(t *testing.T) {
 			},
 			Options: rule_tester.OptionsFromJSON[ConsistentReturnOptions](`{"treatUndefinedAsUnspecified":true}`),
 		},
+		{
+			Code: `
+        async function foo(flag: boolean): Promise<Promise<void> | number> {
+          if (flag) {
+            return 1;
+          }
+          return;
+        }
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "missingReturnValue",
+					Line:      6,
+					Column:    11,
+					EndLine:   6,
+					EndColumn: 18,
+				},
+			},
+		},
 	})
 }

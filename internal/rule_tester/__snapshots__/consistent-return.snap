@@ -121,3 +121,12 @@ Message: Function 'foo' expected no return value.
      |           ~~~~~~~~~~~~~~~~~~
    8 |         }
 ---
+
+[TestConsistentReturnRule/invalid-12 - 1]
+Diagnostic 1: missingReturnValue (6:11 - 6:17)
+Message: Async function 'foo' expected a return value.
+   5 |           }
+   6 |           return;
+     |           ~~~~~~~
+   7 |         }
+---
