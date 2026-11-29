@@ -139,6 +139,19 @@ func TestPreferIncludesRule(t *testing.T) {
       re = /xyz/;
       export const found = re.test('xyz');
     `},
+		{Code: `
+      const re = new RegExp('abc', 'i');
+      function matches(s: string) {
+        return re.test(s);
+      }
+    `},
+		{Code: `
+      declare const flags: string;
+      const re = new RegExp('abc', flags);
+      function matches(s: string) {
+        return re.test(s);
+      }
+    `},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
