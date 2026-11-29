@@ -30,6 +30,92 @@ func buildUnnecessaryMessage() rule.RuleMessage {
 	}
 }
 
+func skipParentheses(node *ast.Node) *ast.Node {
+	for node != nil {
+		switch node.Kind {
+		case ast.KindParenthesizedType:
+			node = node.AsParenthesizedTypeNode().Type
+		case ast.KindParenthesizedExpression:
+			node = node.AsParenthesizedExpression().Expression
+		default:
+			return node
+		}
+	}
+	return node
+}
+
+func childNodes(node *ast.Node) []*ast.Node {
+	var children []*ast.Node
+	node.ForEachChild(func(child *ast.Node) bool {
+		children = append(children, child)
+		return false
+	})
+	return children
+}
+
+func isSameAstNode(a, b *ast.Node) bool {
+	a = skipParentheses(a)
+	b = skipParentheses(b)
+	if a == nil || b == nil {
+		return a == b
+	}
+	if a.Kind != b.Kind {
+		return false
+	}
+
+	switch a.Kind {
+	case ast.KindIdentifier,
+		ast.KindPrivateIdentifier,
+		ast.KindStringLiteral,
+		ast.KindNumericLiteral,
+		ast.KindBigIntLiteral,
+		ast.KindNoSubstitutionTemplateLiteral,
+		ast.KindTemplateHead,
+		ast.KindTemplateMiddle,
+		ast.KindTemplateTail,
+		ast.KindRegularExpressionLiteral:
+		return a.Text() == b.Text()
+	case ast.KindTypeOperator:
+		if a.AsTypeOperatorNode().Operator != b.AsTypeOperatorNode().Operator {
+			return false
+		}
+	case ast.KindImportType:
+		if a.AsImportTypeNode().IsTypeOf != b.AsImportTypeNode().IsTypeOf {
+			return false
+		}
+	case ast.KindPrefixUnaryExpression:
+		if a.AsPrefixUnaryExpression().Operator != b.AsPrefixUnaryExpression().Operator {
+			return false
+		}
+	case ast.KindPostfixUnaryExpression:
+		if a.AsPostfixUnaryExpression().Operator != b.AsPostfixUnaryExpression().Operator {
+			return false
+		}
+	case ast.KindTypeParameter:
+		aParam, bParam := a.AsTypeParameterDeclaration(), b.AsTypeParameterDeclaration()
+		if (aParam.Constraint == nil) != (bParam.Constraint == nil) || (aParam.DefaultType == nil) != (bParam.DefaultType == nil) {
+			return false
+		}
+	case ast.KindMappedType:
+		aMapped, bMapped := a.AsMappedTypeNode(), b.AsMappedTypeNode()
+		if (aMapped.NameType == nil) != (bMapped.NameType == nil) || (aMapped.Type == nil) != (bMapped.Type == nil) {
+			return false
+		}
+	}
+
+	aChildren := childNodes(a)
+	bChildren := childNodes(b)
+	if len(aChildren) != len(bChildren) {
+		return false
+	}
+	for i := range aChildren {
+		if !isSameAstNode(aChildren[i], bChildren[i]) {
+			return false
+		}
+	}
+	return true
+}
+
 type unionOrIntersection uint8
 
 const (
@@ -206,6 +292,7 @@ var NoDuplicateTypeConstituentsRule = rule.Rule{
 			withFix bool,
 			unionOrIntersection unionOrIntersection,
 			constituentNode *ast.Node,
+			uniqueConstituents *[]*ast.Node,
 			cachedTypeMap map[*checker.Type]*ast.Node,
 			forEachNodeType func(t *checker.Type, node *ast.Node),
 		) bool
@@ -213,20 +300,28 @@ var NoDuplicateTypeConstituentsRule = rule.Rule{
 			withFix bool,
 			unionOrIntersection unionOrIntersection,
 			constituentNode *ast.Node,
+			uniqueConstituents *[]*ast.Node,
 			cachedTypeMap map[*checker.Type]*ast.Node,
 			forEachNodeType func(t *checker.Type, node *ast.Node),
 		) bool {
+			reportDuplicate := func(previous *ast.Node) {
+				report(withFix, unionOrIntersection, buildDuplicateMessage(unionOrIntersection, ctx.SourceFile.Text()[previous.Pos():previous.End()]), constituentNode, previous)
+			}
+
+			for _, unique := range *uniqueConstituents {
+				if isSameAstNode(unique, constituentNode) {
+					reportDuplicate(unique)
+					return true
+				}
+			}
+
 			t := ctx.TypeChecker.GetTypeAtLocation(constituentNode)
 			if utils.IsIntrinsicErrorType(t) {
 				return false
 			}
 
-			// TODO(port): isSameAstNode just recursively compares two objects to match { a: 1 } | { a: 1 }
-			// uniqueConstituents.find(ele => isSameAstNode(ele, constituentNode)) ??
-			duplicatedPreviousNode, duplicatedPrevious := cachedTypeMap[t]
-
-			if duplicatedPrevious {
-				report(withFix, unionOrIntersection, buildDuplicateMessage(unionOrIntersection, ctx.SourceFile.Text()[duplicatedPreviousNode.Pos():duplicatedPreviousNode.End()]), constituentNode, duplicatedPreviousNode)
+			if duplicatedPreviousNode, duplicatedPrevious := cachedTypeMap[t]; duplicatedPrevious {
+				reportDuplicate(duplicatedPreviousNode)
 				return true
 			}
 
@@ -234,6 +329,7 @@ var NoDuplicateTypeConstituentsRule = rule.Rule{
 				forEachNodeType(t, constituentNode)
 			}
 			cachedTypeMap[t] = constituentNode
+			*uniqueConstituents = append(*uniqueConstituents, constituentNode)
 
 			var types []*ast.Node
 			withoutParens := ast.SkipTypeParentheses(constituentNode)
@@ -251,6 +347,7 @@ var NoDuplicateTypeConstituentsRule = rule.Rule{
 					i < len(types)-1 || !allPrevRemoved,
 					unionOrIntersection,
 					constituent,
+					uniqueConstituents,
 					cachedTypeMap,
 					forEachNodeType,
 				) {
@@ -268,6 +365,7 @@ var NoDuplicateTypeConstituentsRule = rule.Rule{
 			),
 		) {
 			cachedTypeMap := map[*checker.Type]*ast.Node{}
+			var uniqueConstituents []*ast.Node
 
 			var unionOrIntersection unionOrIntersection
 			var types []*ast.Node
@@ -286,6 +384,7 @@ var NoDuplicateTypeConstituentsRule = rule.Rule{
 					true,
 					unionOrIntersection,
 					t,
+					&uniqueConstituents,
 					cachedTypeMap,
 					forEachNodeType,
 				)

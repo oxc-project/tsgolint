@@ -609,6 +609,44 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     "fixes": [
       {
         "range": {
+          "end": 154,
+          "pos": 141,
+        },
+        "text": "",
+      },
+      {
+        "range": {
+          "end": 140,
+          "pos": 139,
+        },
+        "text": "",
+      },
+    ],
+    "kind": 0,
+    "labeled_ranges": [
+      {
+        "label": "Type '{ a: string }' is first declared here.",
+        "range": {
+          "end": 138,
+          "pos": 125,
+        },
+      },
+    ],
+    "message": {
+      "description": "Intersection type constituent is duplicated with  { a: string }.",
+      "id": "duplicate",
+    },
+    "range": {
+      "end": 154,
+      "pos": 141,
+    },
+    "rule": "no-duplicate-type-constituents",
+  },
+  {
+    "file_path": "fixtures/basic/rules/no-duplicate-type-constituents/index.ts",
+    "fixes": [
+      {
+        "range": {
           "end": 215,
           "pos": 210,
         },

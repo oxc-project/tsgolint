@@ -167,6 +167,9 @@ type U = undefined;
 class A { constructor(private readonly name?: string | U) {} }
 `,
 		},
+		{
+			Code: "type T = (<U extends string>() => U) | (<U = string>() => U);",
+		},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code:   "type T = 1 | 1;",
@@ -216,7 +219,6 @@ class A { constructor(private readonly name?: string | U) {} }
 		{
 			Code:   "type T = { a: string } | { a: string };",
 			Output: []string{"type T = { a: string }  ;"},
-			Skip:   true,
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "duplicate",
@@ -226,7 +228,6 @@ class A { constructor(private readonly name?: string | U) {} }
 		{
 			Code:   "type T = { a: string; b: number } | { a: string; b: number };",
 			Output: []string{"type T = { a: string; b: number }  ;"},
-			Skip:   true,
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "duplicate",
@@ -851,6 +852,15 @@ type T = Record<string, A  >;
 					Column:    14,
 					EndLine:   3,
 					EndColumn: 2,
+				},
+			},
+		},
+		{
+			Code:   "type T = ((value: string) => void) | ((value: string) => void);",
+			Output: []string{"type T = ((value: string) => void)  ;"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
 				},
 			},
 		},

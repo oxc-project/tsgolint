@@ -49,6 +49,26 @@ Message: Union type constituent is duplicated with  string.
      |               ^^^^^^ Type 'string' is first declared here.
 ---
 
+[TestNoDuplicateTypeConstituentsRule/invalid-5 - 1]
+Diagnostic 1: duplicate (1:26 - 1:38)
+Message: Union type constituent is duplicated with  { a: string }.
+   1 | type T = { a: string } | { a: string };
+     |                          ~~~~~~~~~~~~~
+  Label: Type '{ a: string }' is first declared here. (1:10 - 1:22)
+   1 | type T = { a: string } | { a: string };
+     |          ^^^^^^^^^^^^^ Type '{ a: string }' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-6 - 1]
+Diagnostic 1: duplicate (1:37 - 1:60)
+Message: Union type constituent is duplicated with  { a: string; b: number }.
+   1 | type T = { a: string; b: number } | { a: string; b: number };
+     |                                     ~~~~~~~~~~~~~~~~~~~~~~~~
+  Label: Type '{ a: string; b: number }' is first declared here. (1:10 - 1:33)
+   1 | type T = { a: string; b: number } | { a: string; b: number };
+     |          ^^^^^^^^^^^^^^^^^^^^^^^^ Type '{ a: string; b: number }' is first declared here.
+---
+
 [TestNoDuplicateTypeConstituentsRule/invalid-7 - 1]
 Diagnostic 1: duplicate (1:24 - 1:34)
 Message: Union type constituent is duplicated with  Set<string>.
@@ -630,4 +650,14 @@ Message: Union type constituent is duplicated with  string.
    1 | type T = string | (
      |          ^^^^^^ Type 'string' is first declared here.
    2 |   /* keep */ string
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-53 - 1]
+Diagnostic 1: duplicate (1:39 - 1:62)
+Message: Union type constituent is duplicated with  ((value: string) => void).
+   1 | type T = ((value: string) => void) | ((value: string) => void);
+     |                                       ~~~~~~~~~~~~~~~~~~~~~~~~
+  Label: Type '((value: string) => void)' is first declared here. (1:10 - 1:34)
+   1 | type T = ((value: string) => void) | ((value: string) => void);
+     |          ^^^^^^^^^^^^^^^^^^^^^^^^^ Type '((value: string) => void)' is first declared here.
 ---
