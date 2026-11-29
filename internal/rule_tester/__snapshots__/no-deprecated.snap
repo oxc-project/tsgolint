@@ -1559,6 +1559,15 @@ Message: `a` is deprecated. Use `b` instead.
 ---
 
 [TestNoDeprecatedRule/invalid-168 - 1]
+Diagnostic 1: deprecated (7:5 - 7:7)
+Message: `a` is deprecated.
+   6 | declare const o: Options | undefined;
+   7 | o?.['a'];
+     |     ~~~
+   8 |       
+---
+
+[TestNoDeprecatedRule/invalid-169 - 1]
 Diagnostic 1: deprecatedWithReason (11:14 - 11:14)
 Message: `b` is deprecated. Use `c` instead.
   10 | 
@@ -1567,7 +1576,7 @@ Message: `b` is deprecated. Use `c` instead.
   12 |       
 ---
 
-[TestNoDeprecatedRule/invalid-169 - 1]
+[TestNoDeprecatedRule/invalid-170 - 1]
 Diagnostic 1: deprecatedWithReason (4:16 - 4:18)
 Message: `old` is deprecated. Use replacement.
    3 | const old = 1;

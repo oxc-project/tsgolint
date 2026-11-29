@@ -3174,6 +3174,19 @@ const x: A & B = { a: 'x' };
 			},
 		},
 		{
+			Code: `
+interface Options {
+  /** @deprecated */
+  a?: string;
+}
+declare const o: Options | undefined;
+o?.['a'];
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 7, Column: 5, EndColumn: 8},
+			},
+		},
+		{
 			Tsx: true,
 			Code: `
 interface AProps {
