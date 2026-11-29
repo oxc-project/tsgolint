@@ -593,15 +593,8 @@ func hasSideEffects(node *ast.Node) bool {
 	// The check for problematic await patterns like "(await foo) && (await foo).bar"
 	// is handled separately in compareNodes.
 
-	if ast.IsBinaryExpression(node) {
-		op := node.AsBinaryExpression().OperatorToken.Kind
-		if op == ast.KindEqualsToken ||
-			op == ast.KindPlusEqualsToken ||
-			op == ast.KindMinusEqualsToken ||
-			op == ast.KindAsteriskEqualsToken ||
-			op == ast.KindSlashEqualsToken {
-			return true
-		}
+	if ast.IsAssignmentExpression(node, false) {
+		return true
 	}
 
 	if ast.IsPropertyAccessExpression(node) {
