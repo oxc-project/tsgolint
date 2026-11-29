@@ -308,19 +308,13 @@ var DotNotationRule = rule.Rule{
 				}
 			}
 
-			if (propertySymbol == nil || len(propertySymbol.Declarations) == 0) && allowIndexSignaturePropertyAccess {
-				if ctx.Program.Options().NoPropertyAccessFromIndexSignature.IsTrue() {
-					return true
-				}
-
+			if propertySymbol == nil && allowIndexSignaturePropertyAccess {
 				objectType := utils.GetNonNullableType(ctx.TypeChecker, ctx.TypeChecker.GetTypeAtLocation(node.Expression()))
 				if objectType != nil {
-					objectType = checker.Checker_getApparentType(ctx.TypeChecker, objectType)
-					keyType := ctx.TypeChecker.GetTypeAtLocation(property)
-					baseKeyType := checker.Checker_getBaseTypeOfLiteralType(ctx.TypeChecker, keyType)
-					if checker.Checker_getIndexTypeOfType(ctx.TypeChecker, objectType, keyType) != nil ||
-						(baseKeyType != nil && checker.Checker_getIndexTypeOfType(ctx.TypeChecker, objectType, baseKeyType) != nil) {
-						return true
+					for _, info := range checker.Checker_getIndexInfosOfType(ctx.TypeChecker, objectType) {
+						if utils.IsTypeFlagSet(info.KeyType(), checker.TypeFlagsStringLike) {
+							return true
+						}
 					}
 				}
 			}
