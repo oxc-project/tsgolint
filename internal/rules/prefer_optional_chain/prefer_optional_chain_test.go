@@ -807,63 +807,63 @@ func TestPreferOptionalChainRule(t *testing.T) {
 		{Code: `
           declare const x: string;
           x && x.length;
-        `, Options: PreferOptionalChainOptions{RequireNullish: true}},
+        `, Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"requireNullish": true}`)},
 		{Code: `
           declare const foo: string;
           foo && foo.toString();
-        `, Options: PreferOptionalChainOptions{RequireNullish: true}},
+        `, Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"requireNullish": true}`)},
 		{Code: `
           declare const x: string | number | boolean | object;
           x && x.toString();
-        `, Options: PreferOptionalChainOptions{RequireNullish: true}},
+        `, Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"requireNullish": true}`)},
 		{Code: `
           declare const foo: { bar: string };
           foo && foo.bar && foo.bar.toString();
-        `, Options: PreferOptionalChainOptions{RequireNullish: true}},
+        `, Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"requireNullish": true}`)},
 		{Code: `
           declare const foo: string;
           foo && foo.toString() && foo.toString();
-        `, Options: PreferOptionalChainOptions{RequireNullish: true}},
+        `, Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"requireNullish": true}`)},
 		{Code: `
           declare const foo: { bar: string };
           foo && foo.bar && foo.bar.toString() && foo.bar.toString();
-        `, Options: PreferOptionalChainOptions{RequireNullish: true}},
+        `, Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"requireNullish": true}`)},
 		{Code: `
           declare const foo1: { bar: string | null };
           foo1 && foo1.bar;
-        `, Options: PreferOptionalChainOptions{RequireNullish: true}},
+        `, Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"requireNullish": true}`)},
 		{Code: `
           declare const foo: string;
           (foo || {}).toString();
-        `, Options: PreferOptionalChainOptions{RequireNullish: true}},
+        `, Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"requireNullish": true}`)},
 		{Code: `
           declare const foo: string | null;
           (foo || 'a' || {}).toString();
-        `, Options: PreferOptionalChainOptions{RequireNullish: true}},
+        `, Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"requireNullish": true}`)},
 		{Code: `
           declare const x: any;
           x && x.length;
-        `, Options: PreferOptionalChainOptions{CheckAny: false}},
+        `, Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"checkAny": false}`)},
 		{Code: `
           declare const x: bigint;
           x && x.length;
-        `, Options: PreferOptionalChainOptions{CheckBigInt: false}},
+        `, Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"checkBigInt": false}`)},
 		{Code: `
           declare const x: boolean;
           x && x.length;
-        `, Options: PreferOptionalChainOptions{CheckBoolean: false}},
+        `, Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"checkBoolean": false}`)},
 		{Code: `
           declare const x: number;
           x && x.length;
-        `, Options: PreferOptionalChainOptions{CheckNumber: false}},
+        `, Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"checkNumber": false}`)},
 		{Code: `
           declare const x: string;
           x && x.length;
-        `, Options: PreferOptionalChainOptions{CheckString: false}},
+        `, Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"checkString": false}`)},
 		{Code: `
           declare const x: unknown;
           x && x.length;
-        `, Options: PreferOptionalChainOptions{CheckUnknown: false}},
+        `, Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"checkUnknown": false}`)},
 		{Code: `(x = {}) && (x.y = true) != null && x.y.toString();`},
 		{Code: "('x' as `${'x'}`) && ('x' as `${'x'}`).length;"},
 		{Code: "`x` && `x`.length;"},
@@ -1158,6 +1158,22 @@ if (!a || b === a || b.indexOf('input, button, a')) {
         declare const foo: { bar: number } | undefined;
         foo || !foo.bar;
       `},
+		{
+			Code: `
+        function f(x?: { s: string }) {
+          return x && x.s && x.s.length;
+        }
+      `,
+			Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"checkString": false}`),
+		},
+		{
+			Code: `
+        function f(x?: { s: string }) {
+          return !x || !x.s || !x.s.length;
+        }
+      `,
+			Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"checkString": false}`),
+		},
 	}
 
 	invalidCases := []rule_tester.InvalidTestCase{
@@ -3593,7 +3609,7 @@ if (!a || b === a || b.indexOf('input, button, a')) {
           declare const thing1: string | null;
           thing1 && thing1.toString();
         `,
-			Options: PreferOptionalChainOptions{RequireNullish: true},
+			Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"requireNullish": true}`),
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "preferOptionalChain",
@@ -3614,7 +3630,7 @@ if (!a || b === a || b.indexOf('input, button, a')) {
           declare const thing1: string | null;
           thing1 && thing1.toString() && true;
         `,
-			Options: PreferOptionalChainOptions{RequireNullish: true},
+			Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"requireNullish": true}`),
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "preferOptionalChain",
@@ -3635,7 +3651,7 @@ if (!a || b === a || b.indexOf('input, button, a')) {
           declare const foo: string | null;
           foo && foo.toString() && foo.toString();
         `,
-			Options: PreferOptionalChainOptions{RequireNullish: true},
+			Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"requireNullish": true}`),
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "preferOptionalChain",
@@ -3656,7 +3672,7 @@ if (!a || b === a || b.indexOf('input, button, a')) {
           declare const foo: { bar: string | null | undefined } | null | undefined;
           foo && foo.bar && foo.bar.toString();
         `,
-			Options: PreferOptionalChainOptions{RequireNullish: true},
+			Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"requireNullish": true}`),
 			Output: []string{`
           declare const foo: { bar: string | null | undefined } | null | undefined;
           foo?.bar?.toString();
@@ -3672,7 +3688,7 @@ if (!a || b === a || b.indexOf('input, button, a')) {
           declare const foo: { bar: string | null | undefined } | null | undefined;
           foo && foo.bar && foo.bar.toString() && foo.bar.toString();
         `,
-			Options: PreferOptionalChainOptions{RequireNullish: true},
+			Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"requireNullish": true}`),
 			Output: []string{`
           declare const foo: { bar: string | null | undefined } | null | undefined;
           foo?.bar?.toString() && foo.bar.toString();
@@ -3688,7 +3704,7 @@ if (!a || b === a || b.indexOf('input, button, a')) {
           declare const foo: string | null;
           (foo || {}).toString();
         `,
-			Options: PreferOptionalChainOptions{RequireNullish: true},
+			Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"requireNullish": true}`),
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "preferOptionalChain",
@@ -3709,7 +3725,7 @@ if (!a || b === a || b.indexOf('input, button, a')) {
           declare const foo: string;
           (foo || undefined || {}).toString();
         `,
-			Options: PreferOptionalChainOptions{RequireNullish: true},
+			Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"requireNullish": true}`),
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "preferOptionalChain",
@@ -3730,7 +3746,7 @@ if (!a || b === a || b.indexOf('input, button, a')) {
           declare const foo: string | null;
           (foo || undefined || {}).toString();
         `,
-			Options: PreferOptionalChainOptions{RequireNullish: true},
+			Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"requireNullish": true}`),
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "preferOptionalChain",
@@ -3926,7 +3942,7 @@ declare const foo: { bar: string };
 
 const baz = foo && foo.bar;
         `,
-			Options: PreferOptionalChainOptions{CheckString: false},
+			Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"checkString": false}`),
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "preferOptionalChain",
@@ -4595,6 +4611,14 @@ export const outsideJsx = () => {
 		Code:   `typeof window !== 'undefined' && window.opener && window.opener.closed;`,
 		Output: []string{`typeof window !== 'undefined' && window.opener?.closed;`},
 		Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+	})
+	invalidCases = append(invalidCases, rule_tester.InvalidTestCase{
+		Code: `declare const x: { s: { t: string } } | undefined;
+x && x.s && x.s.t && x.s.t.length;`,
+		Output: []string{`declare const x: { s: { t: string } } | undefined;
+x?.s && x.s.t && x.s.t.length;`},
+		Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"checkString": false}`),
+		Errors:  []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
 	})
 
 	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.json", t, &PreferOptionalChainRule, validCases, invalidCases)

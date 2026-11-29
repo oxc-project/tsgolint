@@ -1739,6 +1739,10 @@ func (processor *chainProcessor) processChain(node *ast.Node, operatorKind ast.K
 		if areMoreOperands && disallowFalsyLiteral && processor.hasFalsyLiteralType(op.comparedExpr) {
 			op = Operand{typ: OperandTypeInvalid, node: n}
 		}
+		isTruthinessGuard := op.typ == OperandTypePlain || op.typ == OperandTypeNot
+		if areMoreOperands && isTruthinessGuard && processor.shouldSkipByType(op.comparedExpr) {
+			op = Operand{typ: OperandTypeInvalid, node: n}
+		}
 		operands[i] = op
 	}
 
@@ -2208,9 +2212,6 @@ func (processor *chainProcessor) validateAndChainForReporting(chain []Operand) [
 	for i, op := range chain {
 		if op.typ == OperandTypePlain {
 			if i == 0 {
-				if processor.shouldSkipByType(op.comparedExpr) {
-					return nil
-				}
 				if processor.wouldChangeReturnType(op.comparedExpr) {
 					if !processor.opts.AllowPotentiallyUnsafeFixesThatModifyTheReturnTypeIKnowWhatImDoing {
 						return nil
