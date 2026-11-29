@@ -1517,6 +1517,12 @@ assertSecond(...[], true);
 	if (typeof value === 'object' && value !== null) { console.log('foo'); }
 }`,
 		},
+		{
+			Code: `
+const get: () => void = () => 10;
+const y = get() ?? 42;
+      `,
+		},
 	}, []rule_tester.InvalidTestCase{
 		// Basic always truthy/falsy cases
 		{
@@ -3541,6 +3547,13 @@ function test<T>(a: T extends string ? 'a' : 'b') {
 }
       `,
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "neverNullish", Line: 3, Column: 10, EndLine: 3, EndColumn: 11}},
+		},
+		{
+			Code: `
+declare const x: null | undefined;
+const y = x ?? 42;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "alwaysNullish", Line: 3, Column: 11, EndLine: 3, EndColumn: 12}},
 		},
 	})
 }
