@@ -668,6 +668,17 @@ const obj = { id: 1 };
 ([obj]?.join)();
 `,
 			},
+			{
+				Code: `
+function format(String: StringConstructor) {
+  return String({ id: 1 });
+}
+function outer() {
+  const String = globalThis.String;
+  return () => String({ id: 2 });
+}
+`,
+			},
 		}), []rule_tester.InvalidTestCase{
 		// Tests with checkUnknown: true
 		{
