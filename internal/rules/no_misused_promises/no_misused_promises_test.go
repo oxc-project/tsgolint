@@ -1323,6 +1323,10 @@ function returned(): Promise<void> {
 }
 (sent.push('c'), pending);
     `},
+		{Code: `
+let pending: Promise<void> | undefined;
+pending = Promise.resolve();
+    `},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
@@ -3314,6 +3318,17 @@ function f<T extends Promise<number> | string>(x: T | undefined) {
 					EndLine:   3,
 					EndColumn: 8,
 				},
+			},
+		},
+		{
+			Code: `
+let pending: Promise<void> | undefined;
+if (pending = Promise.resolve()) {}
+while ((pending = Promise.resolve())) {}
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "conditional", Line: 3, Column: 5},
+				{MessageId: "conditional", Line: 4, Column: 9},
 			},
 		},
 	})

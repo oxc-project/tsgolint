@@ -391,7 +391,7 @@ var NoMisusedPromisesRule = rule.Rule{
 			node *ast.Expression,
 			isTestExpr bool,
 		) {
-			if node == nil || ast.IsAssignmentExpression(node, false) {
+			if node == nil {
 				return
 			}
 			// prevent checking the same node multiple times

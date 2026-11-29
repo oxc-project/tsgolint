@@ -2288,3 +2288,29 @@ Message: Expected non-Promise value in a boolean conditional.
      |       ^ This expression has type `T | undefined`.
    4 |   }
 ---
+
+[TestNoMisusedPromisesRule/invalid-112 - 1]
+Diagnostic 1: conditional (3:5 - 3:31)
+Message: Expected non-Promise value in a boolean conditional.
+   2 | let pending: Promise<void> | undefined;
+   3 | if (pending = Promise.resolve()) {}
+     |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   4 | while ((pending = Promise.resolve())) {}
+  Label: This expression has type `Promise<void>`. (3:5 - 3:31)
+   2 | let pending: Promise<void> | undefined;
+   3 | if (pending = Promise.resolve()) {}
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^ This expression has type `Promise<void>`.
+   4 | while ((pending = Promise.resolve())) {}
+
+Diagnostic 2: conditional (4:9 - 4:35)
+Message: Expected non-Promise value in a boolean conditional.
+   3 | if (pending = Promise.resolve()) {}
+   4 | while ((pending = Promise.resolve())) {}
+     |         ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   5 |       
+  Label: This expression has type `Promise<void>`. (4:9 - 4:35)
+   3 | if (pending = Promise.resolve()) {}
+   4 | while ((pending = Promise.resolve())) {}
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^ This expression has type `Promise<void>`.
+   5 |       
+---
