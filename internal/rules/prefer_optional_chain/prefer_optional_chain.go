@@ -1478,10 +1478,10 @@ outer3:
 
 		var expr, value *ast.Node
 
-		if utils.IsNullishLiteral(binExpr.Right) || ast.IsStringLiteral(binExpr.Right) {
+		if utils.IsNullLiteralOrUndefinedIdentifier(binExpr.Right) || ast.IsStringLiteral(binExpr.Right) {
 			expr = binExpr.Left
 			value = binExpr.Right
-		} else if utils.IsNullishLiteral(binExpr.Left) || ast.IsStringLiteral(binExpr.Left) {
+		} else if utils.IsNullLiteralOrUndefinedIdentifier(binExpr.Left) || ast.IsStringLiteral(binExpr.Left) {
 			expr = binExpr.Right
 			value = binExpr.Left
 		}
@@ -1505,7 +1505,7 @@ outer3:
 			}
 
 			isNull := utils.IsNullLiteral(value)
-			isUndefined := utils.IsUndefinedLiteral(value)
+			isUndefined := utils.IsUndefinedIdentifier(value)
 
 			if isAndChain {
 				switch op {
