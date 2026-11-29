@@ -5784,6 +5784,66 @@ await (p, 0);
 				},
 			}},
 		},
+		{
+			Code: `
+declare const p: Promise<void> | undefined;
+declare const flag: boolean;
+flag ? p?.catch(() => {}) : 0;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "floatingVoid",
+				Line:      4,
+				Column:    8,
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+					{
+						MessageId: "floatingFixVoid",
+						Output: `
+declare const p: Promise<void> | undefined;
+declare const flag: boolean;
+void (flag ? p?.catch(() => {}) : 0);
+      `,
+					},
+					{
+						MessageId: "floatingFixAwait",
+						Output: `
+declare const p: Promise<void> | undefined;
+declare const flag: boolean;
+await (flag ? p?.catch(() => {}) : 0);
+      `,
+					},
+				},
+			}},
+		},
+		{
+			Code: `
+declare const p: Promise<void> | undefined;
+declare const flag: boolean;
+flag && p?.then(undefined, () => {});
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "floatingVoid",
+				Line:      4,
+				Column:    9,
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+					{
+						MessageId: "floatingFixVoid",
+						Output: `
+declare const p: Promise<void> | undefined;
+declare const flag: boolean;
+void (flag && p?.then(undefined, () => {}));
+      `,
+					},
+					{
+						MessageId: "floatingFixAwait",
+						Output: `
+declare const p: Promise<void> | undefined;
+declare const flag: boolean;
+await (flag && p?.then(undefined, () => {}));
+      `,
+					},
+				},
+			}},
+		},
 	})
 }
 

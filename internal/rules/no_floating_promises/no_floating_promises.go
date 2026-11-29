@@ -260,8 +260,8 @@ var NoFloatingPromisesRule = rule.Rule{
 			nonFunctionHandler *ast.Node
 		}
 
-		var isUnhandledPromise func(node *ast.Node) *unhandledPromise
-		isUnhandledPromise = func(node *ast.Node) *unhandledPromise {
+		var isUnhandledPromise func(node *ast.Node, isRoot bool) *unhandledPromise
+		isUnhandledPromise = func(node *ast.Node, isRoot bool) *unhandledPromise {
 			node = ast.SkipParentheses(node)
 
 			if ast.IsAssignmentExpression(node, false) {
@@ -274,16 +274,16 @@ var NoFloatingPromisesRule = rule.Rule{
 				// Any child in a comma expression could return a potentially unhandled
 				// promise, so we check them all regardless of whether the final returned
 				// value is promise-like.
-				if result := isUnhandledPromise(expr.Left); result != nil {
+				if result := isUnhandledPromise(expr.Left, false); result != nil {
 					return result
 				}
-				return isUnhandledPromise(expr.Right)
+				return isUnhandledPromise(expr.Right, false)
 			}
 
 			if !opts.IgnoreVoid && ast.IsVoidExpression(node) {
 				// Similarly, a `void` expression always returns undefined, so we need to
 				// see what's inside it without checking the type of the overall expression.
-				return isUnhandledPromise(node.Expression())
+				return isUnhandledPromise(node.Expression(), false)
 			}
 
 			// Check the type. At this point it can't be unhandled if it isn't a promise
@@ -308,6 +308,11 @@ var NoFloatingPromisesRule = rule.Rule{
 			}
 
 			if ast.IsCallExpression(node) {
+				// Upstream wraps a nested optional chain in a ChainExpression, which it never treats as a handled call.
+				if !isRoot && ast.IsOptionalChain(node) && ast.IsOutermostOptionalChain(node) {
+					return &unhandledPromise{node: node, t: t}
+				}
+
 				// If the outer expression is a call, a `.catch()` or `.then()` with
 				// rejection handler handles the promise.
 
@@ -348,7 +353,7 @@ var NoFloatingPromisesRule = rule.Rule{
 					// `x.finally()` is transparent to resolution of the promise, so check `x`.
 					// ("object" in this context is the `x` in `x.finally()`)
 					if methodName == "finally" {
-						result := isUnhandledPromise(callee.Expression())
+						result := isUnhandledPromise(callee.Expression(), false)
 						if result == nil {
 							return nil
 						}
@@ -366,18 +371,18 @@ var NoFloatingPromisesRule = rule.Rule{
 				expr := node.AsConditionalExpression()
 				// We must be getting the promise-like value from one of the branches of the
 				// ternary. Check them directly.
-				if result := isUnhandledPromise(expr.WhenFalse); result != nil {
+				if result := isUnhandledPromise(expr.WhenFalse, false); result != nil {
 					return result
 				}
-				return isUnhandledPromise(expr.WhenTrue)
+				return isUnhandledPromise(expr.WhenTrue, false)
 			}
 
 			if ast.IsLogicalOrCoalescingBinaryExpression(node) {
 				expr := node.AsBinaryExpression()
-				if result := isUnhandledPromise(expr.Left); result != nil {
+				if result := isUnhandledPromise(expr.Left, false); result != nil {
 					return result
 				}
-				return isUnhandledPromise(expr.Right)
+				return isUnhandledPromise(expr.Right, false)
 			}
 
 			// Anything else is unhandled.
@@ -425,7 +430,7 @@ var NoFloatingPromisesRule = rule.Rule{
 					return
 				}
 
-				result := isUnhandledPromise(expression)
+				result := isUnhandledPromise(expression, true)
 
 				if result == nil {
 					return
