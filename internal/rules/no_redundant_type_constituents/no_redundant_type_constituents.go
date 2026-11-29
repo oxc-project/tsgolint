@@ -100,7 +100,7 @@ var NoRedundantTypeConstituentsRule = rule.Rule{
 	Run: func(ctx rule.RuleContext, options any) rule.RuleListeners {
 		var getTypeNodeTypePartFlags func(node *ast.Node) []typeFlagsWithNodeOrType
 		getTypeNodeTypePartFlags = func(node *ast.Node) []typeFlagsWithNodeOrType {
-			node = ast.SkipParentheses(node)
+			node = ast.SkipTypeParentheses(node)
 
 			flags := checker.TypeFlagsNone
 			switch node.Kind {
