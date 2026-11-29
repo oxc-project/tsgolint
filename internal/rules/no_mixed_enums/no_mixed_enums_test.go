@@ -248,6 +248,12 @@ namespace Different {
   }
 }
     `},
+		{Code: `
+enum Foo {}
+enum Foo {
+  A = 1,
+}
+    `},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
@@ -651,6 +657,41 @@ namespace Outer {
 					Line:      12,
 					Column:    11,
 					EndColumn: 14,
+				},
+			},
+		},
+		{
+			Code: `
+namespace Bar {
+  export const x = 1;
+}
+enum Bar {
+  A = 1,
+  B = 'b',
+}
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "mixed",
+					Line:      7,
+					Column:    7,
+				},
+			},
+		},
+		{
+			Code: `
+with ({}) {
+  enum E {
+    A = 0,
+    B = 'b',
+  }
+}
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "mixed",
+					Line:      5,
+					Column:    9,
 				},
 			},
 		},

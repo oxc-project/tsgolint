@@ -49,11 +49,18 @@ var NoMixedEnumsRule = rule.Rule{
 			}
 		}
 		getDesiredTypeForDefinition := func(node *ast.Node) allowedType {
-			symbol := ctx.TypeChecker.GetSymbolAtLocation(node.Name())
+			if symbol := ctx.TypeChecker.GetSymbolAtLocation(node.Name()); symbol != nil {
+				for _, declaration := range symbol.Declarations {
+					if declaration == node {
+						break
+					}
+					if ast.IsEnumDeclaration(declaration) && len(declaration.Members()) > 0 {
+						return getMemberType(declaration.Members()[0])
+					}
+				}
+			}
 
-			declaration := symbol.Declarations[0]
-
-			return getMemberType(declaration.Members()[0])
+			return getMemberType(node.Members()[0])
 		}
 		return rule.RuleListeners{
 			ast.KindEnumDeclaration: func(node *ast.Node) {
