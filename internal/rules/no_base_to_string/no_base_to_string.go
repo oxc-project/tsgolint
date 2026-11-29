@@ -353,19 +353,13 @@ var NoBaseToStringRule = rule.Rule{
 
 		isBuiltInStringCall := func(node *ast.CallExpression) bool {
 			callee := ast.SkipParentheses(node.Expression)
-			if ast.IsIdentifier(callee) && callee.AsIdentifier().Text == "String" && len(node.Arguments.Nodes) > 0 {
-				tt := ctx.TypeChecker.GetTypeAtLocation(callee)
-				s := utils.IsBuiltinSymbolLike(ctx.Program, ctx.TypeChecker, tt, "String")
-				sc := utils.IsBuiltinSymbolLike(ctx.Program, ctx.TypeChecker, tt, "StringConstructor")
-				return s || sc
-				// TODO(port-scopemanager)
-				// const scope = context.sourceCode.getScope(node);
-				// // eslint-disable-next-line @typescript-eslint/internal/prefer-ast-types-enum
-				// const variable = scope.set.get('String');
-				// return !variable?.defs.length;
-				// return true
+			if !ast.IsIdentifier(callee) || callee.AsIdentifier().Text != "String" || len(node.Arguments.Nodes) == 0 {
+				return false
 			}
-			return false
+			symbol := ctx.TypeChecker.GetSymbolAtLocation(callee)
+			return symbol == nil || !utils.Some(symbol.Declarations, func(declaration *ast.Node) bool {
+				return ast.GetSourceFileOfNode(declaration) == ctx.SourceFile
+			})
 		}
 
 		return rule.RuleListeners{
