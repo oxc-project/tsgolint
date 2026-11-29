@@ -607,3 +607,13 @@ Message: Union type constituent is duplicated with  undefined.
    1 | class A { constructor(readonly name?: string | undefined | undefined) {} }
      |                                                ^^^^^^^^^ Type 'undefined' is first declared here.
 ---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-51 - 1]
+Diagnostic 1: duplicate (1:35 - 1:40)
+Message: Union type constituent is duplicated with  number.
+   1 | type T = `x${string}y` | number | number;
+     |                                   ~~~~~~
+  Label: Type 'number' is first declared here. (1:26 - 1:31)
+   1 | type T = `x${string}y` | number | number;
+     |                          ^^^^^^ Type 'number' is first declared here.
+---
