@@ -6,6 +6,7 @@ import (
 
 	"github.com/microsoft/typescript-go/shim/ast"
 	"github.com/microsoft/typescript-go/shim/core"
+	"github.com/microsoft/typescript-go/shim/scanner"
 	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
@@ -81,7 +82,7 @@ var NoUnnecessaryQualifierRule = rule.Rule{
 				return false
 			}
 
-			inScopeSymbol := getSymbolInScope(qualifier, accessedSymbol.Flags, name.Text())
+			inScopeSymbol := getSymbolInScope(qualifier, accessedSymbol.Flags, scanner.GetSourceTextOfNodeFromSourceFile(ctx.SourceFile, name, false))
 			return inScopeSymbol != nil && symbolsAreEqual(accessedSymbol, inScopeSymbol)
 		}
 
@@ -101,7 +102,7 @@ var NoUnnecessaryQualifierRule = rule.Rule{
 			}
 
 			currentFailedNamespaceExpression = node
-			ctx.ReportNodeWithFixes(qualifier, buildUnnecessaryQualifierMessage(name.Text()), func() []rule.RuleFix {
+			ctx.ReportNodeWithFixes(qualifier, buildUnnecessaryQualifierMessage(scanner.GetSourceTextOfNodeFromSourceFile(ctx.SourceFile, name, false)), func() []rule.RuleFix {
 				qualifierStart := utils.TrimNodeTextRange(ctx.SourceFile, qualifier).Pos()
 				nameStart := utils.TrimNodeTextRange(ctx.SourceFile, name).Pos()
 				return []rule.RuleFix{rule.RuleFixRemoveRange(core.NewTextRange(qualifierStart, nameStart))}
