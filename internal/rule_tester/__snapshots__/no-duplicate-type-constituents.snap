@@ -661,3 +661,17 @@ Message: Union type constituent is duplicated with  ((value: string) => void).
    1 | type T = ((value: string) => void) | ((value: string) => void);
      |          ^^^^^^^^^^^^^^^^^^^^^^^^^ Type '((value: string) => void)' is first declared here.
 ---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-54 - 1]
+Diagnostic 1: unnecessary (1:26 - 1:34)
+Message: Explicit undefined is unnecessary on an optional parameter.
+   1 | function f(x?: (string | undefined)) {}
+     |                          ~~~~~~~~~
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-55 - 1]
+Diagnostic 1: unnecessary (1:18 - 1:26)
+Message: Explicit undefined is unnecessary on an optional parameter.
+   1 | type fn = (a?: ((undefined | number))) => void;
+     |                  ~~~~~~~~~
+---

@@ -864,5 +864,23 @@ type T = Record<string, A  >;
 				},
 			},
 		},
+		{
+			Code:   "function f(x?: (string | undefined)) {}",
+			Output: []string{"function f(x?: (string  )) {}"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessary",
+				},
+			},
+		},
+		{
+			Code:   "type fn = (a?: ((undefined | number))) => void;",
+			Output: []string{"type fn = (a?: ((  number))) => void;"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessary",
+				},
+			},
+		},
 	})
 }
