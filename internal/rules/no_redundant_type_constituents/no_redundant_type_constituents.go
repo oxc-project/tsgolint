@@ -42,7 +42,11 @@ func buildPrimitiveOverriddenMessage(literal, primitive string) rule.RuleMessage
 }
 
 func isNodeInsideReturnType(node *ast.Node) bool {
-	return ast.IsFunctionLike(node.Parent)
+	for ast.IsParenthesizedTypeNode(node.Parent) {
+		node = node.Parent
+	}
+	parent := node.Parent
+	return ast.IsFunctionLike(parent) && !ast.IsIndexSignatureDeclaration(parent) && parent.Type() == node
 }
 
 type typeFlagsWithNodeOrType struct {
