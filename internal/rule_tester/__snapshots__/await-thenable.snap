@@ -895,6 +895,72 @@ Help: Remove `await` if the value is synchronous, or change the expression to re
   Suggestion 1: [removeAwait] Remove unnecessary `await`.
 ---
 
+[TestAwaitThenable/invalid-53 - 1]
+Diagnostic 1: invalidPromiseAggregatorInput (3:3 - 3:3)
+Message: Unexpected iterable of non-Promise (non-"Thenable") values passed to promise aggregator.
+Help: Pass an iterable of Promise-like values, or wrap each synchronous value in `Promise.resolve(...)` before calling the aggregator.
+   2 | Promise.all(([
+   3 |   1,
+     |   ~
+   4 |   2,
+  Label: This expression is not Promise-like (3:3 - 3:3)
+   2 | Promise.all(([
+   3 |   1,
+     |   ^ This expression is not Promise-like
+   4 |   2,
+  Label: Promise aggregator input (2:14 - 5:1)
+   1 | 
+   2 | Promise.all(([
+     |              ^ Promise aggregator input
+   3 |   1,
+     | ^^^^ Promise aggregator input
+   4 |   2,
+     | ^^^^ Promise aggregator input
+   5 | ]));
+     | ^ Promise aggregator input
+   6 |       
+
+Diagnostic 2: invalidPromiseAggregatorInput (4:3 - 4:3)
+Message: Unexpected iterable of non-Promise (non-"Thenable") values passed to promise aggregator.
+Help: Pass an iterable of Promise-like values, or wrap each synchronous value in `Promise.resolve(...)` before calling the aggregator.
+   3 |   1,
+   4 |   2,
+     |   ~
+   5 | ]));
+  Label: This expression is not Promise-like (4:3 - 4:3)
+   3 |   1,
+   4 |   2,
+     |   ^ This expression is not Promise-like
+   5 | ]));
+  Label: Promise aggregator input (2:14 - 5:1)
+   1 | 
+   2 | Promise.all(([
+     |              ^ Promise aggregator input
+   3 |   1,
+     | ^^^^ Promise aggregator input
+   4 |   2,
+     | ^^^^ Promise aggregator input
+   5 | ]));
+     | ^ Promise aggregator input
+   6 |       
+---
+
+[TestAwaitThenable/invalid-54 - 1]
+Diagnostic 1: awaitUsingOfNonAsyncDisposable (5:5 - 5:9)
+Message: Unexpected `await using` of a value that is not async disposable.
+Help: Use plain `using` for synchronous disposables, or change the value to implement `Symbol.asyncDispose`.
+   4 |   await using d = (
+   5 |     value
+     |     ~~~~~
+   6 |   );
+  Label: This value is not async disposable (5:5 - 5:9)
+   4 |   await using d = (
+   5 |     value
+     |     ^^^^^ This value is not async disposable
+   6 |   );
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
 [TestRemoveAwaitAsyncFunction/invalid-0 - 1]
 Diagnostic 1: await (1:1 - 1:5)
 Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
