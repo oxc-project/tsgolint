@@ -97,6 +97,21 @@ func (m *certaintyMemo) reachCycle(depth int) {
 	}
 }
 
+func isIgnoredGenericDeclaration(t *checker.Type, ignoredTypeNames []string) bool {
+	symbol := checker.Type_symbol(t)
+	if alias := checker.Type_alias(t); alias != nil {
+		symbol = alias.Symbol()
+	}
+	if symbol == nil || len(symbol.Declarations) == 0 || !slices.Contains(ignoredTypeNames, symbol.Name) {
+		return false
+	}
+	declaration := symbol.Declarations[0]
+	if !ast.IsTypeAliasDeclaration(declaration) && !ast.IsInterfaceDeclaration(declaration) && !ast.IsClassDeclaration(declaration) {
+		return false
+	}
+	return declaration.TypeParameterList() != nil
+}
+
 var NoBaseToStringRule = rule.Rule{
 	Name: "no-base-to-string",
 	Run: func(ctx rule.RuleContext, options any) rule.RuleListeners {
@@ -258,6 +273,10 @@ var NoBaseToStringRule = rule.Rule{
 
 				// the Boolean type definition missing toString()
 				if utils.IsTypeFlagSet(t, checker.TypeFlagsBooleanLike) {
+					return usefulnessAlways
+				}
+
+				if isIgnoredGenericDeclaration(t, opts.IgnoredTypeNames) {
 					return usefulnessAlways
 				}
 
