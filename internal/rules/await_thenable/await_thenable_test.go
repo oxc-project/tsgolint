@@ -1583,6 +1583,62 @@ async function f() {
 				},
 			},
 		},
+		{
+			Code: `
+Promise.all(([
+  1,
+  2,
+]));
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "invalidPromiseAggregatorInput",
+					Line:      3,
+					Column:    3,
+					EndLine:   3,
+					EndColumn: 4,
+				},
+				{
+					MessageId: "invalidPromiseAggregatorInput",
+					Line:      4,
+					Column:    3,
+					EndLine:   4,
+					EndColumn: 4,
+				},
+			},
+		},
+		{
+			Code: `
+declare const value: Disposable;
+async function f() {
+  await using d = (
+    value
+  );
+}
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "awaitUsingOfNonAsyncDisposable",
+					Line:      5,
+					Column:    5,
+					EndLine:   5,
+					EndColumn: 10,
+					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+						{
+							MessageId: "removeAwait",
+							Output: `
+declare const value: Disposable;
+async function f() {
+  using d = (
+    value
+  );
+}
+      `,
+						},
+					},
+				},
+			},
+		},
 	})
 }
 

@@ -149,6 +149,7 @@ var AwaitThenableRule = rule.Rule{
 				if argument == nil {
 					return
 				}
+				argument = ast.SkipParentheses(argument)
 
 				if opts.AllowMixedPromiseArrays && hasMaybeAwaitableValue(ctx.TypeChecker, argument) {
 					return
@@ -236,6 +237,7 @@ var AwaitThenableRule = rule.Rule{
 					if init == nil {
 						continue
 					}
+					init = ast.SkipParentheses(init)
 					initType := ctx.TypeChecker.GetTypeAtLocation(init)
 					if utils.IsTypeAnyType(initType) {
 						continue
