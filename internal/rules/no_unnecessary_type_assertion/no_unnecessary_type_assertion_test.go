@@ -1603,6 +1603,13 @@ if (output) output.inner.name = 'new';
 `,
 			TSConfig: "./tsconfig.exactOptionalPropertyTypes.json",
 		},
+		{Code: `
+type Present<T> = T & {};
+export function present<T extends unknown>(value: T) {
+  return value as Present<T>;
+}
+export const checked: {} = present(null);
+`},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code:   "const foo = <3>3;",
