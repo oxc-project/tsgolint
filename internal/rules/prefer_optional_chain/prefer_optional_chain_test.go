@@ -1136,6 +1136,19 @@ if (!a || b === a || b.indexOf('input, button, a')) {
       `,
 			Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"checkNumber": false}`),
 		},
+		{Code: `
+        function f(x: { n: number } | undefined, tick: () => void) {
+          return x != void tick() && x.n != null;
+        }
+      `},
+		{Code: `
+        declare const x: { n: number } | undefined;
+        x !== void 0 && x.n;
+      `},
+		{Code: `
+        declare const x: { n: number } | undefined;
+        x === void 0 || x.n;
+      `},
 	}
 
 	invalidCases := []rule_tester.InvalidTestCase{
