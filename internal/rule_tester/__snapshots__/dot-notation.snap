@@ -236,3 +236,12 @@ Message: [`name`] is better written in dot notation.
    3 | obj[(`name`)];
      |      ~~~~~~
 ---
+
+[TestDotNotation/invalid-29 - 1]
+Diagnostic 1: useDot (3:8 - 3:13)
+Message: ["name"] is better written in dot notation.
+   2 | declare const target: any;
+   3 | target['name'];
+     |        ~~~~~~
+   4 |       
+---
