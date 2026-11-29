@@ -1907,7 +1907,12 @@ var NoUnnecessaryConditionRule = rule.Rule{
 			if utils.IsArrayMethodCallWithPredicate(ctx.TypeChecker, callExpr) &&
 				callExpr.Arguments != nil && len(callExpr.Arguments.Nodes) > 0 {
 				if arg := callExpr.Arguments.Nodes[0]; arg != nil {
-					checkPredicateFunction(ctx, arg, opts.CheckTypePredicates)
+					arg = ast.SkipParentheses(arg)
+					if returned := inlinePredicateReturnExpression(arg); returned != nil {
+						checkNode(returned, false, nil)
+					} else {
+						checkPredicateFunction(ctx, arg, opts.CheckTypePredicates)
+					}
 				}
 			}
 
@@ -2210,6 +2215,26 @@ func normalizeAllowConstantLoopConditions(value any) string {
 	return "never"
 }
 
+// inlinePredicateReturnExpression returns the expression an inline predicate always
+// returns, for `() => value` and `function () { return value; }` callbacks.
+func inlinePredicateReturnExpression(node *ast.Node) *ast.Node {
+	if node.Kind != ast.KindArrowFunction && node.Kind != ast.KindFunctionExpression {
+		return nil
+	}
+	body := node.Body()
+	if body == nil {
+		return nil
+	}
+	if body.Kind != ast.KindBlock {
+		return body
+	}
+	statements := body.AsBlock().Statements.Nodes
+	if len(statements) == 1 && statements[0].Kind == ast.KindReturnStatement {
+		return statements[0].AsReturnStatement().Expression
+	}
+	return nil
+}
+
 // checkPredicateFunction analyzes predicate functions used in array methods like filter/find.
 //
 // This function performs two checks:
@@ -2218,12 +2243,9 @@ func normalizeAllowConstantLoopConditions(value any) string {
 //  2. It checks if the function's return type is always truthy or always falsy,
 //     which would make it a useless filter/find predicate
 //
-// Used for array methods like:
-// - [1, 2, 3].filter(() => true) // always truthy, returns all elements
-// - [1, 2, 3].find(() => false)  // always falsy, returns undefined
-//
-// funcNode is the predicate argument, which need not be an inline function: a
-// reference to one (`[1, 2].filter(pred)`) is analyzed through its call signatures.
+// It is used for predicates whose result cannot be read from a single returned
+// expression, such as references (`[1, 2].filter(pred)`) and callbacks with
+// several statements. Those are analyzed through their call signatures.
 func checkPredicateFunction(ctx rule.RuleContext, funcNode *ast.Node, checkTypeGuards bool) {
 	funcType := ctx.TypeChecker.GetTypeAtLocation(funcNode)
 	signatures := ctx.TypeChecker.GetCallSignatures(funcType)
@@ -2287,35 +2309,19 @@ func checkPredicateFunction(ctx rule.RuleContext, funcNode *ast.Node, checkTypeG
 		isTruthy, isFalsy := checkTypeCondition(returnType)
 
 		if isTruthy || isFalsy {
-			// Use different message based on whether it's a literal function or function reference
-			// Literal functions: () => true, () => false, function() { return true }
-			// Function references: truthy, falsy (identifier)
-			isLiteralFunction := funcNode.Kind == ast.KindArrowFunction || funcNode.Kind == ast.KindFunctionExpression
-			reportNode := funcNode
-			if isLiteralFunction && funcNode.Body() != nil {
-				reportNode = funcNode.Body()
-			}
-			reportRange := utils.TrimNodeTextRange(ctx.SourceFile, reportNode)
+			reportRange := utils.TrimNodeTextRange(ctx.SourceFile, funcNode)
 
 			if isTruthy {
-				message := buildAlwaysTruthyFuncMessage()
-				if isLiteralFunction {
-					message = buildAlwaysTruthyMessage()
-				}
 				ctx.ReportDiagnostic(buildTypedReturnDiagnostic(
-					message,
+					buildAlwaysTruthyFuncMessage(),
 					reportRange,
-					typeNameForNodeDiagnostic(ctx.TypeChecker, returnType, reportNode),
+					typeNameForNodeDiagnostic(ctx.TypeChecker, returnType, funcNode),
 				))
 			} else if isFalsy {
-				message := buildAlwaysFalsyFuncMessage()
-				if isLiteralFunction {
-					message = buildAlwaysFalsyMessage()
-				}
 				ctx.ReportDiagnostic(buildTypedReturnDiagnostic(
-					message,
+					buildAlwaysFalsyFuncMessage(),
 					reportRange,
-					typeNameForNodeDiagnostic(ctx.TypeChecker, returnType, reportNode),
+					typeNameForNodeDiagnostic(ctx.TypeChecker, returnType, funcNode),
 				))
 			}
 		}
