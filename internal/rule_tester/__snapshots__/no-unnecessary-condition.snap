@@ -2300,6 +2300,16 @@ Help: The callback returns type `true`.
   11 |       
 ---
 
+[TestNoUnnecessaryConditionRule/invalid-171 - 1]
+Diagnostic 1: alwaysFalsyFunc (7:16 - 7:20)
+Message: This callback should return a conditional, but return is always falsy.
+Help: The callback returns type `false`.
+   6 | declare function never(x: number): 0;
+   7 | [1, -1].filter(never);
+     |                ~~~~~
+   8 |       
+---
+
 [TestNullishRecordAssignment/invalid-0 - 1]
 Diagnostic 1: neverNullish (4:5 - 4:19)
 Message: Unnecessary conditional, expected left-hand side of `??` operator to be possibly null or undefined.

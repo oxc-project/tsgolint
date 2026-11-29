@@ -2245,6 +2245,13 @@ func checkPredicateFunction(ctx rule.RuleContext, funcNode *ast.Node) {
 	funcType := ctx.TypeChecker.GetTypeAtLocation(funcNode)
 	signatures := ctx.TypeChecker.GetCallSignatures(funcType)
 
+	if len(signatures) == 0 {
+		return
+	}
+
+	var reportType *checker.Type
+	hasTruthyReturn := false
+	hasFalsyReturn := false
 	for _, signature := range signatures {
 		returnType := ctx.TypeChecker.GetReturnTypeOfSignature(signature)
 
@@ -2256,25 +2263,34 @@ func checkPredicateFunction(ctx rule.RuleContext, funcNode *ast.Node) {
 				returnType = constraint
 			}
 		}
+		if reportType == nil {
+			reportType = returnType
+		}
 
 		isTruthy, isFalsy := checkTypeCondition(returnType)
-
-		if isTruthy || isFalsy {
-			reportRange := utils.TrimNodeTextRange(ctx.SourceFile, funcNode)
-
-			if isTruthy {
-				ctx.ReportDiagnostic(buildTypedReturnDiagnostic(
-					buildAlwaysTruthyFuncMessage(),
-					reportRange,
-					typeNameForNodeDiagnostic(ctx.TypeChecker, returnType, funcNode),
-				))
-			} else if isFalsy {
-				ctx.ReportDiagnostic(buildTypedReturnDiagnostic(
-					buildAlwaysFalsyFuncMessage(),
-					reportRange,
-					typeNameForNodeDiagnostic(ctx.TypeChecker, returnType, funcNode),
-				))
-			}
+		if !isTruthy {
+			hasFalsyReturn = true
 		}
+		if !isFalsy {
+			hasTruthyReturn = true
+		}
+		if hasTruthyReturn && hasFalsyReturn {
+			return
+		}
+	}
+
+	reportRange := utils.TrimNodeTextRange(ctx.SourceFile, funcNode)
+	if !hasFalsyReturn {
+		ctx.ReportDiagnostic(buildTypedReturnDiagnostic(
+			buildAlwaysTruthyFuncMessage(),
+			reportRange,
+			typeNameForNodeDiagnostic(ctx.TypeChecker, reportType, funcNode),
+		))
+	} else {
+		ctx.ReportDiagnostic(buildTypedReturnDiagnostic(
+			buildAlwaysFalsyFuncMessage(),
+			reportRange,
+			typeNameForNodeDiagnostic(ctx.TypeChecker, reportType, funcNode),
+		))
 	}
 }
