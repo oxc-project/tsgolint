@@ -5501,3 +5501,11 @@ Message: Prefer using an optional chain expression instead, as it's more concise
    1 | typeof window !== 'undefined' && window.opener && window.opener.closed;
      | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ---
+
+[TestPreferOptionalChainRule/invalid-614 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:33)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const x: { s: { t: string } } | undefined;
+   2 | x && x.s && x.s.t && x.s.t.length;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
