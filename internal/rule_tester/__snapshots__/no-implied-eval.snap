@@ -632,3 +632,36 @@ Message: Implied eval. Do not use the Function constructor to create functions.
    1 | const fn = new window['Function']();
      |            ~~~~~~~~~~~~~~~~~~~~~~~~
 ---
+
+[TestNoImpliedEvalRule/invalid-22 - 1]
+Diagnostic 1: noImpliedEvalError (2:21 - 2:27)
+Message: Implied eval.
+Help: Consider passing a function.
+   1 | 
+   2 | (window.setTimeout)('1 + 1', 0);
+     |                     ~~~~~~~
+   3 | (window).setTimeout('1 + 1', 0);
+
+Diagnostic 2: noImpliedEvalError (3:21 - 3:27)
+Message: Implied eval.
+Help: Consider passing a function.
+   2 | (window.setTimeout)('1 + 1', 0);
+   3 | (window).setTimeout('1 + 1', 0);
+     |                     ~~~~~~~
+   4 | window[('setTimeout')]('1 + 1', 0);
+
+Diagnostic 3: noImpliedEvalError (4:24 - 4:30)
+Message: Implied eval.
+Help: Consider passing a function.
+   3 | (window).setTimeout('1 + 1', 0);
+   4 | window[('setTimeout')]('1 + 1', 0);
+     |                        ~~~~~~~
+   5 |       
+---
+
+[TestNoImpliedEvalRule/invalid-23 - 1]
+Diagnostic 1: noFunctionConstructor (1:12 - 1:37)
+Message: Implied eval. Do not use the Function constructor to create functions.
+   1 | const fn = new (Function)('return 1');
+     |            ~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
