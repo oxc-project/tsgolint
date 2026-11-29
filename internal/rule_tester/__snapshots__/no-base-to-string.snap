@@ -78,19 +78,19 @@ Help: Consider picking a property (e.g. `user.name`), using a formatter (or `JSO
 ---
 
 [TestNoBaseToStringRule/invalid-8 - 1]
-Diagnostic 1: baseToString (1:1 - 1:4)
-Message: '({})' will use Object's default stringification format ('[object Object]') when stringified.
+Diagnostic 1: baseToString (1:2 - 1:3)
+Message: '{}' will use Object's default stringification format ('[object Object]') when stringified.
 Help: Consider picking a property (e.g. `user.name`), using a formatter (or `JSON.stringify`), or implementing a custom `toString()`/`toLocaleString()` on the type.
    1 | ({}).toString();
-     | ~~~~
+     |  ~~
 ---
 
 [TestNoBaseToStringRule/invalid-9 - 1]
-Diagnostic 1: baseToString (1:1 - 1:4)
-Message: '({})' will use Object's default stringification format ('[object Object]') when stringified.
+Diagnostic 1: baseToString (1:2 - 1:3)
+Message: '{}' will use Object's default stringification format ('[object Object]') when stringified.
 Help: Consider picking a property (e.g. `user.name`), using a formatter (or `JSON.stringify`), or implementing a custom `toString()`/`toLocaleString()` on the type.
    1 | ({}).toLocaleString();
-     | ~~~~
+     |  ~~
 ---
 
 [TestNoBaseToStringRule/invalid-10 - 1]
@@ -941,4 +941,48 @@ Help: Consider picking a property (e.g. `user.name`), using a formatter (or `JSO
    7 | String(a);
      |        ~
    8 |       
+---
+
+[TestNoBaseToStringRule/invalid-94 - 1]
+Diagnostic 1: baseToString (5:5 - 5:7)
+Message: 'obj' will use Object's default stringification format ('[object Object]') when stringified.
+Help: Consider picking a property (e.g. `user.name`), using a formatter (or `JSON.stringify`), or implementing a custom `toString()`/`toLocaleString()` on the type.
+   4 |   (
+   5 |     obj
+     |     ~~~
+   6 |   )
+
+Diagnostic 2: baseArrayJoin (9:3 - 9:7)
+Message: Using `join()` for [obj] will use Object's default stringification format ('[object Object]') when stringified.
+Help: Consider mapping the values to a meaningful string (e.g. pick a property or call a formatter) before calling `join()`, or implementing a custom `toString()`/`toLocaleString()` on the element type.
+   8 | (
+   9 |   [obj]
+     |   ~~~~~
+  10 | ).join();
+---
+
+[TestNoBaseToStringRule/invalid-95 - 1]
+Diagnostic 1: baseToString (3:10 - 3:12)
+Message: 'obj' will use Object's default stringification format ('[object Object]') when stringified.
+Help: Consider picking a property (e.g. `user.name`), using a formatter (or `JSON.stringify`), or implementing a custom `toString()`/`toLocaleString()` on the type.
+   2 | const obj = { id: 1 };
+   3 | (String)(obj);
+     |          ~~~
+   4 | (obj.toString)();
+
+Diagnostic 2: baseToString (4:2 - 4:4)
+Message: 'obj' will use Object's default stringification format ('[object Object]') when stringified.
+Help: Consider picking a property (e.g. `user.name`), using a formatter (or `JSON.stringify`), or implementing a custom `toString()`/`toLocaleString()` on the type.
+   3 | (String)(obj);
+   4 | (obj.toString)();
+     |  ~~~
+   5 | ([obj].join)();
+
+Diagnostic 3: baseArrayJoin (5:2 - 5:6)
+Message: Using `join()` for [obj] will use Object's default stringification format ('[object Object]') when stringified.
+Help: Consider mapping the values to a meaningful string (e.g. pick a property or call a formatter) before calling `join()`, or implementing a custom `toString()`/`toLocaleString()` on the element type.
+   4 | (obj.toString)();
+   5 | ([obj].join)();
+     |  ~~~~~
+   6 | 
 ---

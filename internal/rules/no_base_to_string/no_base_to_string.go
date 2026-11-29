@@ -123,6 +123,7 @@ var NoBaseToStringRule = rule.Rule{
 		var collectJoinCertainty func(t *checker.Type) usefulness
 
 		checkExpression := func(node *ast.Expression, t *checker.Type) {
+			node = ast.SkipParentheses(node)
 			// TODO(port): boolean, null, etc?
 			if ast.IsLiteralExpression(node) {
 				return
@@ -144,6 +145,7 @@ var NoBaseToStringRule = rule.Rule{
 			node *ast.Node,
 			t *checker.Type,
 		) {
+			node = ast.SkipParentheses(node)
 			certainty := collectJoinCertainty(t)
 
 			if certainty == usefulnessAlways {
@@ -331,8 +333,9 @@ var NoBaseToStringRule = rule.Rule{
 		}
 
 		isBuiltInStringCall := func(node *ast.CallExpression) bool {
-			if ast.IsIdentifier(node.Expression) && node.Expression.AsIdentifier().Text == "String" && len(node.Arguments.Nodes) > 0 {
-				tt := ctx.TypeChecker.GetTypeAtLocation(node.Expression)
+			callee := ast.SkipParentheses(node.Expression)
+			if ast.IsIdentifier(callee) && callee.AsIdentifier().Text == "String" && len(node.Arguments.Nodes) > 0 {
+				tt := ctx.TypeChecker.GetTypeAtLocation(callee)
 				s := utils.IsBuiltinSymbolLike(ctx.Program, ctx.TypeChecker, tt, "String")
 				sc := utils.IsBuiltinSymbolLike(ctx.Program, ctx.TypeChecker, tt, "StringConstructor")
 				return s || sc
@@ -369,8 +372,9 @@ var NoBaseToStringRule = rule.Rule{
 					return
 				}
 
-				if ast.IsPropertyAccessExpression(callExpr.Expression) {
-					memberExpr := callExpr.Expression.AsPropertyAccessExpression()
+				callee := ast.SkipParentheses(callExpr.Expression)
+				if ast.IsPropertyAccessExpression(callee) && (callee == callExpr.Expression || !ast.IsOptionalChain(callee)) {
+					memberExpr := callee.AsPropertyAccessExpression()
 					propertyName := memberExpr.Name().Text()
 					if propertyName == "join" {
 						t := utils.GetConstrainedTypeAtLocation(ctx.TypeChecker, memberExpr.Expression)

@@ -584,6 +584,14 @@ class Foo<T> extends Error {}
 let x = new Foo();
 x.toString();`,
 			},
+			{
+				Code: `
+const obj = { id: 1 };
+(obj?.toString)();
+(obj?.toLocaleString)();
+([obj]?.join)();
+`,
+			},
 		}), []rule_tester.InvalidTestCase{
 		// Tests with checkUnknown: true
 		{
@@ -1843,6 +1851,56 @@ String(a);
 				{
 					MessageId: "baseToString",
 					Line:      7,
+				},
+			},
+		},
+		{
+			Code: `
+const obj = { id: 1 };
+String(
+  (
+    obj
+  )
+);
+(
+  [obj]
+).join();
+`,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "baseToString",
+					Line:      5,
+					Column:    5,
+				},
+				{
+					MessageId: "baseArrayJoin",
+					Line:      9,
+					Column:    3,
+				},
+			},
+		},
+		{
+			Code: `
+const obj = { id: 1 };
+(String)(obj);
+(obj.toString)();
+([obj].join)();
+`,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "baseToString",
+					Line:      3,
+					Column:    10,
+				},
+				{
+					MessageId: "baseToString",
+					Line:      4,
+					Column:    2,
+				},
+				{
+					MessageId: "baseArrayJoin",
+					Line:      5,
+					Column:    2,
 				},
 			},
 		},
