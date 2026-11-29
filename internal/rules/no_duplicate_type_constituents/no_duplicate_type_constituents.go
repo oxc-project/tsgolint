@@ -75,9 +75,13 @@ var NoDuplicateTypeConstituentsRule = rule.Rule{
 				}
 			}
 
+			innerNode := ast.SkipTypeParentheses(constituentNode)
+			innerRange := utils.TrimNodeTextRange(ctx.SourceFile, innerNode)
+			reportRange := core.NewTextRange(innerRange.Pos(), utils.TrimNodeTextRange(ctx.SourceFile, constituentNode).End())
+
 			if !withFix {
 				ctx.ReportDiagnostic(rule.RuleDiagnostic{
-					Range:         utils.TrimNodeTextRange(ctx.SourceFile, constituentNode),
+					Range:         reportRange,
 					Message:       message,
 					LabeledRanges: labeledRanges,
 				})
@@ -85,7 +89,7 @@ var NoDuplicateTypeConstituentsRule = rule.Rule{
 			}
 
 			ctx.ReportDiagnosticWithFixes(rule.RuleDiagnostic{
-				Range:         utils.TrimNodeTextRange(ctx.SourceFile, constituentNode),
+				Range:         reportRange,
 				Message:       message,
 				LabeledRanges: labeledRanges,
 			}, func() []rule.RuleFix {
@@ -126,8 +130,13 @@ var NoDuplicateTypeConstituentsRule = rule.Rule{
 					}
 					s.Scan()
 				}
-				fixes := []rule.RuleFix{
-					rule.RuleFixRemoveRange(utils.TrimNodeTextRange(ctx.SourceFile, constituentNode)),
+				fixes := []rule.RuleFix{rule.RuleFixRemoveRange(innerRange)}
+				for wrapper := constituentNode; wrapper != innerNode; wrapper = wrapper.AsParenthesizedTypeNode().Type {
+					wrapperRange := utils.TrimNodeTextRange(ctx.SourceFile, wrapper)
+					fixes = append(fixes,
+						rule.RuleFixRemoveRange(core.NewTextRange(wrapperRange.Pos(), wrapperRange.Pos()+1)),
+						rule.RuleFixRemoveRange(core.NewTextRange(wrapperRange.End()-1, wrapperRange.End())),
+					)
 				}
 				if foundBefore {
 					fixes = append(fixes, rule.RuleFixRemoveRange(core.NewTextRange(prevStart, prevStart+1)))
