@@ -1184,6 +1184,23 @@ const f = 'finally';
 Promise.reject(3)[f](async () => {});
     `},
 		{Code: `
+using a = {
+  [Symbol.dispose]() {},
+};
+      `},
+		{Code: `
+async function test() {
+  await using b = {
+    async [Symbol.asyncDispose]() {},
+  };
+}
+      `},
+		{Code: `
+using c = {
+  async [Symbol.asyncDispose]() {},
+};
+      `},
+		{Code: `
 declare const f: () => number | Promise<void>;
 if (f()) {
 }
@@ -1340,6 +1357,16 @@ declare function on(cb: () => void, label: string): void;
 declare function on(cb: () => Promise<void>, label: number): void;
 on(async () => {});
     `},
+		{
+			Code: `
+const resource = {
+  async [Symbol.dispose]() {},
+};
+using handle = resource;
+const typed: Disposable = resource;
+      `,
+			Options: rule_tester.OptionsFromJSON[NoMisusedPromisesOptions](`{"checksVoidReturn": {"variables": false}}`),
+		},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
@@ -2970,6 +2997,60 @@ const a: A = {
 					Column:    3,
 					EndLine:   4,
 					EndColumn: 10,
+				},
+			},
+		},
+		{
+			Code: `
+interface Disposable {
+  [Symbol.dispose](): void;
+}
+
+const a = {
+  async [Symbol.dispose]() {},
+};
+const b: Disposable = a;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "voidReturnVariable",
+					Line:      9,
+					Column:    23,
+					EndLine:   9,
+					EndColumn: 24,
+				},
+			},
+		},
+		{
+			Code: `
+using c = {
+  async [Symbol.dispose]() {},
+};
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "voidReturnVariable",
+					Line:      2,
+					Column:    11,
+					EndLine:   4,
+					EndColumn: 2,
+				},
+			},
+		},
+		{
+			Code: `
+const d = {
+  async [Symbol.dispose]() {},
+};
+using e = d;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "voidReturnVariable",
+					Line:      5,
+					Column:    11,
+					EndLine:   5,
+					EndColumn: 12,
 				},
 			},
 		},
