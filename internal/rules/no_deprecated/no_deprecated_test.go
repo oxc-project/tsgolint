@@ -3191,6 +3191,20 @@ const a = <A b="" />;
 				{MessageId: "deprecatedWithReason", Line: 11, Column: 14, EndColumn: 15},
 			},
 		},
+		{
+			Code: `
+/** @deprecated Use replacement. */
+const old = 1;
+function f(x = old) { return x; }
+class C {
+  constructor(private y = old) {}
+}
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 4, Column: 16},
+				{MessageId: "deprecatedWithReason", Line: 6, Column: 27},
+			},
+		},
 	})
 }
 

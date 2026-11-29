@@ -1567,6 +1567,22 @@ Message: `b` is deprecated. Use `c` instead.
   12 |       
 ---
 
+[TestNoDeprecatedRule/invalid-169 - 1]
+Diagnostic 1: deprecatedWithReason (4:16 - 4:18)
+Message: `old` is deprecated. Use replacement.
+   3 | const old = 1;
+   4 | function f(x = old) { return x; }
+     |                ~~~
+   5 | class C {
+
+Diagnostic 2: deprecatedWithReason (6:27 - 6:29)
+Message: `old` is deprecated. Use replacement.
+   5 | class C {
+   6 |   constructor(private y = old) {}
+     |                           ~~~
+   7 | }
+---
+
 [TestNoDeprecatedShorthandAllowanceSources/invalid-0 - 1]
 Diagnostic 1: deprecated (2:8 - 2:22)
 Message: `deprecatedValue` is deprecated.

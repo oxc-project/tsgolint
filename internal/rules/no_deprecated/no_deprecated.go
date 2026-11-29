@@ -802,9 +802,9 @@ var NoDeprecatedRule = rule.Rule{
 			case ast.KindTypeAliasDeclaration:
 				fallthrough
 			case ast.KindTypeParameter:
-				fallthrough
-			case ast.KindParameter:
 				return true
+			case ast.KindParameter:
+				fallthrough
 			case ast.KindImportEqualsDeclaration:
 				return parent.Name() == node
 			default:
