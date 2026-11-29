@@ -48,32 +48,53 @@ const (
 )
 
 type certaintyMemo struct {
-	values    map[*checker.Type]usefulness
-	resolving map[*checker.Type]struct{}
+	values      map[*checker.Type]usefulness
+	depths      map[*checker.Type]int
+	cycleDepths []int
 }
 
 func newCertaintyMemo() *certaintyMemo {
 	return &certaintyMemo{
-		values:    map[*checker.Type]usefulness{},
-		resolving: map[*checker.Type]struct{}{},
+		values: map[*checker.Type]usefulness{},
+		depths: map[*checker.Type]int{},
 	}
 }
 
+// get returns the certainty of t, computing it if needed. A type that is
+// already being computed is treated as always useful, so recursive types
+// terminate. A result that relied on this for an enclosing type depends on how
+// t was reached, so it is not cached.
 func (m *certaintyMemo) get(t *checker.Type, compute func() usefulness) usefulness {
 	if certainty, ok := m.values[t]; ok {
 		return certainty
 	}
 
-	if _, ok := m.resolving[t]; ok {
+	if depth, ok := m.depths[t]; ok {
+		m.reachCycle(depth)
 		return usefulnessAlways
 	}
 
-	m.resolving[t] = struct{}{}
+	depth := len(m.cycleDepths)
+	m.depths[t] = depth
+	m.cycleDepths = append(m.cycleDepths, depth)
 	certainty := compute()
-	delete(m.resolving, t)
-	m.values[t] = certainty
+	cycleDepth := m.cycleDepths[depth]
+	m.cycleDepths = m.cycleDepths[:depth]
+	delete(m.depths, t)
+
+	if cycleDepth < depth {
+		m.reachCycle(cycleDepth)
+	} else {
+		m.values[t] = certainty
+	}
 
 	return certainty
+}
+
+func (m *certaintyMemo) reachCycle(depth int) {
+	if top := len(m.cycleDepths) - 1; top >= 0 {
+		m.cycleDepths[top] = min(m.cycleDepths[top], depth)
+	}
 }
 
 var NoBaseToStringRule = rule.Rule{
@@ -98,14 +119,8 @@ var NoBaseToStringRule = rule.Rule{
 				utils.IsSymbolFromDefaultLibrary(ctx.Program, ctx.TypeChecker.GetSymbolAtLocation(object))
 		}
 
-		var collectToStringCertainty func(
-			t *checker.Type,
-			visited []*checker.Type,
-		) usefulness
-		var collectJoinCertainty func(
-			t *checker.Type,
-			visited []*checker.Type,
-		) usefulness
+		var collectToStringCertainty func(t *checker.Type) usefulness
+		var collectJoinCertainty func(t *checker.Type) usefulness
 
 		checkExpression := func(node *ast.Expression, t *checker.Type) {
 			// TODO(port): boolean, null, etc?
@@ -117,10 +132,7 @@ var NoBaseToStringRule = rule.Rule{
 				t = ctx.TypeChecker.GetTypeAtLocation(node)
 			}
 
-			certainty := collectToStringCertainty(
-				t,
-				[]*checker.Type{},
-			)
+			certainty := collectToStringCertainty(t)
 			if certainty == usefulnessAlways {
 				return
 			}
@@ -132,7 +144,7 @@ var NoBaseToStringRule = rule.Rule{
 			node *ast.Node,
 			t *checker.Type,
 		) {
-			certainty := collectJoinCertainty(t, []*checker.Type{})
+			certainty := collectJoinCertainty(t)
 
 			if certainty == usefulnessAlways {
 				return
@@ -174,14 +186,11 @@ var NoBaseToStringRule = rule.Rule{
 			return usefulnessNever
 		}
 
-		collectTupleCertainty := func(
-			t *checker.Type,
-			visited []*checker.Type,
-		) usefulness {
+		collectTupleCertainty := func(t *checker.Type) usefulness {
 			typeArgs := checker.Checker_getTypeArguments(ctx.TypeChecker, t)
 			hasNever, hasSometimes := false, false
 			for _, typeArg := range typeArgs {
-				certainty := collectToStringCertainty(typeArg, visited)
+				certainty := collectToStringCertainty(typeArg)
 				hasNever = hasNever || certainty == usefulnessNever
 				hasSometimes = hasSometimes || certainty == usefulnessSometimes
 			}
@@ -197,60 +206,46 @@ var NoBaseToStringRule = rule.Rule{
 			return usefulnessAlways
 		}
 
-		collectArrayCertainty := func(
-			t *checker.Type,
-			visited []*checker.Type,
-		) usefulness {
+		collectArrayCertainty := func(t *checker.Type) usefulness {
 			elemType := utils.GetNumberIndexType(ctx.TypeChecker, t)
 			if elemType == nil {
 				panic("array should have number index type")
 			}
-			return collectToStringCertainty(elemType, visited)
+			return collectToStringCertainty(elemType)
 		}
 
-		collectJoinCertainty = func(
-			t *checker.Type,
-			visited []*checker.Type,
-		) usefulness {
+		collectJoinCertainty = func(t *checker.Type) usefulness {
 			return joinMemo.get(t, func() usefulness {
 				if utils.IsUnionType(t) {
 					return collectUnionTypeCertainty(t, func(t *checker.Type) usefulness {
-						return collectJoinCertainty(t, visited)
+						return collectJoinCertainty(t)
 					})
 				}
 
 				if utils.IsIntersectionType(t) {
 					return collectIntersectionTypeCertainty(t, func(t *checker.Type) usefulness {
-						return collectJoinCertainty(t, visited)
+						return collectJoinCertainty(t)
 					})
 				}
 
 				if checker.IsTupleType(t) {
-					return collectTupleCertainty(t, visited)
+					return collectTupleCertainty(t)
 				}
 
 				if checker.Checker_isArrayType(ctx.TypeChecker, t) {
-					return collectArrayCertainty(t, visited)
+					return collectArrayCertainty(t)
 				}
 
 				return usefulnessAlways
 			})
 		}
 
-		collectToStringCertainty = func(
-			t *checker.Type,
-			visited []*checker.Type,
-		) usefulness {
-			if slices.Contains(visited, t) {
-				// don't report if this is a self referencing array or tuple type
-				return usefulnessAlways
-			}
-
+		collectToStringCertainty = func(t *checker.Type) usefulness {
 			return toStringMemo.get(t, func() usefulness {
 				if utils.IsTypeParameter(t) {
 					constraint := checker.Checker_getBaseConstraintOfType(ctx.TypeChecker, t)
 					if constraint != nil {
-						return collectToStringCertainty(constraint, visited)
+						return collectToStringCertainty(constraint)
 					}
 					// unconstrained generic means `unknown`
 					if opts.CheckUnknown {
@@ -272,22 +267,22 @@ var NoBaseToStringRule = rule.Rule{
 
 				if utils.IsIntersectionType(t) {
 					return collectIntersectionTypeCertainty(t, func(t *checker.Type) usefulness {
-						return collectToStringCertainty(t, visited)
+						return collectToStringCertainty(t)
 					})
 				}
 
 				if utils.IsUnionType(t) {
 					return collectUnionTypeCertainty(t, func(t *checker.Type) usefulness {
-						return collectToStringCertainty(t, visited)
+						return collectToStringCertainty(t)
 					})
 				}
 
 				if checker.IsTupleType(t) {
-					return collectTupleCertainty(t, append(visited, t))
+					return collectTupleCertainty(t)
 				}
 
 				if checker.Checker_isArrayType(ctx.TypeChecker, t) {
-					return collectArrayCertainty(t, append(visited, t))
+					return collectArrayCertainty(t)
 				}
 
 				if utils.Some(checker.Checker_getPropertiesOfType(ctx.TypeChecker, t), func(property *ast.Symbol) bool {

@@ -906,3 +906,39 @@ Help: Consider picking a property (e.g. `user.name`), using a formatter (or `JSO
      |                          ~~~~
   32 |       
 ---
+
+[TestNoBaseToStringRule/invalid-92 - 1]
+Diagnostic 1: baseToString (6:8 - 6:8)
+Message: 'a' will use Object's default stringification format ('[object Object]') when stringified.
+Help: Consider picking a property (e.g. `user.name`), using a formatter (or `JSON.stringify`), or implementing a custom `toString()`/`toLocaleString()` on the type.
+   5 | declare const b: B;
+   6 | String(a);
+     |        ~
+   7 | String(b);
+
+Diagnostic 2: baseToString (7:8 - 7:8)
+Message: 'b' will use Object's default stringification format ('[object Object]') when stringified.
+Help: Consider picking a property (e.g. `user.name`), using a formatter (or `JSON.stringify`), or implementing a custom `toString()`/`toLocaleString()` on the type.
+   6 | String(a);
+   7 | String(b);
+     |        ~
+   8 |       
+---
+
+[TestNoBaseToStringRule/invalid-93 - 1]
+Diagnostic 1: baseToString (6:8 - 6:8)
+Message: 'b' will use Object's default stringification format ('[object Object]') when stringified.
+Help: Consider picking a property (e.g. `user.name`), using a formatter (or `JSON.stringify`), or implementing a custom `toString()`/`toLocaleString()` on the type.
+   5 | declare const b: B;
+   6 | String(b);
+     |        ~
+   7 | String(a);
+
+Diagnostic 2: baseToString (7:8 - 7:8)
+Message: 'a' will use Object's default stringification format ('[object Object]') when stringified.
+Help: Consider picking a property (e.g. `user.name`), using a formatter (or `JSON.stringify`), or implementing a custom `toString()`/`toLocaleString()` on the type.
+   6 | String(b);
+   7 | String(a);
+     |        ~
+   8 |       
+---
