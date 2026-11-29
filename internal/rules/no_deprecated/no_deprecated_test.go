@@ -658,6 +658,15 @@ void value;`,
 				"circular-import-b.ts": "import value from './circular-import-a';\nexport default value;",
 			},
 		},
+		{
+			Code: `
+/** @deprecated Use a literal key. */
+const key = 'x';
+const obj = { x: 1 };
+obj[key];
+obj[(key)];
+      `,
+		},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Tsx: true,
@@ -3216,6 +3225,20 @@ class C {
 			Errors: []rule_tester.InvalidTestCaseError{
 				{MessageId: "deprecatedWithReason", Line: 4, Column: 16},
 				{MessageId: "deprecatedWithReason", Line: 6, Column: 27},
+			},
+		},
+		{
+			Code: `
+/** @deprecated Use a literal key. */
+const key = 'x';
+declare const obj: {
+  /** @deprecated */
+  x: number;
+};
+obj[key];
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 8, Column: 5},
 			},
 		},
 	})
