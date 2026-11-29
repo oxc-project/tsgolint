@@ -523,3 +523,16 @@ Message: Functions that return promises must be async.
      | ~
    7 |       
 ---
+
+[TestPromiseFunctionAsyncRule/invalid-29 - 1]
+Diagnostic 1: missingAsync (6:1 - 8:1)
+Message: Functions that return promises must be async.
+   5 | interface TaggedPromise extends Promise<number>, Tag {}
+   6 | function inferred(p: TaggedPromise) {
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   7 |   return p;
+     | ~~~~~~~~~~~
+   8 | }
+     | ~
+   9 |       
+---

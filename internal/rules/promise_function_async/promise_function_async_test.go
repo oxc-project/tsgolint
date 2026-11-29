@@ -212,6 +212,15 @@ function overloadingThatIncludeAny(a?: boolean): any | number {
       `,
 			Options: rule_tester.OptionsFromJSON[PromiseFunctionAsyncOptions](`{"allowAny": true}`),
 		},
+		{Code: `
+interface Tag {
+  tag: true;
+}
+interface TaggedPromise extends Promise<number>, Tag {}
+function explicit(p: TaggedPromise): TaggedPromise {
+  return p;
+}
+      `},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
@@ -996,6 +1005,31 @@ function overloadingThatIncludeUnknown(a?: boolean): unknown | number {
 }
       `,
 			Options: rule_tester.OptionsFromJSON[PromiseFunctionAsyncOptions](`{"allowAny": false}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "missingAsync",
+				},
+			},
+		},
+		{
+			Code: `
+interface Tag {
+  tag: true;
+}
+interface TaggedPromise extends Promise<number>, Tag {}
+function inferred(p: TaggedPromise) {
+  return p;
+}
+      `,
+			Output: []string{`
+interface Tag {
+  tag: true;
+}
+interface TaggedPromise extends Promise<number>, Tag {}
+ async function inferred(p: TaggedPromise) {
+  return p;
+}
+      `},
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "missingAsync",

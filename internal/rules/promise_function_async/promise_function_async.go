@@ -61,9 +61,9 @@ var PromiseFunctionAsyncRule = rule.Rule{
 
 			if utils.IsUnionType(t) || utils.IsIntersectionType(t) {
 				if matchAnyInstead {
-					return utils.Every(t.Types(), predicate)
+					return utils.Some(t.Types(), predicate)
 				}
-				return utils.Some(t.Types(), predicate)
+				return utils.Every(t.Types(), predicate)
 			}
 
 			if checker.Type_objectFlags(t)&checker.ObjectFlagsClassOrInterface == 0 {
@@ -106,7 +106,7 @@ var PromiseFunctionAsyncRule = rule.Rule{
 				everySignatureReturnsPromise = everySignatureReturnsPromise && containsAllTypesByName(
 					returnType,
 					// If no return type is explicitly set, we check if any parts of the return type match a Promise (instead of requiring all to match).
-					hasExplicitReturnType,
+					!hasExplicitReturnType,
 				)
 			}
 
