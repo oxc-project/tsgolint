@@ -591,7 +591,7 @@ type C = (A | B)      ;
 		{
 			Code: "type A = number & string & (number & string);",
 			Output: []string{"type A = number & string & (  string);",
-				"type A = number & string  ;",
+				"type A = number & string    ;",
 			},
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
@@ -838,6 +838,19 @@ type T = Record<string, A  >;
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code:   "type T = string | (\n  /* keep */ string\n);",
+			Output: []string{"type T = string  \n  /* keep */ \n;"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+					Line:      2,
+					Column:    14,
+					EndLine:   3,
+					EndColumn: 2,
 				},
 			},
 		},
