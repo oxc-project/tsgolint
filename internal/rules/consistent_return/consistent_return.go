@@ -118,7 +118,7 @@ func getHasReturnValue(ctx rule.RuleContext, node *ast.ReturnStatement, treatUnd
 		return false
 	}
 
-	return !utils.IsUndefinedLiteral(node.Expression)
+	return !utils.IsUndefinedLiteral(ast.SkipParentheses(node.Expression))
 }
 
 func reportMismatchedReturnStatement(ctx rule.RuleContext, node *ast.Node, currentFunction *functionState) {
