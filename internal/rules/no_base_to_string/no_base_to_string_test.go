@@ -1806,5 +1806,45 @@ throw new Error(` + "`" + `Fail: ${node}` + "`" + `);
 				},
 			},
 		},
+		{
+			Code: `
+type A = [B, { id: number }];
+type B = [A];
+declare const a: A;
+declare const b: B;
+String(a);
+String(b);
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "baseToString",
+					Line:      6,
+				},
+				{
+					MessageId: "baseToString",
+					Line:      7,
+				},
+			},
+		},
+		{
+			Code: `
+type A = [B, { id: number }];
+type B = [A];
+declare const a: A;
+declare const b: B;
+String(b);
+String(a);
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "baseToString",
+					Line:      6,
+				},
+				{
+					MessageId: "baseToString",
+					Line:      7,
+				},
+			},
+		},
 	})
 }
