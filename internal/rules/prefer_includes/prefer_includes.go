@@ -174,6 +174,10 @@ var PreferIncludesRule = rule.Rule{
 				return ""
 			}
 
+			if len(args) > 1 && (args[1].Kind != ast.KindStringLiteral || args[1].AsStringLiteral().Text != "") {
+				return ""
+			}
+
 			pattern := args[0].AsStringLiteral().Text
 
 			// Reject non-literal patterns before compiling them.
