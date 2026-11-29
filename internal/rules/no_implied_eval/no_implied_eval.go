@@ -34,15 +34,19 @@ var NoImpliedEvalRule = rule.Rule{
 				return node.AsIdentifier().Text
 			}
 
-			if ast.IsAccessExpression(node) && ast.IsIdentifier(node.Expression()) && slices.Contains(globalCandidates, node.Expression().AsIdentifier().Text) {
+			if !ast.IsAccessExpression(node) {
+				return ""
+			}
+			object := ast.SkipParentheses(node.Expression())
+			if ast.IsIdentifier(object) && slices.Contains(globalCandidates, object.AsIdentifier().Text) {
 				if ast.IsPropertyAccessExpression(node) {
 					if ast.IsIdentifier(node.Name()) {
 						return node.Name().AsIdentifier().Text
 					}
 				} else if ast.IsElementAccessExpression(node) {
-					expr := node.AsElementAccessExpression()
-					if ast.IsStringLiteral(expr.ArgumentExpression) {
-						return expr.ArgumentExpression.AsStringLiteral().Text
+					argument := ast.SkipParentheses(node.AsElementAccessExpression().ArgumentExpression)
+					if ast.IsStringLiteral(argument) {
+						return argument.AsStringLiteral().Text
 					}
 				}
 			}
@@ -88,13 +92,14 @@ var NoImpliedEvalRule = rule.Rule{
 		checkImpliedEval := func(
 			node *ast.Node,
 		) {
-			calleeName := getCalleeName(node.Expression())
+			callee := ast.SkipParentheses(node.Expression())
+			calleeName := getCalleeName(callee)
 			if calleeName == "" {
 				return
 			}
 
 			if calleeName == "Function" {
-				t := ctx.TypeChecker.GetTypeAtLocation(node.Expression())
+				t := ctx.TypeChecker.GetTypeAtLocation(callee)
 				symbol := checker.Type_symbol(t)
 
 				if symbol != nil {
@@ -114,7 +119,7 @@ var NoImpliedEvalRule = rule.Rule{
 			handler := node.Arguments()[0]
 
 			if slices.Contains(evalLikeFunctions, calleeName) && !isFunction(handler) {
-				symbol := ctx.TypeChecker.GetSymbolAtLocation(node.Expression())
+				symbol := ctx.TypeChecker.GetSymbolAtLocation(callee)
 				if symbol == nil || !utils.Some(symbol.Declarations, func(d *ast.Node) bool {
 					return ast.GetSourceFileOfNode(d) == ctx.SourceFile
 				}) {
