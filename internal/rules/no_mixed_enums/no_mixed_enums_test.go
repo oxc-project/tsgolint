@@ -695,5 +695,22 @@ with ({}) {
 				},
 			},
 		},
+		{
+			Code: `
+declare function n(): any;
+enum E {
+  A = 0,
+  B = n(),
+  C = 'c',
+}
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "mixed",
+					Line:      6,
+					Column:    7,
+				},
+			},
+		},
 	})
 }
