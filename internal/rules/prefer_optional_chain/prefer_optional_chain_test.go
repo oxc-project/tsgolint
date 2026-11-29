@@ -1149,6 +1149,15 @@ if (!a || b === a || b.indexOf('input, button, a')) {
         declare const x: { n: number } | undefined;
         x === void 0 || x.n;
       `},
+		{Code: `
+        function f(o: { get(): { n: number } | undefined }) {
+          return o.get() || !o.get()?.n;
+        }
+      `},
+		{Code: `
+        declare const foo: { bar: number } | undefined;
+        foo || !foo.bar;
+      `},
 	}
 
 	invalidCases := []rule_tester.InvalidTestCase{
