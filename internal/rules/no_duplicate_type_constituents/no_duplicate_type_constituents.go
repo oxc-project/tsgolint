@@ -95,7 +95,20 @@ var NoDuplicateTypeConstituentsRule = rule.Rule{
 				}
 
 				parent := unwindedParentType(constituentNode, kind)
-				s := scanner.GetScannerForSourceFile(ctx.SourceFile, parent.Pos())
+				var siblings []*ast.Node
+				if kind == ast.KindUnionType {
+					siblings = parent.AsUnionTypeNode().Types.Nodes
+				} else {
+					siblings = parent.AsIntersectionTypeNode().Types.Nodes
+				}
+				scanStart := parent.Pos()
+				for _, sibling := range siblings {
+					if sibling.End() > constituentNode.Pos() {
+						break
+					}
+					scanStart = sibling.End()
+				}
+				s := scanner.GetScannerForSourceFile(ctx.SourceFile, scanStart)
 				foundBefore := false
 				prevStart := 0
 				bracketBeforeTokens := []core.TextRange{}
