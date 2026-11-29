@@ -2262,6 +2262,17 @@ Help: The checked value has type `null | undefined`.
    4 |       
 ---
 
+[TestNoUnnecessaryConditionRule/invalid-169 - 1]
+Diagnostic 1: neverOptionalChain (5:1 - 5:12)
+Message: Unnecessary optional chain on a non-nullish value.
+Help: The checked value has type `{ x: number; }`. Remove the optional chain; the value cannot be `null` or `undefined`.
+   4 | lookup('a')?.x;
+   5 | lookup(1)?.x;
+     | ~~~~~~~~~~~~
+   6 |       
+  Suggestion 1: [suggestRemoveOptionalChain] Remove unnecessary optional chain
+---
+
 [TestNullishRecordAssignment/invalid-0 - 1]
 Diagnostic 1: neverNullish (4:5 - 4:19)
 Message: Unnecessary conditional, expected left-hand side of `??` operator to be possibly null or undefined.

@@ -1319,11 +1319,10 @@ var NoUnnecessaryConditionRule = rule.Rule{
 			if isCallExpr(expression) {
 				callExpr := expression.AsCallExpression()
 				funcType := getResolvedType(callExpr.Expression)
-				if funcType != nil {
+				if funcType != nil && utils.IsUnionType(funcType) {
 					// Check the ORIGINAL type's parts, not after removeNullishFromType
 					// because removeNullishFromType only returns the first non-nullish part
-					parts := utils.UnionTypeParts(funcType)
-					for _, part := range parts {
+					for _, part := range funcType.Types() {
 						// Skip nullish parts (null, undefined, void)
 						partFlags := checker.Type_flags(part)
 						if partFlags&(checker.TypeFlagsNull|checker.TypeFlagsUndefined|checker.TypeFlagsVoid) != 0 {

@@ -3555,6 +3555,20 @@ const y = x ?? 42;
       `,
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "alwaysNullish", Line: 3, Column: 11, EndLine: 3, EndColumn: 12}},
 		},
+		{
+			Code: `
+declare function lookup(k: string): undefined;
+declare function lookup(k: number): { x: number };
+lookup('a')?.x;
+lookup(1)?.x;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "neverOptionalChain", Line: 5, Suggestions: []rule_tester.InvalidTestCaseSuggestion{{MessageId: "suggestRemoveOptionalChain", Output: `
+declare function lookup(k: string): undefined;
+declare function lookup(k: number): { x: number };
+lookup('a')?.x;
+lookup(1).x;
+      `}}}},
+		},
 	})
 }
 
