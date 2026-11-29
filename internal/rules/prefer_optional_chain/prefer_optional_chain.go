@@ -1910,6 +1910,8 @@ func (processor *chainProcessor) buildAndChains(operands []Operand) [][]Operand 
 	return allChains
 }
 
+// buildOrChains groups OR operands into a chain. A plain truthiness operand can
+// only end the chain: in `x || !x.y`, a truthy x is the result, not a guard.
 func (processor *chainProcessor) buildOrChains(operands []Operand) [][]Operand {
 	var chain []Operand
 	var lastExpr *ast.Node
@@ -1917,7 +1919,7 @@ func (processor *chainProcessor) buildOrChains(operands []Operand) [][]Operand {
 	for i := range operands {
 		op := operands[i]
 
-		if !isValidOperandForChainType(op, ast.KindBarBarToken) {
+		if !isValidOperandForChainType(op, ast.KindBarBarToken) || (op.typ == OperandTypePlain && i < len(operands)-1) {
 			if len(chain) >= 2 {
 				break
 			}
