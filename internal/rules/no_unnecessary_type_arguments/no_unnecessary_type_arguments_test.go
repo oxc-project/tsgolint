@@ -475,6 +475,12 @@ const context = new RequestContext<unknown>([
 
 acceptsUntypedContext(context);
     `},
+		{Code: `
+class Box<T = string> {
+  constructor(readonly value: T) {}
+}
+export const StringBox = Box<string>;
+    `},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
