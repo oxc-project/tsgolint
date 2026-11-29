@@ -616,6 +616,12 @@ Promise.all([]);
 		},
 		{
 			Code: `
+Promise.all('abc');
+      `,
+			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": true}`),
+		},
+		{
+			Code: `
 Promise.all(1);
       `,
 			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": true}`),
@@ -695,6 +701,13 @@ Promise[Method.All]([2]);
 let mutable = 'all';
 mutable = 'race';
 Promise[mutable]([3]);
+      `},
+		{Code: `
+interface Indexed<T> extends Iterable<T> {
+  readonly [n: number]: number;
+}
+declare const input: Indexed<Promise<number>>;
+Promise.all(input);
       `},
 	}, []rule_tester.InvalidTestCase{
 		{
@@ -1506,17 +1519,6 @@ Promise.all([1, 2]);
 					Column:    17,
 					EndLine:   2,
 					EndColumn: 18,
-				},
-			},
-			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": true}`),
-		},
-		{
-			Code: `
-Promise.all('abc');
-      `,
-			Errors: []rule_tester.InvalidTestCaseError{
-				{
-					MessageId: "invalidPromiseAggregatorInput",
 				},
 			},
 			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": true}`),
