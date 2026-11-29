@@ -1110,6 +1110,16 @@ if (!a || b === a || b.indexOf('input, button, a')) {
         declare const x: { n: number | null } | undefined;
         !x || (x.n = null);
       `},
+		{Code: `
+        export function read(rows: { value?: number }[], i: number) {
+          return rows[i <<= 1] && rows[i <<= 1].value;
+        }
+      `},
+		{Code: `
+        export function read(rows: { value?: number }[], i: number | undefined) {
+          return rows[i ??= 1] && rows[i ??= 1].value;
+        }
+      `},
 	}
 
 	invalidCases := []rule_tester.InvalidTestCase{
