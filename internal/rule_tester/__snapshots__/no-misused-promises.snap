@@ -2314,3 +2314,22 @@ Message: Expected non-Promise value in a boolean conditional.
      |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^ This expression has type `Promise<void>`.
    5 |       
 ---
+
+[TestNoMisusedPromisesRule/invalid-113 - 1]
+Diagnostic 1: voidReturnArgument (3:20 - 3:21)
+Message: Promise returned in function argument where a void return was expected.
+   2 | declare const x: { finally(cb: () => void): void };
+   3 | x.finally(async () => {});
+     |                    ~~
+   4 |       
+  Label: This callback has type `() => Promise<void>`. (3:20 - 3:21)
+   2 | declare const x: { finally(cb: () => void): void };
+   3 | x.finally(async () => {});
+     |                    ^^ This callback has type `() => Promise<void>`.
+   4 |       
+  Label: This context accepts a `void`-returning callback through type `() => void`. (2:32 - 2:41)
+   1 | 
+   2 | declare const x: { finally(cb: () => void): void };
+     |                                ^^^^^^^^^^ This context accepts a `void`-returning callback through type `() => void`.
+   3 | x.finally(async () => {});
+---

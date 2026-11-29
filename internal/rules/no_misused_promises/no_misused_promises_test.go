@@ -1177,6 +1177,13 @@ declare const useCallback: <T extends (...args: unknown[]) => unknown>(
 useCallback<ReturnsVoid | ReturnsPromiseVoid>(async () => {});
     `},
 		{Code: `
+Promise.reject(3).finally(async () => {});
+    `},
+		{Code: `
+const f = 'finally';
+Promise.reject(3)[f](async () => {});
+    `},
+		{Code: `
 declare const f: () => number | Promise<void>;
 if (f()) {
 }
@@ -3335,6 +3342,15 @@ while ((pending = Promise.resolve())) {}
 			Errors: []rule_tester.InvalidTestCaseError{
 				{MessageId: "conditional", Line: 3, Column: 5},
 				{MessageId: "conditional", Line: 4, Column: 9},
+			},
+		},
+		{
+			Code: `
+declare const x: { finally(cb: () => void): void };
+x.finally(async () => {});
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "voidReturnArgument", Line: 3},
 			},
 		},
 	})

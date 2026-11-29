@@ -701,9 +701,23 @@ var NoMisusedPromisesRule = rule.Rule{
 			return voidReturnIndices, voidReturnExpectations
 		}
 
+		isPromiseFinallyMethod := func(node *ast.Node) bool {
+			callee := ast.SkipParentheses(node.Expression())
+			if !ast.IsAccessExpression(callee) || (callee != node.Expression() && ast.IsOptionalChain(callee)) {
+				return false
+			}
+			name, ok := utils.GetStaticMemberAccessValue(ctx.TypeChecker, callee)
+			return ok && name == "finally" &&
+				utils.IsPromiseLike(ctx.Program, ctx.TypeChecker, utils.GetConstrainedTypeAtLocation(ctx.TypeChecker, callee.Expression()))
+		}
+
 		checkArguments := func(
 			node *ast.Expression,
 		) {
+			if ast.IsCallExpression(node) && isPromiseFinallyMethod(node) {
+				return
+			}
+
 			voidArgs, expectations := voidFunctionArguments(node)
 			if len(voidArgs) == 0 {
 				return
