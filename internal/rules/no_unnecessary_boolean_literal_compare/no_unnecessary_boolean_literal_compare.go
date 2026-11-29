@@ -113,11 +113,11 @@ var NoUnnecessaryBooleanLiteralCompareRule = rule.Rule{
 				return false
 			}
 
-			var flags checker.TypeFlags
-			for _, t := range t.Types() {
-				flags |= checker.Type_flags(t)
-			}
-			return flags&checker.TypeFlagsNullable != 0 && flags&checker.TypeFlagsBooleanLike != 0
+			types := t.Types()
+			nonNullishTypes := utils.Filter(types, func(part *checker.Type) bool {
+				return !utils.IsTypeFlagSet(part, checker.TypeFlagsUndefined|checker.TypeFlagsNull)
+			})
+			return len(nonNullishTypes) > 0 && len(nonNullishTypes) < len(types) && utils.Every(nonNullishTypes, isBooleanType)
 		}
 
 		getBooleanComparison := func(node *ast.BinaryExpression) (booleanComparison, bool) {
