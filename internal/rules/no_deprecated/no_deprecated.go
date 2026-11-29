@@ -48,6 +48,8 @@ func isNodeCalleeOfParent(node *ast.Node) bool {
 	case ast.KindJsxOpeningElement:
 		jsxOpening := node.Parent.AsJsxOpeningElement()
 		return jsxOpening.TagName == node
+	case ast.KindJsxSelfClosingElement:
+		return node.Parent.AsJsxSelfClosingElement().TagName == node
 	default:
 		return false
 	}

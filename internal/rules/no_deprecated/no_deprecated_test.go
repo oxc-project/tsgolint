@@ -2991,6 +2991,22 @@ value;`,
 				{MessageId: "deprecated", Line: 3},
 			},
 		},
+		{
+			Tsx: true,
+			Code: `
+/** @deprecated */
+declare function Widget(props: { mode: 'old' }): JSX.Element;
+declare function Widget(props: { mode: 'new' }): JSX.Element;
+const a = <Widget mode="new" />;
+const b = <Widget mode="old" />;
+const c = <Widget mode="new"></Widget>;
+const d = <Widget mode="old"></Widget>;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 6, Column: 12},
+				{MessageId: "deprecated", Line: 8, Column: 12},
+			},
+		},
 	})
 }
 
