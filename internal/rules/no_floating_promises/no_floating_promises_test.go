@@ -852,6 +852,13 @@ flag && (p.catch(() => {}));
 			Code:    "((async () => 1)());",
 			Options: rule_tester.OptionsFromJSON[NoFloatingPromisesOptions](`{"ignoreIIFE": true}`),
 		},
+		{
+			Code: `
+declare const p: Promise<void>;
+(p.catch)(() => {});
+(p.then)(undefined, () => {});
+      `,
+		},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
@@ -5839,6 +5846,33 @@ void (flag && p?.then(undefined, () => {}));
 declare const p: Promise<void> | undefined;
 declare const flag: boolean;
 await (flag && p?.then(undefined, () => {}));
+      `,
+					},
+				},
+			}},
+		},
+		{
+			Code: `
+declare const p: Promise<void>;
+(p?.catch)(() => {});
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "floatingVoid",
+				Line:      3,
+				Column:    1,
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+					{
+						MessageId: "floatingFixVoid",
+						Output: `
+declare const p: Promise<void>;
+void (p?.catch)(() => {});
+      `,
+					},
+					{
+						MessageId: "floatingFixAwait",
+						Output: `
+declare const p: Promise<void>;
+await (p?.catch)(() => {});
       `,
 					},
 				},
