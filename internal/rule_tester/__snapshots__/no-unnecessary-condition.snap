@@ -2252,6 +2252,16 @@ Help: The checked value has type `"a" | "b"`.
    4 | }
 ---
 
+[TestNoUnnecessaryConditionRule/invalid-168 - 1]
+Diagnostic 1: alwaysNullish (3:11 - 3:11)
+Message: Unnecessary conditional, value is always nullish.
+Help: The checked value has type `null | undefined`.
+   2 | declare const x: null | undefined;
+   3 | const y = x ?? 42;
+     |           ~
+   4 |       
+---
+
 [TestNullishRecordAssignment/invalid-0 - 1]
 Diagnostic 1: neverNullish (4:5 - 4:19)
 Message: Unnecessary conditional, expected left-hand side of `??` operator to be possibly null or undefined.

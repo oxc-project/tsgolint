@@ -205,22 +205,14 @@ func isIndeterminateType(t *checker.Type) bool {
 	return flags&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsTypeParameter|checker.TypeFlagsIndex) != 0
 }
 
-// isAlwaysNullishType checks if a type is always null, undefined, or void.
+// isAlwaysNullishType reports whether every union constituent of a type is null or undefined.
 //
-// Returns true for types that can only be nullish values:
-// - null
-// - undefined
-// - void (treated as undefined at runtime)
-//
-// Returns false for:
-// - Non-nullish types (string, number, object, etc.)
-// - Unions containing non-nullish types (string | null, number | undefined)
-//
-// Note: This is different from isNullishType which returns true if a type
-// CAN BE nullish (including unions like string | null).
+// void is excluded because a void-typed expression may still produce a value at runtime.
+// This differs from isNullishType, which reports whether a type CAN BE nullish.
 func isAlwaysNullishType(t *checker.Type) bool {
-	flags := checker.Type_flags(t)
-	return flags&(checker.TypeFlagsNull|checker.TypeFlagsUndefined|checker.TypeFlagsVoid) != 0
+	return utils.Every(utils.UnionTypeParts(t), func(part *checker.Type) bool {
+		return utils.IsTypeFlagSet(part, checker.TypeFlagsNull|checker.TypeFlagsUndefined)
+	})
 }
 
 // isOnlyUsedForTruthiness reports whether an expression is checked for
