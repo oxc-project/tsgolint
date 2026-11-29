@@ -1445,6 +1445,22 @@ Message: `value` is deprecated.
      | ~~~~~
 ---
 
+[TestNoDeprecatedRule/invalid-157 - 1]
+Diagnostic 1: deprecated (6:12 - 6:17)
+Message: `Widget` is deprecated.
+   5 | const a = <Widget mode="new" />;
+   6 | const b = <Widget mode="old" />;
+     |            ~~~~~~
+   7 | const c = <Widget mode="new"></Widget>;
+
+Diagnostic 2: deprecated (8:12 - 8:17)
+Message: `Widget` is deprecated.
+   7 | const c = <Widget mode="new"></Widget>;
+   8 | const d = <Widget mode="old"></Widget>;
+     |            ~~~~~~
+   9 |       
+---
+
 [TestNoDeprecatedShorthandAllowanceSources/invalid-0 - 1]
 Diagnostic 1: deprecated (2:8 - 2:22)
 Message: `deprecatedValue` is deprecated.
