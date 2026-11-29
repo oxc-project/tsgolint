@@ -283,7 +283,7 @@ func isPromiseAggregatorMethod(
 		return false
 	}
 
-	methodName, ok := checker.Checker_getAccessedPropertyName(ctx.TypeChecker, callee)
+	methodName, ok := utils.GetStaticMemberAccessValue(ctx.TypeChecker, callee)
 	if !ok || !slices.Contains(promiseAggregatorMethods, methodName) {
 		return false
 	}

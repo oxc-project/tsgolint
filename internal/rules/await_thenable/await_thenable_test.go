@@ -685,6 +685,17 @@ Promise.all([1, ...promises]);
       `,
 			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": true}`),
 		},
+		{Code: `
+declare const method: 'all';
+Promise[method]([1]);
+enum Method {
+  All = 'all',
+}
+Promise[Method.All]([2]);
+let mutable = 'all';
+mutable = 'race';
+Promise[mutable]([3]);
+      `},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: "await 0;",
@@ -1637,6 +1648,21 @@ async function f() {
 						},
 					},
 				},
+			},
+		},
+		{
+			Code: `
+Promise[('all')]([1]);
+const method = 'al';
+Promise[method + 'l']([2]);
+Promise[` + "`${method}l`" + `]([3]);
+Promise['all' as const]([4]);
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "invalidPromiseAggregatorInput", Line: 2, Column: 19},
+				{MessageId: "invalidPromiseAggregatorInput", Line: 4, Column: 24},
+				{MessageId: "invalidPromiseAggregatorInput", Line: 5, Column: 24},
+				{MessageId: "invalidPromiseAggregatorInput", Line: 6, Column: 26},
 			},
 		},
 	})
