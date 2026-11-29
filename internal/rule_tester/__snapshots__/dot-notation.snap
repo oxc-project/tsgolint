@@ -221,3 +221,18 @@ Message: ["prot"] is better written in dot notation.
   14 | obj['prot'];
      |     ~~~~~~
 ---
+
+[TestDotNotation/invalid-28 - 1]
+Diagnostic 1: useDot (2:7 - 2:12)
+Message: ["name"] is better written in dot notation.
+   1 | const obj = { name: 'ok' };
+   2 | obj[(("name"))];
+     |       ~~~~~~
+   3 | obj[(`name`)];
+
+Diagnostic 2: useDot (3:6 - 3:11)
+Message: [`name`] is better written in dot notation.
+   2 | obj[(("name"))];
+   3 | obj[(`name`)];
+     |      ~~~~~~
+---

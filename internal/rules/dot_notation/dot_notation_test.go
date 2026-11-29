@@ -69,6 +69,10 @@ func TestDotNotation(t *testing.T) {
 			Code:    "\nclass Example {\n  private _a = 0;\n  public get prot(): number {\n    return this._a;\n  }\n  protected set prot(v: number) {\n    this._a = v;\n  }\n\n  private _b = 0;\n  public get priv(): number {\n    return this._b;\n  }\n  private set priv(v: number) {\n    this._b = v;\n  }\n}\n\ndeclare const obj: Example;\n\nobj['prot'] = 1;\nobj['priv'] = 1;",
 			Options: rule_tester.OptionsFromJSON[DotNotationOptions]("{\"allowPrivateClassPropertyAccess\":true,\"allowProtectedClassPropertyAccess\":true}"),
 		},
+		{
+			Code:    "\nclass X {\n  private priv_prop = 123;\n}\n\nconst x = new X();\nx[('priv_prop')] = 123;\n      ",
+			Options: rule_tester.OptionsFromJSON[DotNotationOptions]("{\"allowPrivateClassPropertyAccess\":true}"),
+		},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code:    "\nclass X {\n  private priv_prop = 123;\n}\n\nconst x = new X();\nx['priv_prop'] = 123;\n      ",
@@ -277,6 +281,14 @@ func TestDotNotation(t *testing.T) {
 			Output:  []string{"\nclass Example {\n  private _a = 0;\n  public get prot(): number {\n    return this._a;\n  }\n  protected set prot(v: number) {\n    this._a = v;\n  }\n}\n\ndeclare const obj: Example;\n\nobj.prot;"},
 			Errors: []rule_tester.InvalidTestCaseError{
 				{MessageId: "useDot"},
+			},
+		},
+		{
+			Code:   "const obj = { name: 'ok' };\nobj[((\"name\"))];\nobj[(`name`)];",
+			Output: []string{"const obj = { name: 'ok' };\nobj.name;\nobj.name;"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "useDot", Line: 2, Column: 7},
+				{MessageId: "useDot", Line: 3, Column: 6},
 			},
 		},
 	})
