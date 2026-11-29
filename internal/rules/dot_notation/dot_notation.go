@@ -190,7 +190,7 @@ var DotNotationRule = rule.Rule{
 
 		reportComputedProperty := func(node *ast.Node) {
 			elementAccess := node.AsElementAccessExpression()
-			property := elementAccess.ArgumentExpression
+			property := ast.SkipParentheses(elementAccess.ArgumentExpression)
 			value, formatted, ok := getComputedPropertyValue(property)
 			if !ok {
 				return
@@ -212,10 +212,10 @@ var DotNotationRule = rule.Rule{
 
 			ctx.ReportNodeWithFixes(property, msg, func() []rule.RuleFix {
 				objectRange := utils.TrimNodeTextRange(ctx.SourceFile, node.Expression())
-				propertyRange := utils.TrimNodeTextRange(ctx.SourceFile, property)
+				argumentRange := utils.TrimNodeTextRange(ctx.SourceFile, elementAccess.ArgumentExpression)
 
 				leftBracketRange := scanner.GetRangeOfTokenAtPosition(ctx.SourceFile, objectRange.End())
-				rightBracketRange := scanner.GetRangeOfTokenAtPosition(ctx.SourceFile, propertyRange.End())
+				rightBracketRange := scanner.GetRangeOfTokenAtPosition(ctx.SourceFile, argumentRange.End())
 
 				replaceStart := leftBracketRange.Pos()
 				fixes := make([]rule.RuleFix, 0, 3)
@@ -279,7 +279,7 @@ var DotNotationRule = rule.Rule{
 			}
 
 			elementAccess := node.AsElementAccessExpression()
-			property := elementAccess.ArgumentExpression
+			property := ast.SkipParentheses(elementAccess.ArgumentExpression)
 
 			propertySymbol := ctx.TypeChecker.GetSymbolAtLocation(property)
 			propertyName, hasStaticPropertyName := getStaticPropertyName(property)
