@@ -879,6 +879,22 @@ Help: Pass an iterable of Promise-like values, or wrap each synchronous value in
    3 |       
 ---
 
+[TestAwaitThenable/invalid-52 - 1]
+Diagnostic 1: await (4:7 - 4:11)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   3 |   let x: number;
+   4 |   ({ [await 1]: x } = { 1: 0 });
+     |       ~~~~~
+   5 | }
+  Label: This expression is not Promise-like (4:13 - 4:13)
+   3 |   let x: number;
+   4 |   ({ [await 1]: x } = { 1: 0 });
+     |             ^ This expression is not Promise-like
+   5 | }
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
 [TestRemoveAwaitAsyncFunction/invalid-0 - 1]
 Diagnostic 1: await (1:1 - 1:5)
 Message: Unexpected `await` of a non-Promise (non-"Thenable") value.

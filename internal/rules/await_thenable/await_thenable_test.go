@@ -1557,6 +1557,32 @@ Promise.all([1, Promise.resolve(2)]);
 			},
 			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": false}`),
 		},
+		{
+			Code: `
+async function f() {
+  let x: number;
+  ({ [await 1]: x } = { 1: 0 });
+}
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "await",
+					Line:      4,
+					Column:    7,
+					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+						{
+							MessageId: "removeAwait",
+							Output: `
+async function f() {
+  let x: number;
+  ({ [1]: x } = { 1: 0 });
+}
+      `,
+						},
+					},
+				},
+			},
+		},
 	})
 }
 

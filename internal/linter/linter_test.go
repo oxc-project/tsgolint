@@ -368,3 +368,25 @@ function greet() {
 	assert.Equal(t, recordsByRule[ruleB].Calls, uint64(2), "rule B should count Run plus its function listener")
 	assert.Equal(t, recordsByRule[ruleC].Calls, uint64(1), "rule C should count its Run call")
 }
+
+func TestVisitLintNodes_DestructuringAssignmentKeys(t *testing.T) {
+	rootDir := fixtures.GetRootDir()
+	filePath := tspath.ResolvePath(rootDir, "file.ts")
+	fs := utils.NewOverlayVFS(
+		cachedBaseFS,
+		map[string]string{filePath: `({ [k]: x, a: y } = o);`},
+	)
+	host := utils.CreateCompilerHost(rootDir, fs)
+
+	program, _, err := utils.CreateProgram(true, fs, rootDir, "tsconfig.minimal.json", host, false)
+	assert.NilError(t, err, "couldn't create program")
+
+	var identifiers []string
+	visitLintNodes(program.GetSourceFile(filePath), func(kind ast.Kind, node *ast.Node) {
+		if kind == ast.KindIdentifier {
+			identifiers = append(identifiers, node.Text())
+		}
+	})
+
+	assert.DeepEqual(t, identifiers, []string{"k", "x", "a", "y", "o"})
+}
