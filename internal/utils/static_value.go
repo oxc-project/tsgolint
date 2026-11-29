@@ -1,6 +1,8 @@
 package utils
 
 import (
+	"strings"
+
 	"github.com/microsoft/typescript-go/shim/ast"
 	"github.com/microsoft/typescript-go/shim/checker"
 	"github.com/microsoft/typescript-go/shim/jsnum"
@@ -72,15 +74,17 @@ func getStaticPrimitive(typeChecker *checker.Checker, node *ast.Node, seen map[*
 		return staticPrimitive{number: number, isNumber: true}, true
 	case ast.KindTemplateExpression:
 		template := node.AsTemplateExpression()
-		text := template.Head.Text()
+		var text strings.Builder
+		text.WriteString(template.Head.Text())
 		for _, span := range template.TemplateSpans.Nodes {
 			value, ok := getStaticPrimitive(typeChecker, span.Expression(), seen)
 			if !ok {
 				return staticPrimitive{}, false
 			}
-			text += value.String() + span.AsTemplateSpan().Literal.Text()
+			text.WriteString(value.String())
+			text.WriteString(span.AsTemplateSpan().Literal.Text())
 		}
-		return staticPrimitive{text: text}, true
+		return staticPrimitive{text: text.String()}, true
 	case ast.KindBinaryExpression:
 		binary := node.AsBinaryExpression()
 		if binary.OperatorToken.Kind != ast.KindPlusToken {
