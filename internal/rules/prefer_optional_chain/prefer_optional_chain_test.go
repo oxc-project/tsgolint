@@ -1120,6 +1120,22 @@ if (!a || b === a || b.indexOf('input, button, a')) {
           return rows[i ??= 1] && rows[i ??= 1].value;
         }
       `},
+		{
+			Code: `
+        export function textSize(obj: { text?: string }) {
+          return obj.text && obj.text.length;
+        }
+      `,
+			Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"checkString": false}`),
+		},
+		{
+			Code: `
+        export function fixed(obj: { n?: number }) {
+          return obj.n && obj.n.toFixed();
+        }
+      `,
+			Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"checkNumber": false}`),
+		},
 	}
 
 	invalidCases := []rule_tester.InvalidTestCase{

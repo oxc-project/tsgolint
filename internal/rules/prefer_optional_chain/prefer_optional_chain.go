@@ -1154,8 +1154,7 @@ func (processor *chainProcessor) isOrChainComparisonSafe(op Operand) bool {
 }
 
 func (processor *chainProcessor) shouldSkipByType(node *ast.Node) bool {
-	baseNode := getBaseIdentifier(node)
-	info := processor.getTypeInfo(baseNode)
+	info := processor.getTypeInfo(node)
 
 	if processor.opts.RequireNullish && info.HasExplicitNullish() {
 		return false
