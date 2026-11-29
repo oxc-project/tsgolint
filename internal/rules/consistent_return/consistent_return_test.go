@@ -184,6 +184,20 @@ func TestConsistentReturnRule(t *testing.T) {
           return (undefined);
         }
       `, Options: rule_tester.OptionsFromJSON[ConsistentReturnOptions](`{"treatUndefinedAsUnspecified":true}`)},
+		{Code: `
+        function Factory(flag: boolean) {
+          if (flag) {
+            return {};
+          }
+        }
+        class Foo {
+          constructor(flag: boolean) {
+            if (flag) {
+              return {};
+            }
+          }
+        }
+      `},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
@@ -230,11 +244,11 @@ func TestConsistentReturnRule(t *testing.T) {
       `,
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
-					MessageId: "missingReturnValue",
+					MessageId: "missingReturn",
 					Line:      2,
-					Column:    9,
-					EndLine:   6,
-					EndColumn: 10,
+					Column:    18,
+					EndLine:   2,
+					EndColumn: 21,
 				},
 			},
 		},
@@ -429,6 +443,92 @@ func TestConsistentReturnRule(t *testing.T) {
 					Column:    11,
 					EndLine:   6,
 					EndColumn: 18,
+				},
+			},
+		},
+		{
+			Code: `
+        function foo(a: boolean, b: boolean) {
+          if (a) return 1;
+          if (b) return;
+        }
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "missingReturnValue",
+					Line:      4,
+					Column:    18,
+					EndLine:   4,
+					EndColumn: 25,
+				},
+				{
+					MessageId: "missingReturn",
+					Line:      2,
+					Column:    18,
+					EndLine:   2,
+					EndColumn: 21,
+				},
+			},
+		},
+		{
+			Code: `
+        const pick = (
+          flag: boolean
+        ) => {
+          if (flag) return 1;
+        };
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "missingReturn",
+					Line:      4,
+					Column:    11,
+					EndLine:   4,
+					EndColumn: 13,
+				},
+			},
+		},
+		{
+			Code: `
+        class Foo {
+          method(flag: boolean) {
+            if (flag) return 1;
+          }
+          get value() {
+            if (Math.random()) return 1;
+          }
+        }
+        const obj = {
+          get value() {
+            if (Math.random()) return 1;
+          },
+        };
+        export default function (flag: boolean) {
+          if (flag) return 1;
+        }
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "missingReturn", Line: 3, Column: 11, EndLine: 3, EndColumn: 17},
+				{MessageId: "missingReturn", Line: 6, Column: 15, EndLine: 6, EndColumn: 20},
+				{MessageId: "missingReturn", Line: 11, Column: 20, EndLine: 11, EndColumn: 21},
+				{MessageId: "missingReturn", Line: 15, Column: 24, EndLine: 15, EndColumn: 32},
+			},
+		},
+		{
+			Code: `
+        function foo(flag?: boolean): number | void {
+          if (flag) {
+            return 42;
+          }
+        }
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "missingReturn",
+					Line:      2,
+					Column:    18,
+					EndLine:   2,
+					EndColumn: 21,
 				},
 			},
 		},
