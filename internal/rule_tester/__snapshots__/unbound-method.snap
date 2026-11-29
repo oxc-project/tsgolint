@@ -811,6 +811,20 @@ Help: If your function does not access `this`, you can annotate it with `this: v
    4 | }
 ---
 
+[TestUnboundMethod/invalid-66 - 1]
+Diagnostic 1: unbound (5:11 - 5:19)
+Message: Avoid referencing unbound methods which may cause unintentional scoping of `this`.
+   4 | }
+   5 | const f = new C().m;
+     |           ~~~~~~~~~
+   6 |       
+  Label: This reference may be unbound and lose `this` context (5:19 - 5:19)
+   4 | }
+   5 | const f = new C().m;
+     |                   ^ This reference may be unbound and lose `this` context
+   6 |       
+---
+
 [TestUnboundMethodInheritedCollator/invalid-0 - 1]
 Diagnostic 1: unboundWithoutThisAnnotation (5:11 - 5:34)
 Message: Avoid referencing unbound methods which may cause unintentional scoping of `this`.

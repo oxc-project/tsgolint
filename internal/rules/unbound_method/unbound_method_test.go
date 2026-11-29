@@ -1361,6 +1361,21 @@ function foo(x: { m?(): void }, fallback: () => void) {
 					EndColumn: 16,
 				}},
 			},
+			{
+				Code: `
+class C {
+  m(this) {}
+}
+const f = new C().m;
+      `,
+				TSConfig: "tsconfig.unstrict.json",
+				Errors: []rule_tester.InvalidTestCaseError{{
+					MessageId: "unbound",
+					Line:      5,
+					Column:    11,
+					EndColumn: 20,
+				}},
+			},
 		}))
 }
 
