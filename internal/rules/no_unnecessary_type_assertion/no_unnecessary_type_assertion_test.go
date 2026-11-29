@@ -1589,6 +1589,20 @@ export function chip(el: HTMLElement) {
 declare const nullable: string | null;
 const satisfying = { value: nullable! } satisfies { value: string | null };
 satisfying.value.toUpperCase();`},
+		{
+			Code: `
+interface Frozen {
+  inner: { readonly name: string };
+}
+interface Mutable {
+  inner: { name: string };
+}
+declare const input: Frozen | undefined;
+const output = input as Mutable | undefined;
+if (output) output.inner.name = 'new';
+`,
+			TSConfig: "./tsconfig.exactOptionalPropertyTypes.json",
+		},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code:   "const foo = <3>3;",
