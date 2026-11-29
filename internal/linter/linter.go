@@ -444,6 +444,14 @@ func visitLintNodes(file *ast.SourceFile, runListeners func(kind ast.Kind, node 
 			runListeners(kind, node)
 			node.ForEachChild(childVisitor)
 			runListeners(rule.ListenerOnExit(kind), node)
+		case ast.KindForInStatement, ast.KindForOfStatement:
+			stmt := node.AsForInOrOfStatement()
+			if stmt.AwaitModifier != nil {
+				childVisitor(stmt.AwaitModifier)
+			}
+			patternVisitor(stmt.Initializer)
+			childVisitor(stmt.Expression)
+			childVisitor(stmt.Statement)
 		default:
 			if ast.IsAssignmentExpression(node, true) {
 				visitAssignment(node)
