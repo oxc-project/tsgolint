@@ -261,6 +261,8 @@ var NoFloatingPromisesRule = rule.Rule{
 
 		var isUnhandledPromise func(node *ast.Node) *unhandledPromise
 		isUnhandledPromise = func(node *ast.Node) *unhandledPromise {
+			node = ast.SkipParentheses(node)
+
 			if ast.IsAssignmentExpression(node, false) {
 				return nil
 			}

@@ -841,6 +841,13 @@ getPromise();
       `,
 			Options: rule_tester.OptionsFromJSON[NoFloatingPromisesOptions](`{"allowForKnownSafePromises": [{"from": "file", "name": "SafePromise"}]}`),
 		},
+		{
+			Code: `
+declare const flag: boolean;
+declare const p: Promise<void>;
+flag && (p.catch(() => {}));
+      `,
+		},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
@@ -5728,6 +5735,27 @@ void Promise.reject().catch(undefined).finally(() => {});
 						MessageId: "floatingFixAwait",
 						Output: `
 await Promise.reject().catch(undefined).finally(() => {});
+      `,
+					},
+				},
+			}},
+		},
+		{
+			Code: `
+declare const p: Promise<void>;
+void (p, 0);
+      `,
+			Options: rule_tester.OptionsFromJSON[NoFloatingPromisesOptions](`{"ignoreVoid": false}`),
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "floating",
+				Line:      3,
+				Column:    7,
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+					{
+						MessageId: "floatingFixAwait",
+						Output: `
+declare const p: Promise<void>;
+await (p, 0);
       `,
 					},
 				},
