@@ -1911,7 +1911,7 @@ var NoUnnecessaryConditionRule = rule.Rule{
 					if returned := inlinePredicateReturnExpression(arg); returned != nil {
 						checkNode(returned, false, nil)
 					} else {
-						checkPredicateFunction(ctx, arg, opts.CheckTypePredicates)
+						checkPredicateFunction(ctx, arg)
 					}
 				}
 			}
@@ -2235,66 +2235,17 @@ func inlinePredicateReturnExpression(node *ast.Node) *ast.Node {
 	return nil
 }
 
-// checkPredicateFunction analyzes predicate functions used in array methods like filter/find.
-//
-// This function performs two checks:
-//  1. If checkTypeGuards is true and the function is a type guard, it checks if the
-//     parameter already satisfies the type predicate (making the guard unnecessary)
-//  2. It checks if the function's return type is always truthy or always falsy,
-//     which would make it a useless filter/find predicate
+// checkPredicateFunction reports predicate functions used in array methods like filter/find
+// whose return type is always truthy or always falsy.
 //
 // It is used for predicates whose result cannot be read from a single returned
 // expression, such as references (`[1, 2].filter(pred)`) and callbacks with
 // several statements. Those are analyzed through their call signatures.
-func checkPredicateFunction(ctx rule.RuleContext, funcNode *ast.Node, checkTypeGuards bool) {
+func checkPredicateFunction(ctx rule.RuleContext, funcNode *ast.Node) {
 	funcType := ctx.TypeChecker.GetTypeAtLocation(funcNode)
 	signatures := ctx.TypeChecker.GetCallSignatures(funcType)
 
 	for _, signature := range signatures {
-		// Check if this is a type predicate (type guard)
-		typePredicate := ctx.TypeChecker.GetTypePredicateOfSignature(signature)
-		if checkTypeGuards && typePredicate != nil {
-			// Check if the argument already satisfies the type predicate
-			params := checker.Signature_parameters(signature)
-			if len(params) > 0 {
-				// Get the parameter index being guarded
-				paramIndex := int(checker.TypePredicate_parameterIndex(typePredicate))
-
-				if paramIndex >= 0 && paramIndex < len(params) {
-					param := params[paramIndex]
-					if param != nil {
-						paramType := ctx.TypeChecker.GetTypeOfSymbol(param)
-						predicateKind := checker.TypePredicate_kind(typePredicate)
-
-						if paramType != nil {
-							// Only check "x is Type" predicates, not "asserts x" predicates
-							// "asserts x" predicates in functions are checked via their return type below
-							if predicateKind == checker.TypePredicateKindIdentifier ||
-								predicateKind == checker.TypePredicateKindThis {
-								predicateType := checker.TypePredicate_t(typePredicate)
-								if predicateType != nil {
-									// Check if paramType is assignable to predicateType
-									// If so, the type guard is unnecessary
-									if checker.Checker_isTypeAssignableTo(ctx.TypeChecker, paramType, predicateType) {
-										primaryRange := utils.TrimNodeTextRange(ctx.SourceFile, funcNode)
-										if declaration := param.ValueDeclaration; declaration != nil && ast.GetSourceFileOfNode(declaration) == ctx.SourceFile {
-											primaryRange = utils.TrimNodeTextRange(ctx.SourceFile, declaration)
-										}
-										ctx.ReportDiagnostic(buildTypeGuardDiagnostic(
-											primaryRange,
-											typeNameForDiagnostic(ctx.TypeChecker, paramType),
-											typeNameForDiagnostic(ctx.TypeChecker, predicateType),
-										))
-										return
-									}
-								}
-							}
-						}
-					}
-				}
-			}
-		}
-
 		returnType := ctx.TypeChecker.GetReturnTypeOfSignature(signature)
 
 		// Handle type parameters

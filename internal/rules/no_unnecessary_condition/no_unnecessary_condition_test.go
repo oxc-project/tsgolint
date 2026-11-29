@@ -1523,6 +1523,13 @@ const get: () => void = () => 10;
 const y = get() ?? 42;
       `,
 		},
+		{
+			Code: `
+const pred = (x: number): x is number => x > 0;
+[1, -1].filter(pred);
+      `,
+			Options: NoUnnecessaryConditionOptions{CheckTypePredicates: true},
+		},
 	}, []rule_tester.InvalidTestCase{
 		// Basic always truthy/falsy cases
 		{
