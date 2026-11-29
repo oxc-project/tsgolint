@@ -118,6 +118,16 @@ import { A } from './consistent-type-exports/reexport-2-namespace';
 export { A };
     `,
 			},
+			{
+				Code: `export * from 'ambient-type-only';`,
+				Files: map[string]string{
+					"ambient-type-only.d.ts": `
+declare module 'ambient-type-only' {
+  export interface T {}
+}
+          `,
+				},
+			},
 		}, []rule_tester.InvalidTestCase{
 			{
 				Code:   `export { Type1 } from './consistent-type-exports';`,
