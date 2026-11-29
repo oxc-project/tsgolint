@@ -89,6 +89,17 @@ var NoImpliedEvalRule = rule.Rule{
 			return isFunctionType(node)
 		}
 
+		// Upstream only resolves lexical references, so a timer reached through a member access is always treated as global.
+		isLocalFunction := func(callee *ast.Node) bool {
+			if !ast.IsIdentifier(callee) {
+				return false
+			}
+			symbol := ctx.TypeChecker.GetSymbolAtLocation(callee)
+			return symbol != nil && utils.Some(symbol.Declarations, func(d *ast.Node) bool {
+				return ast.GetSourceFileOfNode(d) == ctx.SourceFile
+			})
+		}
+
 		checkImpliedEval := func(
 			node *ast.Node,
 		) {
@@ -118,13 +129,8 @@ var NoImpliedEvalRule = rule.Rule{
 
 			handler := node.Arguments()[0]
 
-			if slices.Contains(evalLikeFunctions, calleeName) && !isFunction(handler) {
-				symbol := ctx.TypeChecker.GetSymbolAtLocation(callee)
-				if symbol == nil || !utils.Some(symbol.Declarations, func(d *ast.Node) bool {
-					return ast.GetSourceFileOfNode(d) == ctx.SourceFile
-				}) {
-					ctx.ReportNode(handler, buildNoImpliedEvalErrorMessage())
-				}
+			if slices.Contains(evalLikeFunctions, calleeName) && !isFunction(handler) && !isLocalFunction(callee) {
+				ctx.ReportNode(handler, buildNoImpliedEvalErrorMessage())
 			}
 		}
 

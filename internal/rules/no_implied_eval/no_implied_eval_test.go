@@ -943,5 +943,21 @@ window[('setTimeout')]('1 + 1', 0);
 				},
 			},
 		},
+		{
+			Code: `
+export {};
+const window = { setTimeout: (text: string) => text.length };
+window.setTimeout('1 + 1');
+function setTimeout(text: string) {}
+setTimeout('1 + 1');
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "noImpliedEvalError",
+					Line:      4,
+					Column:    19,
+				},
+			},
+		},
 	})
 }

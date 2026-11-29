@@ -665,3 +665,13 @@ Message: Implied eval. Do not use the Function constructor to create functions.
    1 | const fn = new (Function)('return 1');
      |            ~~~~~~~~~~~~~~~~~~~~~~~~~~
 ---
+
+[TestNoImpliedEvalRule/invalid-24 - 1]
+Diagnostic 1: noImpliedEvalError (4:19 - 4:25)
+Message: Implied eval.
+Help: Consider passing a function.
+   3 | const window = { setTimeout: (text: string) => text.length };
+   4 | window.setTimeout('1 + 1');
+     |                   ~~~~~~~
+   5 | function setTimeout(text: string) {}
+---
