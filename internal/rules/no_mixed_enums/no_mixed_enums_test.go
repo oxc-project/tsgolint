@@ -712,5 +712,24 @@ enum E {
 				},
 			},
 		},
+		{
+			Code: `
+enum E {
+  A = 0,
+  B = (
+    'b'
+  ),
+}
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "mixed",
+					Line:      5,
+					Column:    5,
+					EndLine:   5,
+					EndColumn: 8,
+				},
+			},
+		},
 	})
 }
