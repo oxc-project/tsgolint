@@ -23,7 +23,13 @@ func isTypeContextDeclaration(decl *ast.Node) bool {
 }
 
 func isInTypeContext(node *ast.Node) bool {
-	return ast.IsTypeReferenceNode(node) || ast.IsInterfaceDeclaration(node.Parent) || ast.IsTypeReferenceNode(node.Parent) || (ast.IsHeritageClause(node.Parent) && node.Parent.AsHeritageClause().Token == ast.KindImplementsKeyword)
+	if ast.IsTypeReferenceNode(node) || ast.IsTypeReferenceNode(node.Parent) {
+		return true
+	}
+	if !ast.IsHeritageClause(node.Parent) {
+		return false
+	}
+	return node.Parent.AsHeritageClause().Token == ast.KindImplementsKeyword || ast.IsInterfaceDeclaration(node.Parent.Parent)
 }
 
 type typeForComparison struct {

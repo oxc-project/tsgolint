@@ -1033,5 +1033,31 @@ new C<string>('value');
 				},
 			},
 		},
+		{
+			Code: `
+interface Base<T = string> {
+  value: T;
+}
+declare var Base: { new <T = number>(): { value: T } };
+interface Child extends Base<number> {}
+interface Child2 extends Base<string> {}
+      `,
+			Output: []string{`
+interface Base<T = string> {
+  value: T;
+}
+declare var Base: { new <T = number>(): { value: T } };
+interface Child extends Base<number> {}
+interface Child2 extends Base {}
+      `,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					Line:      7,
+					Column:    31,
+					MessageId: "unnecessaryTypeParameter",
+				},
+			},
+		},
 	})
 }
