@@ -74,6 +74,15 @@ namespace Foo {
   }
 }
     `},
+		{Code: `
+export namespace N {
+  export const marker = 1;
+  export function f(this: typeof N) {
+    return this.marker;
+  }
+  export const value = N.\u0066();
+}
+    `},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
