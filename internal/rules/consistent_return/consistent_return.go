@@ -61,35 +61,27 @@ func getFunctionNameWithKind(sourceFile *ast.SourceFile, node *ast.Node) string 
 	return fmt.Sprintf("%s '%s'", kindPrefix, nameText)
 }
 
-func isThenableTypeWithVoidValue(typeChecker *checker.Checker, node *ast.Node, t *checker.Type, visited map[*checker.Type]struct{}) bool {
-	if t == nil {
-		return false
-	}
+func isPromiseVoid(typeChecker *checker.Checker, node *ast.Node, t *checker.Type, visited map[*checker.Type]struct{}) bool {
 	if _, ok := visited[t]; ok {
 		return false
 	}
 	visited[t] = struct{}{}
 
-	if utils.IsIntrinsicVoidType(t) {
+	if !utils.IsObjectType(t) || checker.Type_objectFlags(t)&checker.ObjectFlagsReference == 0 || !utils.IsThenableType(typeChecker, node, t) {
+		return false
+	}
+
+	typeArguments := checker.Checker_getTypeArguments(typeChecker, t)
+	if len(typeArguments) == 0 {
+		return false
+	}
+
+	awaitedType := typeArguments[0]
+	if utils.Some(utils.UnionTypeParts(awaitedType), utils.IsTypeVoidType) {
 		return true
 	}
 
-	if utils.IsUnionType(t) || utils.IsIntersectionType(t) {
-		return utils.Some(t.Types(), func(part *checker.Type) bool {
-			return isThenableTypeWithVoidValue(typeChecker, node, part, visited)
-		})
-	}
-
-	if !utils.IsThenableType(typeChecker, node, t) {
-		return false
-	}
-
-	awaitedType := checker.Checker_getAwaitedType(typeChecker, t)
-	if awaitedType == nil || awaitedType == t {
-		return false
-	}
-
-	return isThenableTypeWithVoidValue(typeChecker, node, awaitedType, visited)
+	return isPromiseVoid(typeChecker, node, awaitedType, visited)
 }
 
 func isReturnVoidOrThenableVoid(ctx rule.RuleContext, functionNode *ast.Node) bool {
@@ -105,7 +97,7 @@ func isReturnVoidOrThenableVoid(ctx rule.RuleContext, functionNode *ast.Node) bo
 	return utils.Some(callSignatures, func(signature *checker.Signature) bool {
 		returnType := checker.Checker_getReturnTypeOfSignature(ctx.TypeChecker, signature)
 		if isAsyncFunction {
-			return isThenableTypeWithVoidValue(ctx.TypeChecker, functionNode, returnType, map[*checker.Type]struct{}{})
+			return isPromiseVoid(ctx.TypeChecker, functionNode, returnType, map[*checker.Type]struct{}{})
 		}
 
 		return utils.Some(utils.UnionTypeParts(returnType), utils.IsIntrinsicVoidType)
