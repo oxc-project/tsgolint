@@ -3594,6 +3594,17 @@ lookup(1).x;
 				{MessageId: "alwaysTruthyFunc", Line: 6, Column: 12, EndLine: 10, EndColumn: 2},
 			},
 		},
+		{
+			Code: `
+declare function mixed(x: string): false;
+declare function mixed(x: number): boolean;
+[1, -1].filter(mixed);
+declare function never(x: string): false;
+declare function never(x: number): 0;
+[1, -1].filter(never);
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "alwaysFalsyFunc", Line: 7, Column: 16, EndLine: 7, EndColumn: 21}},
+		},
 	})
 }
 
