@@ -208,6 +208,11 @@ const x: { p: unknown } = { 'p': value };
 declare const value: any;
 const x: { p: unknown } = { ['p']: value };
 `},
+		{Code: `
+let tail: any[];
+const src: [number[]?] = [];
+[[...tail] = []] = src;
+`},
 	}, slices.Concat([]rule_tester.InvalidTestCase{
 		{
 			Code: "const x = 1 as any;",
@@ -713,6 +718,18 @@ declare const value: Set<any>;
 				Tsx: true,
 				Errors: []rule_tester.InvalidTestCaseError{
 					{MessageId: "unsafeAssignment", Line: 4, Column: 9, EndColumn: 14},
+				},
+			},
+			{
+				Code: `
+declare const unsafe: any;
+let tail: any[];
+const src: [number[]?] = [];
+[[...tail] = [...unsafe]] = src;
+`,
+				Errors: []rule_tester.InvalidTestCaseError{
+					{MessageId: "unsafeArrayPattern", Line: 5, Column: 2, EndColumn: 11},
+					{MessageId: "unsafeArraySpread", Line: 5, Column: 15, EndColumn: 24},
 				},
 			},
 		}))

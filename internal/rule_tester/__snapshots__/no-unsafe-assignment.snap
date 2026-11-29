@@ -645,3 +645,21 @@ Help: Assigned value has type `Set<any>`; the target has type `Set<string>`. Use
      |         ~~~~~
    5 | 
 ---
+
+[TestNoUnsafeAssignmentRule/invalid-68 - 1]
+Diagnostic 1: unsafeArrayPattern (5:2 - 5:10)
+Message: Unsafe array destructuring of an any array value.
+Help: The destructured value has type `any[]`, and this binding receives `any`. Use a safely typed source or narrow the value before destructuring it.
+   4 | const src: [number[]?] = [];
+   5 | [[...tail] = [...unsafe]] = src;
+     |  ~~~~~~~~~
+   6 | 
+
+Diagnostic 2: unsafeArraySpread (5:15 - 5:23)
+Message: Unsafe spread of an any value in an array.
+Help: The spread value has type `any`. Use a safely typed array or narrow the value before spreading it.
+   4 | const src: [number[]?] = [];
+   5 | [[...tail] = [...unsafe]] = src;
+     |               ~~~~~~~~~
+   6 | 
+---

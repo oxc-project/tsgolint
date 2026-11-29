@@ -399,6 +399,12 @@ func visitLintNodes(file *ast.SourceFile, runListeners func(kind ast.Kind, node 
 
 	var childVisitor ast.Visitor
 	var patternVisitor func(node *ast.Node)
+	visitAssignment := func(node *ast.Node) {
+		expr := node.AsBinaryExpression()
+		patternVisitor(expr.Left)
+		childVisitor(expr.OperatorToken)
+		childVisitor(expr.Right)
+	}
 	patternVisitor = func(node *ast.Node) {
 		runListeners(node.Kind, node)
 		kind := rule.ListenerOnAllowPattern(node.Kind)
@@ -419,7 +425,11 @@ func visitLintNodes(file *ast.SourceFile, runListeners func(kind ast.Kind, node 
 			childVisitor(node.Name())
 			patternVisitor(node.Initializer())
 		default:
-			node.ForEachChild(childVisitor)
+			if ast.IsAssignmentExpression(node, true) {
+				visitAssignment(node)
+			} else {
+				node.ForEachChild(childVisitor)
+			}
 		}
 
 		runListeners(rule.ListenerOnExit(kind), node)
@@ -436,10 +446,7 @@ func visitLintNodes(file *ast.SourceFile, runListeners func(kind ast.Kind, node 
 			runListeners(rule.ListenerOnExit(kind), node)
 		default:
 			if ast.IsAssignmentExpression(node, true) {
-				expr := node.AsBinaryExpression()
-				patternVisitor(expr.Left)
-				childVisitor(expr.OperatorToken)
-				childVisitor(expr.Right)
+				visitAssignment(node)
 			} else {
 				node.ForEachChild(childVisitor)
 			}
