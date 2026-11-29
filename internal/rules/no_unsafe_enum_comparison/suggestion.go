@@ -32,7 +32,7 @@ func enumValueMatchesStaticValue(enumValue any, value staticValue) bool {
 	}
 }
 
-func enumMemberSuffixText(sourceFile *ast.SourceFile, member *ast.Node) string {
+func enumMemberSuffixText(member *ast.Node) string {
 	memberName := member.Name()
 	if memberName == nil {
 		return ""
@@ -54,8 +54,9 @@ func enumMemberSuffixText(sourceFile *ast.SourceFile, member *ast.Node) string {
 		}
 		return "[" + utils.QuoteSingleStringLiteral(text) + "]"
 	case ast.KindComputedPropertyName:
-		expressionRange := utils.TrimNodeTextRange(sourceFile, memberName.AsComputedPropertyName().Expression)
-		return "[" + sourceFile.Text()[expressionRange.Pos():expressionRange.End()] + "]"
+		memberSourceFile := ast.GetSourceFileOfNode(member)
+		expressionRange := utils.TrimNodeTextRange(memberSourceFile, memberName.AsComputedPropertyName().Expression)
+		return "[" + memberSourceFile.Text()[expressionRange.Pos():expressionRange.End()] + "]"
 	default:
 		return ""
 	}
@@ -187,7 +188,7 @@ func getEnumKeyForLiteral(sourceFile *ast.SourceFile, typeChecker *checker.Check
 			continue
 		}
 
-		suffix := enumMemberSuffixText(sourceFile, symbol.ValueDeclaration)
+		suffix := enumMemberSuffixText(symbol.ValueDeclaration)
 		if suffix == "" {
 			continue
 		}
