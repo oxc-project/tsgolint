@@ -180,19 +180,33 @@ var PreferStringStartsEndsWithRule = rule.Rule{
 			return 0, false
 		}
 
-		var staticString func(node *ast.Node) (string, bool)
-		staticString = func(node *ast.Node) (string, bool) {
-			node = ast.SkipParentheses(node)
+		resolveConstant := func(node *ast.Node) *ast.Node {
+			seen := map[*ast.Node]struct{}{}
+			for {
+				node = ast.SkipParentheses(node)
+				if node == nil {
+					return nil
+				}
+				initializer := utils.GetConstantVariableInitializer(ctx.TypeChecker, node)
+				if initializer == nil {
+					return node
+				}
+				if _, ok := seen[initializer]; ok {
+					return nil
+				}
+				seen[initializer] = struct{}{}
+				node = initializer
+			}
+		}
+
+		staticString := func(node *ast.Node) (string, bool) {
+			node = resolveConstant(node)
 			if node == nil {
 				return "", false
 			}
 
 			if ast.IsStringLiteral(node) || node.Kind == ast.KindNoSubstitutionTemplateLiteral {
 				return node.Text(), true
-			}
-
-			if initializer := utils.GetConstantVariableInitializer(ctx.TypeChecker, node); initializer != nil {
-				return staticString(initializer)
 			}
 
 			return "", false
@@ -206,9 +220,8 @@ var PreferStringStartsEndsWithRule = rule.Rule{
 			return len(utf16.Encode([]rune(value))) == 1
 		}
 
-		var getNullishKind func(node *ast.Node) nullishKind
-		getNullishKind = func(node *ast.Node) nullishKind {
-			node = ast.SkipParentheses(node)
+		getNullishKind := func(node *ast.Node) nullishKind {
+			node = resolveConstant(node)
 			if node == nil {
 				return nullishKindUnknown
 			}
@@ -217,9 +230,6 @@ var PreferStringStartsEndsWithRule = rule.Rule{
 			}
 			if utils.IsUndefinedLiteral(node) {
 				return nullishKindUndefined
-			}
-			if initializer := utils.GetConstantVariableInitializer(ctx.TypeChecker, node); initializer != nil {
-				return getNullishKind(initializer)
 			}
 			return nullishKindUnknown
 		}
@@ -371,9 +381,8 @@ var PreferStringStartsEndsWithRule = rule.Rule{
 			return builder.String(), true
 		}
 
-		var parseRegExp func(node *ast.Node) (*parsedRegExp, bool)
-		parseRegExp = func(node *ast.Node) (*parsedRegExp, bool) {
-			node = ast.SkipParentheses(node)
+		parseRegExp := func(node *ast.Node) (*parsedRegExp, bool) {
+			node = resolveConstant(node)
 			if node == nil {
 				return nil, false
 			}
@@ -405,12 +414,6 @@ var PreferStringStartsEndsWithRule = rule.Rule{
 					}
 					flags = args[1].AsStringLiteral().Text
 				}
-			case ast.IsIdentifier(node):
-				initializer := utils.GetConstantVariableInitializer(ctx.TypeChecker, node)
-				if initializer == nil {
-					return nil, false
-				}
-				return parseRegExp(initializer)
 			default:
 				return nil, false
 			}

@@ -480,6 +480,15 @@ func TestPreferStringStartsEndsWithRule(t *testing.T) {
         }
       `,
 		},
+		{
+			Code: `
+        var re: RegExp = re;
+        var nothing: null = nothing;
+        export function check(s: string) {
+          return [re.test(s), s.match(/^a/) !== nothing];
+        }
+      `,
+		},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
@@ -1669,6 +1678,19 @@ func TestPreferStringStartsEndsWithRule(t *testing.T) {
           let needle = 'a';
           if (empty) needle = '';
           return s[0] === needle;
+        }
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: `preferStartsWith`,
+				},
+			},
+		},
+		{
+			Code: `
+        var prefix: string = prefix;
+        export function starts(s: string) {
+          return s[0] === prefix;
         }
       `,
 			Errors: []rule_tester.InvalidTestCaseError{
