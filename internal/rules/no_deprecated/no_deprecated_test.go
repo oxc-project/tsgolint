@@ -3071,6 +3071,126 @@ declare const obj: {
 				{MessageId: "deprecated", Line: 14, Column: 6},
 			},
 		},
+		{
+			Code: `
+interface Options {
+  /** @deprecated Use ` + "`b`" + ` instead. */
+  a?: string;
+  b?: string;
+}
+declare function optional(options?: Options): void;
+optional({ a: 'x' });
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 8, Column: 12, EndColumn: 13},
+			},
+		},
+		{
+			Code: `
+interface Options {
+  /** @deprecated Use ` + "`b`" + ` instead. */
+  a?: string;
+  b?: string;
+}
+const x: Options | undefined = { a: 'x' };
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 7, Column: 34, EndColumn: 35},
+			},
+		},
+		{
+			Code: `
+interface Options {
+  /** @deprecated Use ` + "`b`" + ` instead. */
+  a?: string;
+  b?: string;
+}
+const x: Options | { c: string } = { a: 'x' };
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 7, Column: 38, EndColumn: 39},
+			},
+		},
+		{
+			Code: `
+interface A {
+  a?: string;
+}
+interface B {
+  /** @deprecated Use ` + "`b`" + ` instead. */
+  a?: string;
+}
+const x: A | B = { a: 'x' };
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 9, Column: 20, EndColumn: 21},
+			},
+		},
+		{
+			Code: `
+interface A {
+  /** @deprecated Use ` + "`b`" + ` instead. */
+  a?: string;
+}
+interface B {
+  /** @deprecated Use ` + "`c`" + ` instead. */
+  a?: string;
+}
+const x: A | B = { a: 'x' };
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 10, Column: 20, EndColumn: 21},
+			},
+		},
+		{
+			Code: `
+interface A {
+  a?: string;
+}
+interface B {
+  /** @deprecated Use ` + "`b`" + ` instead. */
+  a?: string;
+}
+const x: A & B = { a: 'x' };
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 9, Column: 20, EndColumn: 21},
+			},
+		},
+		{
+			Code: `
+interface A {
+  /** @deprecated Use ` + "`b`" + ` instead. */
+  a?: string;
+}
+interface B {
+  /** @deprecated Use ` + "`c`" + ` instead. */
+  a?: string;
+}
+const x: A & B = { a: 'x' };
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 10, Column: 20, EndColumn: 21},
+			},
+		},
+		{
+			Tsx: true,
+			Code: `
+interface AProps {
+  /** @deprecated Use ` + "`c`" + ` instead. */
+  b?: string;
+}
+
+function A(props: AProps | { c: string }) {
+  return <div />;
+}
+
+const a = <A b="" />;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 11, Column: 14, EndColumn: 15},
+			},
+		},
 	})
 }
 

@@ -385,6 +385,15 @@ var NoDeprecatedRule = rule.Rule{
 			return false, ""
 		}
 
+		getPropertyDeprecation := func(constituents []*checker.Type, propertyName string) (*checker.Type, bool, string) {
+			for _, constituent := range constituents {
+				if isDeprecated, reason := getJsDocDeprecation(checker.Checker_getPropertyOfType(ctx.TypeChecker, constituent, propertyName)); isDeprecated {
+					return constituent, true, reason
+				}
+			}
+			return nil, false, ""
+		}
+
 		// Helper to get deprecation for JSX attributes
 		getJSXAttributeDeprecation := func(elementNode *ast.Node, propertyName string) (bool, string) {
 			if elementNode == nil {
@@ -410,10 +419,8 @@ var NoDeprecatedRule = rule.Rule{
 				return false, ""
 			}
 
-			// Get the property symbol
-			symbol := checker.Checker_getPropertyOfType(ctx.TypeChecker, contextualType, propertyName)
-
-			return getJsDocDeprecation(symbol)
+			_, isDeprecated, reason := getPropertyDeprecation(utils.UnionTypeParts(contextualType), propertyName)
+			return isDeprecated, reason
 		}
 
 		getObjectLiteralPropertyName := func(name *ast.Node) (string, bool) {
@@ -467,17 +474,22 @@ var NoDeprecatedRule = rule.Rule{
 				return "", nil, nil, false, ""
 			}
 
-			contextualType := checker.Checker_getApparentTypeOfContextualType(ctx.TypeChecker, propertyNode.Parent, checker.ContextFlagsNone)
+			contextualType := checker.Checker_getContextualType(ctx.TypeChecker, propertyNode.Parent, checker.ContextFlagsNone)
 			if contextualType == nil {
 				return "", nil, nil, false, ""
 			}
 
-			property := checker.Checker_getPropertyOfType(ctx.TypeChecker, contextualType, propertyName)
-			if property == nil || !checker.Checker_isDeprecatedSymbol(ctx.TypeChecker, property) {
-				return propertyName, contextualType, property, false, ""
+			// An object literal can't satisfy a primitive constituent, whose apparent type can have
+			// unrelated deprecated members such as `String#link`.
+			constituents := utils.Filter(utils.UnionTypeParts(contextualType), func(t *checker.Type) bool {
+				return !utils.IsTypeFlagSet(t, checker.TypeFlagsPrimitive)
+			})
+			constituent, isDeprecated, reason := getPropertyDeprecation(constituents, propertyName)
+			if !isDeprecated {
+				return propertyName, nil, nil, false, ""
 			}
-			isDeprecated, reason := getJsDocDeprecation(property)
-			return propertyName, contextualType, property, isDeprecated, reason
+			property := checker.Checker_getPropertyOfType(ctx.TypeChecker, constituent, propertyName)
+			return propertyName, constituent, property, true, reason
 		}
 
 		checkObjectLiteralPropertyDeprecation := func(propertyNode *ast.Node, name *ast.Node) {

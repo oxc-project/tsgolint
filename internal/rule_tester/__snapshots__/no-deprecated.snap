@@ -1495,6 +1495,78 @@ Message: `m` is deprecated.
   15 |       
 ---
 
+[TestNoDeprecatedRule/invalid-161 - 1]
+Diagnostic 1: deprecatedWithReason (8:12 - 8:12)
+Message: `a` is deprecated. Use `b` instead.
+   7 | declare function optional(options?: Options): void;
+   8 | optional({ a: 'x' });
+     |            ~
+   9 |       
+---
+
+[TestNoDeprecatedRule/invalid-162 - 1]
+Diagnostic 1: deprecatedWithReason (7:34 - 7:34)
+Message: `a` is deprecated. Use `b` instead.
+   6 | }
+   7 | const x: Options | undefined = { a: 'x' };
+     |                                  ~
+   8 |       
+---
+
+[TestNoDeprecatedRule/invalid-163 - 1]
+Diagnostic 1: deprecatedWithReason (7:38 - 7:38)
+Message: `a` is deprecated. Use `b` instead.
+   6 | }
+   7 | const x: Options | { c: string } = { a: 'x' };
+     |                                      ~
+   8 |       
+---
+
+[TestNoDeprecatedRule/invalid-164 - 1]
+Diagnostic 1: deprecatedWithReason (9:20 - 9:20)
+Message: `a` is deprecated. Use `b` instead.
+   8 | }
+   9 | const x: A | B = { a: 'x' };
+     |                    ~
+  10 |       
+---
+
+[TestNoDeprecatedRule/invalid-165 - 1]
+Diagnostic 1: deprecatedWithReason (10:20 - 10:20)
+Message: `a` is deprecated. Use `b` instead.
+   9 | }
+  10 | const x: A | B = { a: 'x' };
+     |                    ~
+  11 |       
+---
+
+[TestNoDeprecatedRule/invalid-166 - 1]
+Diagnostic 1: deprecatedWithReason (9:20 - 9:20)
+Message: `a` is deprecated. Use `b` instead.
+   8 | }
+   9 | const x: A & B = { a: 'x' };
+     |                    ~
+  10 |       
+---
+
+[TestNoDeprecatedRule/invalid-167 - 1]
+Diagnostic 1: deprecatedWithReason (10:20 - 10:20)
+Message: `a` is deprecated. Use `b` instead.
+   9 | }
+  10 | const x: A & B = { a: 'x' };
+     |                    ~
+  11 |       
+---
+
+[TestNoDeprecatedRule/invalid-168 - 1]
+Diagnostic 1: deprecatedWithReason (11:14 - 11:14)
+Message: `b` is deprecated. Use `c` instead.
+  10 | 
+  11 | const a = <A b="" />;
+     |              ~
+  12 |       
+---
+
 [TestNoDeprecatedShorthandAllowanceSources/invalid-0 - 1]
 Diagnostic 1: deprecated (2:8 - 2:22)
 Message: `deprecatedValue` is deprecated.
