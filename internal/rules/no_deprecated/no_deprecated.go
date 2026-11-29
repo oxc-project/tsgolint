@@ -955,6 +955,11 @@ var NoDeprecatedRule = rule.Rule{
 					return
 				}
 
+				if parent := ast.WalkUpParenthesizedExpressions(node.Parent); ast.IsElementAccessExpression(parent) &&
+					ast.SkipParentheses(parent.AsElementAccessExpression().ArgumentExpression) == node {
+					return
+				}
+
 				// Handle export specifiers: export { foo } or export { foo as bar }
 				if node.Parent.Kind == ast.KindExportSpecifier {
 					exportSpec := node.Parent.AsExportSpecifier()

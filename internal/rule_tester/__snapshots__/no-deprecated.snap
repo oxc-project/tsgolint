@@ -1592,6 +1592,15 @@ Message: `old` is deprecated. Use replacement.
    7 | }
 ---
 
+[TestNoDeprecatedRule/invalid-171 - 1]
+Diagnostic 1: deprecated (8:5 - 8:7)
+Message: `x` is deprecated.
+   7 | };
+   8 | obj[key];
+     |     ~~~
+   9 |       
+---
+
 [TestNoDeprecatedShorthandAllowanceSources/invalid-0 - 1]
 Diagnostic 1: deprecated (2:8 - 2:22)
 Message: `deprecatedValue` is deprecated.
