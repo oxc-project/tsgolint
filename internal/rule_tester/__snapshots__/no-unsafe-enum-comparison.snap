@@ -1134,3 +1134,24 @@ Help: Compare enum values to members of the same enum, or convert both sides to 
      |                                ^^^^^^^^^^^^^ Right operand: UXSortDir.asc
   14 |         enumSortDir === UXSortDir.asc;
 ---
+
+[TestNoUnsafeEnumComparisonRule/invalid-51 - 1]
+Diagnostic 1: mismatchedCondition (3:1 - 3:14)
+Message: The two values in this comparison do not have a shared enum type.
+Help: Compare enum values to members of the same enum, or convert both sides to the same primitive type before comparing them.
+   2 | import { E } from './unsafe-enum-comparison-computed-member';
+   3 | E['x-y'] === 1;
+     | ~~~~~~~~~~~~~~
+   4 |       
+  Label: Left operand: E (3:1 - 3:8)
+   2 | import { E } from './unsafe-enum-comparison-computed-member';
+   3 | E['x-y'] === 1;
+     | ^^^^^^^^ Left operand: E
+   4 |       
+  Label: Right operand: 1 (3:14 - 3:14)
+   2 | import { E } from './unsafe-enum-comparison-computed-member';
+   3 | E['x-y'] === 1;
+     |              ^ Right operand: 1
+   4 |       
+  Suggestion 1: [replaceValueWithEnum] Replace with an enum value comparison.
+---
