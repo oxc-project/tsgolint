@@ -3007,6 +3007,27 @@ const d = <Widget mode="old"></Widget>;
 				{MessageId: "deprecated", Line: 8, Column: 12},
 			},
 		},
+		{
+			Code: `
+function f(value: 'new'): void;
+/** @deprecated Use the new overload. */
+function f(value: 'old'): void;
+function f(value: string): void {}
+(f)('new');
+(f)('old');
+declare const obj: {
+  m(value: 'new'): void;
+  /** @deprecated */
+  m(value: 'old'): void;
+};
+(obj.m)('new');
+(obj.m)('old');
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 7, Column: 2},
+				{MessageId: "deprecated", Line: 14, Column: 6},
+			},
+		},
 	})
 }
 
