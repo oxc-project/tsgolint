@@ -176,6 +176,14 @@ func TestConsistentReturnRule(t *testing.T) {
           return;
         }
       `, Options: rule_tester.OptionsFromJSON[ConsistentReturnOptions](`{"treatUndefinedAsUnspecified":true}`)},
+		{Code: `
+        function foo(flag: boolean, undefined: number) {
+          if (flag) {
+            return;
+          }
+          return (undefined);
+        }
+      `, Options: rule_tester.OptionsFromJSON[ConsistentReturnOptions](`{"treatUndefinedAsUnspecified":true}`)},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
