@@ -93,6 +93,11 @@ const text = 'something';
 declare function returnsRegexp(): RegExp;
 text.match(returnsRegexp());
       `},
+		{Code: `
+let pattern = /a/;
+pattern = /b/;
+'aa'.match(pattern);
+      `},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code:   `'something'.match(/thing/);`,
@@ -283,6 +288,23 @@ function test(pattern: string) {
 					MessageId: `regExpExecOverStringMatch`,
 					Line:      4,
 					Column:    8,
+				},
+			},
+		},
+		{
+			Code: `
+let pattern = /a/;
+'aa'.match(pattern);
+      `,
+			Output: []string{`
+let pattern = /a/;
+pattern.exec('aa');
+      `},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: `regExpExecOverStringMatch`,
+					Line:      3,
+					Column:    6,
 				},
 			},
 		},

@@ -100,3 +100,12 @@ Message: Use the `RegExp#exec()` method instead.
      |        ~~~~~
    5 | }
 ---
+
+[TestPreferRegexpExecRule/invalid-11 - 1]
+Diagnostic 1: regExpExecOverStringMatch (3:6 - 3:10)
+Message: Use the `RegExp#exec()` method instead.
+   2 | let pattern = /a/;
+   3 | 'aa'.match(pattern);
+     |      ~~~~~
+   4 |       
+---
