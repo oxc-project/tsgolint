@@ -663,3 +663,13 @@ Help: The spread value has type `any`. Use a safely typed array or narrow the va
      |               ~~~~~~~~~
    6 | 
 ---
+
+[TestNoUnsafeAssignmentRule/invalid-69 - 1]
+Diagnostic 1: unsafeArraySpread (4:21 - 4:29)
+Message: Unsafe spread of an any value in an array.
+Help: The spread value has type `any`. Use a safely typed array or narrow the value before spreading it.
+   3 | let tail: any[];
+   4 | for ([...tail] of [[...unsafe]]) {
+     |                     ~~~~~~~~~
+   5 | }
+---

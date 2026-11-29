@@ -422,3 +422,39 @@ func TestVisitLintNodes_DestructuringDefaultTargets(t *testing.T) {
 	assert.DeepEqual(t, patterns, []string{"[[a] = [b]]", "[a]"})
 	assert.DeepEqual(t, expressions, []string{"[b]"})
 }
+
+func TestVisitLintNodes_ForInOfTargets(t *testing.T) {
+	rootDir := fixtures.GetRootDir()
+	filePath := tspath.ResolvePath(rootDir, "file.ts")
+	fs := utils.NewOverlayVFS(
+		cachedBaseFS,
+		map[string]string{filePath: `for ([a] of [[b]]) {}
+for ({ c } in { d }) {}
+for (const [e] of [[f]]) {}`},
+	)
+	host := utils.CreateCompilerHost(rootDir, fs)
+
+	program, _, err := utils.CreateProgram(true, fs, rootDir, "tsconfig.minimal.json", host, false)
+	assert.NilError(t, err, "couldn't create program")
+
+	sourceFile := program.GetSourceFile(filePath)
+	nodeText := func(node *ast.Node) string {
+		textRange := utils.TrimNodeTextRange(sourceFile, node)
+		return sourceFile.Text()[textRange.Pos():textRange.End()]
+	}
+
+	var patterns, expressions []string
+	visitLintNodes(sourceFile, func(kind ast.Kind, node *ast.Node) {
+		switch kind {
+		case rule.ListenerOnAllowPattern(ast.KindArrayLiteralExpression),
+			rule.ListenerOnAllowPattern(ast.KindObjectLiteralExpression):
+			patterns = append(patterns, nodeText(node))
+		case rule.ListenerOnNotAllowPattern(ast.KindArrayLiteralExpression),
+			rule.ListenerOnNotAllowPattern(ast.KindObjectLiteralExpression):
+			expressions = append(expressions, nodeText(node))
+		}
+	})
+
+	assert.DeepEqual(t, patterns, []string{"[a]", "{ c }"})
+	assert.DeepEqual(t, expressions, []string{"[[b]]", "[b]", "{ d }", "[[f]]", "[f]"})
+}

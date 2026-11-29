@@ -213,6 +213,11 @@ let tail: any[];
 const src: [number[]?] = [];
 [[...tail] = []] = src;
 `},
+		{Code: `
+let tail: any[];
+for ([...tail] of [[1, 2]]) {
+}
+`},
 	}, slices.Concat([]rule_tester.InvalidTestCase{
 		{
 			Code: "const x = 1 as any;",
@@ -730,6 +735,17 @@ const src: [number[]?] = [];
 				Errors: []rule_tester.InvalidTestCaseError{
 					{MessageId: "unsafeArrayPattern", Line: 5, Column: 2, EndColumn: 11},
 					{MessageId: "unsafeArraySpread", Line: 5, Column: 15, EndColumn: 24},
+				},
+			},
+			{
+				Code: `
+declare const unsafe: any;
+let tail: any[];
+for ([...tail] of [[...unsafe]]) {
+}
+`,
+				Errors: []rule_tester.InvalidTestCaseError{
+					{MessageId: "unsafeArraySpread", Line: 4, Column: 21, EndColumn: 30},
 				},
 			},
 		}))
