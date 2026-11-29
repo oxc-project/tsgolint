@@ -83,6 +83,21 @@ var NoBaseToStringRule = rule.Rule{
 		toStringMemo := newCertaintyMemo()
 		joinMemo := newCertaintyMemo()
 
+		isSymbolToPrimitiveMethod := func(declaration *ast.Node) bool {
+			if !ast.IsMethodSignatureDeclaration(declaration) || !ast.IsComputedPropertyName(declaration.Name()) {
+				return false
+			}
+			expression := declaration.Name().Expression()
+			if !ast.IsPropertyAccessExpression(expression) {
+				return false
+			}
+			object := expression.Expression()
+			name := expression.Name()
+			return ast.IsIdentifier(object) && object.Text() == "Symbol" &&
+				ast.IsIdentifier(name) && name.Text() == "toPrimitive" &&
+				utils.IsSymbolFromDefaultLibrary(ctx.Program, ctx.TypeChecker.GetSymbolAtLocation(object))
+		}
+
 		var collectToStringCertainty func(
 			t *checker.Type,
 			visited []*checker.Type,
@@ -273,6 +288,12 @@ var NoBaseToStringRule = rule.Rule{
 
 				if checker.Checker_isArrayType(ctx.TypeChecker, t) {
 					return collectArrayCertainty(t, append(visited, t))
+				}
+
+				if utils.Some(checker.Checker_getPropertiesOfType(ctx.TypeChecker, t), func(property *ast.Symbol) bool {
+					return property.ValueDeclaration != nil && isSymbolToPrimitiveMethod(property.ValueDeclaration)
+				}) {
+					return usefulnessAlways
 				}
 
 				foundFallbackOnObject := false

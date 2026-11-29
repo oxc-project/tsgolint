@@ -86,6 +86,20 @@ func TestNoBaseToStringRule(t *testing.T) {
 		[]rule_tester.ValidTestCase{
 
 			{Code: `
+declare const a: {
+  [Symbol.toPrimitive](): string;
+};
+
+` + "`${a}`" + `;
+    `},
+			{Code: `
+declare const a: {
+  valueOf(): string;
+};
+
+` + "`${a}`" + `;
+    `},
+			{Code: `
 function someFunction() {}
 someFunction.toString();
 let text = ` + "`" + `${someFunction}` + "`" + `;
@@ -1204,6 +1218,46 @@ declare const foo: Bar & Foo;
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "baseToString",
+				},
+			},
+		},
+		{
+			Code: `
+        declare const a:
+          | {
+              [Symbol.toPrimitive](): string;
+            }
+          | {
+              other: true;
+            };
+
+        ` + "`${a}`" + `;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "baseToString",
+					Line:      10,
+					Column:    12,
+				},
+			},
+		},
+		{
+			Code: `
+        declare const a:
+          | {
+              valueOf(): string;
+            }
+          | {
+              other: true;
+            };
+
+        ` + "`${a}`" + `;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "baseToString",
+					Line:      10,
+					Column:    12,
 				},
 			},
 		},
