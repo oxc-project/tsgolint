@@ -416,6 +416,7 @@ func visitLintNodes(file *ast.SourceFile, runListeners func(kind ast.Kind, node 
 		case ast.KindSpreadElement, ast.KindSpreadAssignment:
 			patternVisitor(node.Expression())
 		case ast.KindPropertyAssignment:
+			childVisitor(node.Name())
 			patternVisitor(node.Initializer())
 		default:
 			node.ForEachChild(childVisitor)
