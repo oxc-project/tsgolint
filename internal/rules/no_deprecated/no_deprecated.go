@@ -916,14 +916,12 @@ var NoDeprecatedRule = rule.Rule{
 				propertyName = literalType.String()
 			}
 
-			property := checker.Checker_getPropertyOfType(ctx.TypeChecker, objectType, propertyName)
-
-			isDeprecated, reason := getJsDocDeprecation(property)
+			constituent, isDeprecated, reason := getPropertyDeprecation(utils.UnionTypeParts(objectType), propertyName)
 			if !isDeprecated {
 				return
 			}
 
-			if utils.TypeMatchesSomeSpecifier(objectType, opts.Allow, ctx.Program) {
+			if utils.TypeMatchesSomeSpecifier(constituent, opts.Allow, ctx.Program) {
 				return
 			}
 
