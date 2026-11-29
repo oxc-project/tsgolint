@@ -859,6 +859,12 @@ declare const p: Promise<void>;
 (p.then)(undefined, () => {});
       `,
 		},
+		{
+			Code: `
+declare const p: { [key: string]: (handler: () => void) => Promise<void> };
+p[` + "`" + `cat${'ch'}` + "`" + `](() => {});
+      `,
+		},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
@@ -5873,6 +5879,33 @@ void (p?.catch)(() => {});
 						Output: `
 declare const p: Promise<void>;
 await (p?.catch)(() => {});
+      `,
+					},
+				},
+			}},
+		},
+		{
+			Code: `
+declare const p: { [key: string]: (handler: unknown) => Promise<void> };
+p[` + "`" + `cat${'ch'}` + "`" + `](1);
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "floatingUselessRejectionHandlerVoid",
+				Line:      3,
+				Column:    1,
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+					{
+						MessageId: "floatingFixVoid",
+						Output: `
+declare const p: { [key: string]: (handler: unknown) => Promise<void> };
+void p[` + "`" + `cat${'ch'}` + "`" + `](1);
+      `,
+					},
+					{
+						MessageId: "floatingFixAwait",
+						Output: `
+declare const p: { [key: string]: (handler: unknown) => Promise<void> };
+await p[` + "`" + `cat${'ch'}` + "`" + `](1);
       `,
 					},
 				},

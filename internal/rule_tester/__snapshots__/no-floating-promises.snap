@@ -2726,6 +2726,28 @@ Help: The promise must end with a call to .catch, or end with a call to .then wi
   Suggestion 2: [floatingFixAwait] Add await operator.
 ---
 
+[TestNoFloatingPromisesRule/invalid-108 - 1]
+Diagnostic 1: floatingUselessRejectionHandlerVoid (3:1 - 3:18)
+Message: Promises must be awaited, add void operator to ignore.
+Help: The promise must end with a call to .catch, or end with a call to .then with a rejection handler, or be explicitly marked as ignored with the `void` operator. A rejection handler that is not a function will be ignored.
+   2 | declare const p: { [key: string]: (handler: unknown) => Promise<void> };
+   3 | p[`cat${'ch'}`](1);
+     | ~~~~~~~~~~~~~~~~~~
+   4 |       
+  Label: This unhandled promise-like value has type `Promise<void>`. (3:1 - 3:18)
+   2 | declare const p: { [key: string]: (handler: unknown) => Promise<void> };
+   3 | p[`cat${'ch'}`](1);
+     | ^^^^^^^^^^^^^^^^^^ This unhandled promise-like value has type `Promise<void>`.
+   4 |       
+  Label: This rejection handler has type `1`, which is not callable. (3:17 - 3:17)
+   2 | declare const p: { [key: string]: (handler: unknown) => Promise<void> };
+   3 | p[`cat${'ch'}`](1);
+     |                 ^ This rejection handler has type `1`, which is not callable.
+   4 |       
+  Suggestion 1: [floatingFixVoid] Add void operator to ignore.
+  Suggestion 2: [floatingFixAwait] Add await operator.
+---
+
 [TestNoFloatingPromisesSafeCallSources/baseline/invalid-0 - 1]
 Diagnostic 1: floating (2:1 - 2:18)
 Message: Promises must be awaited, add await operator.
