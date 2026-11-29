@@ -2646,6 +2646,22 @@ Help: The promise must end with a call to .catch, or end with a call to .then wi
   Suggestion 2: [floatingFixAwait] Add await operator.
 ---
 
+[TestNoFloatingPromisesRule/invalid-103 - 1]
+Diagnostic 1: floating (3:7 - 3:7)
+Message: Promises must be awaited, add await operator.
+Help: The promise must end with a call to .catch, or end with a call to .then with a rejection handler.
+   2 | declare const p: Promise<void>;
+   3 | void (p, 0);
+     |       ~
+   4 |       
+  Label: This unhandled promise-like value has type `Promise<void>`. (3:7 - 3:7)
+   2 | declare const p: Promise<void>;
+   3 | void (p, 0);
+     |       ^ This unhandled promise-like value has type `Promise<void>`.
+   4 |       
+  Suggestion 1: [floatingFixAwait] Add await operator.
+---
+
 [TestNoFloatingPromisesSafeCallSources/baseline/invalid-0 - 1]
 Diagnostic 1: floating (2:1 - 2:18)
 Message: Promises must be awaited, add await operator.
