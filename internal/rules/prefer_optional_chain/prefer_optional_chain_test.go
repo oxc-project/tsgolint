@@ -1016,6 +1016,20 @@ if (!a || b === a || b.indexOf('input, button, a')) {
 				}
 			}
 		`},
+		{Code: `
+        export function hasDocument() {
+          return typeof window !== 'undefined' && typeof window.document !== 'undefined';
+        }
+      `},
+		{Code: `typeof navigator === 'undefined' || navigator.locks == null;`},
+		{Code: `typeof someUndeclaredGlobal !== 'undefined' && someUndeclaredGlobal.flag;`},
+		{Code: `
+        export {};
+        declare global {
+          var ambientFlag: { on: boolean } | undefined;
+        }
+        typeof ambientFlag !== 'undefined' && ambientFlag.on;
+      `},
 	}
 
 	invalidCases := []rule_tester.InvalidTestCase{
@@ -4448,6 +4462,12 @@ export const outsideJsx = () => {
 			Tsx:    true,
 		})
 	}
+
+	invalidCases = append(invalidCases, rule_tester.InvalidTestCase{
+		Code:   `typeof window !== 'undefined' && window.opener && window.opener.closed;`,
+		Output: []string{`typeof window !== 'undefined' && window.opener?.closed;`},
+		Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+	})
 
 	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.json", t, &PreferOptionalChainRule, validCases, invalidCases)
 }

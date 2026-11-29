@@ -1,6 +1,7 @@
 package prefer_optional_chain
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/microsoft/typescript-go/shim/ast"
@@ -1456,6 +1457,21 @@ func (processor *chainProcessor) allSubsequentHaveOptionalChaining(chain []Opera
 	return true
 }
 
+// isGlobalReference reports whether node is an identifier with no declaration in the linted file
+// outside a `declare global` block, so `typeof node` may be guarding against an undeclared binding.
+func (processor *chainProcessor) isGlobalReference(node *ast.Node) bool {
+	if !ast.IsIdentifier(node) {
+		return false
+	}
+	symbol := processor.ctx.TypeChecker.GetSymbolAtLocation(node)
+	if symbol == nil {
+		return true
+	}
+	return !slices.ContainsFunc(symbol.Declarations, func(declaration *ast.Node) bool {
+		return ast.GetSourceFileOfNode(declaration) == processor.ctx.SourceFile && ast.FindAncestor(declaration, ast.IsGlobalScopeAugmentation) == nil
+	})
+}
+
 func (processor *chainProcessor) parseOperand(node *ast.Node, operatorKind ast.Kind) Operand {
 	isAndChain := isAndOperator(operatorKind)
 	unwrapped := unwrapForComparison(node)
@@ -1516,6 +1532,9 @@ outer3:
 			if ast.IsTypeOfExpression(expr) {
 				typeofExpr := expr.AsTypeOfExpression()
 				if ast.IsStringLiteral(value) && value.AsStringLiteral().Text == "undefined" {
+					if processor.isGlobalReference(ast.SkipParentheses(typeofExpr.Expression)) {
+						return Operand{typ: OperandTypeInvalid, node: node}
+					}
 					if (op == ast.KindExclamationEqualsEqualsToken || op == ast.KindExclamationEqualsToken) && isAndChain {
 						return Operand{typ: OperandTypeTypeofCheck, node: node, comparedExpr: typeofExpr.Expression}
 					}
