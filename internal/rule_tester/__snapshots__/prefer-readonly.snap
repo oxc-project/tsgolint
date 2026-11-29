@@ -834,3 +834,13 @@ Help: Mark it as `readonly`.
      |           ~~~~~~~~~~~~
    4 |         }
 ---
+
+[TestPreferReadonlyRule/invalid-82 - 1]
+Diagnostic 1: preferReadonly (3:11 - 3:22)
+Message: Member 'prop' is never reassigned.
+Help: Mark it as `readonly`.
+   2 |         class Test {
+   3 |           private prop = 'a';
+     |           ~~~~~~~~~~~~
+   4 |           constructor() {
+---

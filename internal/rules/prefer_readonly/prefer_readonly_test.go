@@ -705,6 +705,37 @@ class Foo {
         accessor #acc = 3;
       }
     `},
+		{Code: `
+class Test1 {
+  // should not report
+  private prop = 7;
+
+  foo() {
+    this['prop'] = 10;
+  }
+}
+
+class Test3 {
+  // should not report
+  private 'prop' = 7;
+
+  foo() {
+    this.prop = 10;
+  }
+}
+    `},
+		{Code: `
+const key = 'prop';
+class Test {
+  private prop = 1;
+  private static staticProp = 1;
+
+  foo() {
+    this[key] += 1;
+    Test['staticProp'] = 2;
+  }
+}
+    `},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
@@ -2461,6 +2492,25 @@ function ClassWithName<TBase extends new (...args: any[]) => {}>(Base: TBase) {
 			Output: []string{`
         class Test {
           private readonly prop = Promise.resolve('hello');
+        }
+      `},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: `preferReadonly`, Line: 3, Column: 11, EndLine: 3, EndColumn: 23}},
+		},
+		{
+			Code: `
+        class Test {
+          private prop = 'a';
+          constructor() {
+            this['prop'] = 'b';
+          }
+        }
+      `,
+			Output: []string{`
+        class Test {
+          private readonly prop: string = 'a';
+          constructor() {
+            this['prop'] = 'b';
+          }
         }
       `},
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: `preferReadonly`, Line: 3, Column: 11, EndLine: 3, EndColumn: 23}},
