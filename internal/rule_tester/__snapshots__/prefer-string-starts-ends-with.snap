@@ -637,3 +637,12 @@ Message: Use 'String#startsWith' method instead.
      |                  ~~~~~~~~~~~~~~~
    6 |         }
 ---
+
+[TestPreferStringStartsEndsWithRule/invalid-71 - 1]
+Diagnostic 1: preferStartsWith (4:18 - 4:32)
+Message: Use 'String#startsWith' method instead.
+   3 |         export function starts(s: string) {
+   4 |           return s[0] === prefix;
+     |                  ~~~~~~~~~~~~~~~
+   5 |         }
+---
