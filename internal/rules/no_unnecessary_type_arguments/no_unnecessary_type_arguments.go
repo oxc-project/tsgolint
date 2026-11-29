@@ -270,6 +270,9 @@ var NoUnnecessaryTypeArgumentsRule = rule.Rule{
 
 		return rule.RuleListeners{
 			ast.KindExpressionWithTypeArguments: func(node *ast.Node) {
+				if !ast.IsHeritageClause(node.Parent) {
+					return
+				}
 				expr := node.AsExpressionWithTypeArguments()
 				checkTypeArgsAndParameters(node, expr.TypeArguments, expr.Expression)
 			},
