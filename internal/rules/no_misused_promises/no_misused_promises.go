@@ -691,12 +691,11 @@ var NoMisusedPromisesRule = rule.Rule{
 				return true
 			})
 
+			voidReturnIndices = slices.DeleteFunc(voidReturnIndices, func(index int) bool {
+				return slices.Contains(thenableReturnIndices, index)
+			})
 			for _, index := range thenableReturnIndices {
-				at := slices.Index(voidReturnIndices, index)
-				if at >= 0 {
-					voidReturnIndices = slices.Delete(voidReturnIndices, at, at+1)
-					delete(voidReturnExpectations, index)
-				}
+				delete(voidReturnExpectations, index)
 			}
 
 			return voidReturnIndices, voidReturnExpectations
