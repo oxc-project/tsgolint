@@ -395,6 +395,16 @@ Help: Returned expression has type `any`; the function return type is `number`. 
      |                                                           ~~~~~~
 ---
 
+[TestNoUnsafeReturnRule/invalid-38 - 1]
+Diagnostic 1: unsafeReturnAssignment (3:22 - 3:35)
+Message: Unsafe return of type `Set<any>` from function with return type `Set<string>`.
+Help: Returned expression has type `Set<any>`; the function return type is `Set<string>`. Return a safely typed value or narrow the value before returning it.
+   2 | type Fn = (() => Set<string>) & (() => Set<number>);
+   3 | const fn: Fn = () => new Set<any>();
+     |                      ~~~~~~~~~~~~~~
+   4 |       
+---
+
 [TestNoUnsafeReturnRule_ReturnTypeHelp/invalid-0 - 1]
 Diagnostic 1: unsafeReturn (1:19 - 1:26)
 Message: Unsafe return of a value of type `any`.

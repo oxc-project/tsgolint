@@ -728,6 +728,20 @@ declare const unsafe: any;
 const property: { f: () => unknown } = { f: (): number => unsafe };`,
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "unsafeReturn", Line: 3}},
 		},
+		{
+			Code: `
+type Fn = (() => Set<string>) & (() => Set<number>);
+const fn: Fn = () => new Set<any>();
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unsafeReturnAssignment",
+					Line:      3,
+					Column:    22,
+					EndColumn: 36,
+				},
+			},
+		},
 	})
 }
 
