@@ -1546,6 +1546,13 @@ function test(obj: { value: unknown }) {
 }
       `,
 		},
+		{
+			Code: `
+declare const x: { a: { b: number } } | undefined;
+x?.['a']?.b;
+x?.[` + "`a`" + `]?.b;
+      `,
+		},
 	}, []rule_tester.InvalidTestCase{
 		// Basic always truthy/falsy cases
 		{

@@ -844,7 +844,7 @@ var NoUnnecessaryConditionRule = rule.Rule{
 				propAccess := node.AsPropertyAccessExpression()
 				objectExpr = propAccess.Expression
 				nameNode := propAccess.Name()
-				if nameNode == nil {
+				if nameNode == nil || !ast.IsIdentifier(nameNode) {
 					return false
 				}
 				propertyName = ast.GetTextOfPropertyName(nameNode)
@@ -852,7 +852,7 @@ var NoUnnecessaryConditionRule = rule.Rule{
 				elemAccess := node.AsElementAccessExpression()
 				objectExpr = elemAccess.Expression
 				isComputed = true
-				if elemAccess.ArgumentExpression == nil {
+				if elemAccess.ArgumentExpression == nil || !ast.IsIdentifier(ast.SkipParentheses(elemAccess.ArgumentExpression)) {
 					return false
 				}
 				propertyType = getResolvedType(elemAccess.ArgumentExpression)
