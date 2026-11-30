@@ -988,10 +988,49 @@ var NoMisusedPromisesRule = rule.Rule{
 			}
 		}
 
+		hasDisposeMemberMatching := func(
+			node *ast.Node,
+			t *checker.Type,
+			matches func(node *ast.Node, t *checker.Type) bool,
+		) bool {
+			for _, part := range utils.UnionTypeParts(checker.Checker_getApparentType(ctx.TypeChecker, t)) {
+				symbol := utils.GetWellKnownSymbolPropertyOfType(part, "dispose", ctx.TypeChecker)
+				if symbol != nil && matches(node, ctx.TypeChecker.GetTypeOfSymbolAtLocation(symbol, node)) {
+					return true
+				}
+			}
+			return false
+		}
+
 		checkVariableDeclaration := func(node *ast.VariableDeclaration) {
-			if node.Initializer == nil ||
-				node.Type == nil {
+			if node.Initializer == nil {
 				return
+			}
+
+			initializerDisposeReturnsThenable := func() bool {
+				return hasDisposeMemberMatching(
+					node.Initializer,
+					ctx.TypeChecker.GetTypeAtLocation(node.Initializer),
+					isThenableReturningFunctionType,
+				)
+			}
+
+			if ast.IsVarUsing(node.AsNode()) && initializerDisposeReturnsThenable() {
+				reportNode(node.Initializer, buildVoidReturnVariableMessage(), nil)
+			}
+
+			if node.Type == nil {
+				return
+			}
+
+			varType := ctx.TypeChecker.GetTypeAtLocation(node.Name())
+			if hasDisposeMemberMatching(node.Name(), varType, isVoidReturningFunctionType) &&
+				initializerDisposeReturnsThenable() {
+				reportNode(
+					node.Initializer,
+					buildVoidReturnVariableMessage(),
+					&voidExpectation{declaration: node.AsNode(), t: varType},
+				)
 			}
 
 			// syntactically ignore some known-good cases to avoid touching type info
@@ -999,7 +1038,6 @@ var NoMisusedPromisesRule = rule.Rule{
 				return
 			}
 
-			varType := ctx.TypeChecker.GetTypeAtLocation(node.Name())
 			if !isVoidReturningFunctionType(node.Initializer, varType) {
 				return
 			}
