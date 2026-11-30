@@ -723,6 +723,26 @@ var NoUnnecessaryTypeAssertionRule = rule.Rule{
 				parent.Name() != nil && ast.IsBindingPattern(parent.Name())
 		}
 
+		getPropertyTypeSharedByEveryMember := func(objectType *checker.Type, property *ast.Node) *checker.Type {
+			name, known := ast.TryGetTextOfPropertyName(property.Name())
+			if !known {
+				return nil
+			}
+			var shared *checker.Type
+			for _, member := range utils.UnionTypeParts(checker.Checker_GetNonNullableType(ctx.TypeChecker, objectType)) {
+				symbol := checker.Checker_getPropertyOfType(ctx.TypeChecker, member, name)
+				if symbol == nil {
+					return nil
+				}
+				propertyType := checker.Checker_getTypeOfSymbol(ctx.TypeChecker, symbol)
+				if shared != nil && !checker.Checker_isTypeIdenticalTo(ctx.TypeChecker, shared, propertyType) {
+					return nil
+				}
+				shared = propertyType
+			}
+			return shared
+		}
+
 		isPropertyInProblematicContext := func(node *ast.Node) bool {
 			parent := parentThroughParens(node)
 			if parent == nil || !ast.IsPropertyAssignment(parent) || ast.SkipParentheses(parent.Initializer()) != node {
@@ -733,6 +753,9 @@ var NoUnnecessaryTypeAssertionRule = rule.Rule{
 				return false
 			}
 			if objectContextualType := checker.Checker_getContextualType(ctx.TypeChecker, objectExpr, checker.ContextFlagsNone); objectContextualType != nil && utils.IsUnionType(objectContextualType) {
+				if sharedType := getPropertyTypeSharedByEveryMember(objectContextualType, parent); sharedType != nil {
+					return !checker.Checker_isTypeAssignableTo(ctx.TypeChecker, ctx.TypeChecker.GetTypeAtLocation(node.Expression()), sharedType)
+				}
 				propContextualType := checker.Checker_getContextualType(ctx.TypeChecker, node, checker.ContextFlagsNone)
 				if propContextualType == nil {
 					return true

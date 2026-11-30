@@ -4934,6 +4934,21 @@ const value = f('value') as string;`,
 				},
 			},
 		},
+		{
+			Code: `
+const x: { kind: 'a'; p: string | number } | { kind: 'b'; p: string | number } = {
+  kind: 'a',
+  p: 'x' as any,
+};
+`,
+			Output: []string{`
+const x: { kind: 'a'; p: string | number } | { kind: 'b'; p: string | number } = {
+  kind: 'a',
+  p: 'x',
+};
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "contextuallyUnnecessary", Line: 4}},
+		},
 	})
 }
 
