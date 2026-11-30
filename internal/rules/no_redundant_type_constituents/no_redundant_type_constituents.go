@@ -334,8 +334,6 @@ var NoRedundantTypeConstituentsRule = rule.Rule{
 				 * This function checks if all the union members of `F` are assignable to the other member of `I`. If every member is assignable, then its reported else not.
 				 */
 				if len(seenUnionTypes) > 0 && (len(seenBigIntPrimitiveTypes) > 0 || len(seenBooleanPrimitiveTypes) > 0 || len(seenNumberPrimitiveTypes) > 0 || len(seenStringPrimitiveTypes) > 0) {
-					var typeValuesLiteral string
-
 					for _, unionType := range seenUnionTypes {
 						var primitiveName string
 						for _, typeValue := range unionType.flags {
@@ -360,12 +358,10 @@ var NoRedundantTypeConstituentsRule = rule.Rule{
 							continue
 						}
 
-						if len(typeValuesLiteral) == 0 {
-							typeValuesLiteral = strings.Join(utils.Map(unionType.flags, func(t typeFlagsWithNodeOrType) string {
-								return t.ToString(ctx.TypeChecker)
-							}), " | ")
-						}
-						ctx.ReportNode(unionType.typeNode, buildPrimitiveOverriddenMessage(primitiveName, typeValuesLiteral))
+						typeValuesLiteral := strings.Join(utils.Map(unionType.flags, func(t typeFlagsWithNodeOrType) string {
+							return t.ToString(ctx.TypeChecker)
+						}), " | ")
+						ctx.ReportNode(unionType.typeNode, buildPrimitiveOverriddenMessage(typeValuesLiteral, primitiveName))
 					}
 				}
 				if len(seenUnionTypes) > 0 {

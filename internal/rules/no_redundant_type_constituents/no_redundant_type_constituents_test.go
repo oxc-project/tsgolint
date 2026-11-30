@@ -786,5 +786,24 @@ type Big = 0x10n | bigint;
 				},
 			},
 		},
+		{
+			Code: `
+type A = 1 | 2;
+type B = 3 | 4;
+type T = A & B & number;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "primitiveOverridden",
+					Line:      4,
+					Column:    10,
+				},
+				{
+					MessageId: "primitiveOverridden",
+					Line:      4,
+					Column:    14,
+				},
+			},
+		},
 	})
 }
