@@ -59,9 +59,10 @@ func (c *enumTypeChecker) isGeneric(t *checker.Type) bool {
 }
 
 // typeArgumentsAligned reports whether the type arguments of instances of two
-// generic types can be compared by position. For different generic types, a
-// property that the receiver declares with its i-th type parameter must be
-// declared with the i-th type parameter by the sender as well.
+// generic types can be compared by position. For different generic types, the
+// declared members are walked side by side: every type parameter of the
+// receiver must meet the type parameter at the same position in the sender, and
+// no type parameter may meet one at another position or another type.
 func (c *enumTypeChecker) typeArgumentsAligned(senderTarget, receiverTarget *checker.Type) bool {
 	if senderTarget == receiverTarget {
 		return true
@@ -70,22 +71,98 @@ func (c *enumTypeChecker) typeArgumentsAligned(senderTarget, receiverTarget *che
 	if aligned, ok := c.alignedTargets[pair]; ok {
 		return aligned
 	}
-	aligned := true
-	senderParameters := senderTarget.AsInterfaceType().TypeParameters()
-	receiverParameters := receiverTarget.AsInterfaceType().TypeParameters()
-	for _, receiverProperty := range checker.Checker_getPropertiesOfType(c.checker, receiverTarget) {
-		index := slices.Index(receiverParameters, checker.Checker_getTypeOfSymbol(c.checker, receiverProperty))
-		if index < 0 {
-			continue
-		}
-		senderProperty := checker.Checker_getPropertyOfType(c.checker, senderTarget, receiverProperty.Name)
-		if senderProperty != nil && slices.Index(senderParameters, checker.Checker_getTypeOfSymbol(c.checker, senderProperty)) != index {
-			aligned = false
-			break
-		}
+	walk := &alignmentWalk{
+		checker:            c.checker,
+		senderParameters:   senderTarget.AsInterfaceType().TypeParameters(),
+		receiverParameters: receiverTarget.AsInterfaceType().TypeParameters(),
+		visited:            make(map[typePair]bool),
 	}
+	walk.matched = make([]bool, len(walk.receiverParameters))
+	walk.members(senderTarget, receiverTarget, 0)
+	aligned := !walk.conflict && len(walk.senderParameters) == len(walk.receiverParameters) && !slices.Contains(walk.matched, false)
 	c.alignedTargets[pair] = aligned
 	return aligned
+}
+
+type alignmentWalk struct {
+	checker            *checker.Checker
+	senderParameters   []*checker.Type
+	receiverParameters []*checker.Type
+	visited            map[typePair]bool
+	matched            []bool
+	conflict           bool
+}
+
+func (w *alignmentWalk) members(sender, receiver *checker.Type, depth int) {
+	for _, receiverProperty := range checker.Checker_getPropertiesOfType(w.checker, receiver) {
+		if senderProperty := checker.Checker_getPropertyOfType(w.checker, sender, receiverProperty.Name); senderProperty != nil {
+			w.types(checker.Checker_getTypeOfSymbol(w.checker, senderProperty), checker.Checker_getTypeOfSymbol(w.checker, receiverProperty), depth+1)
+		}
+	}
+	senderElement, receiverElement := w.checker.GetNumberIndexType(sender), w.checker.GetNumberIndexType(receiver)
+	if senderElement != nil && receiverElement != nil {
+		w.types(senderElement, receiverElement, depth+1)
+	}
+}
+
+func (w *alignmentWalk) types(sender, receiver *checker.Type, depth int) {
+	if w.conflict || depth > maximumTypeComparisonDepth {
+		return
+	}
+	senderIndex, receiverIndex := slices.Index(w.senderParameters, sender), slices.Index(w.receiverParameters, receiver)
+	if senderIndex >= 0 || receiverIndex >= 0 {
+		if senderIndex == receiverIndex {
+			w.matched[receiverIndex] = true
+		} else {
+			w.conflict = true
+		}
+		return
+	}
+	pair := typePair{sender, receiver}
+	if w.visited[pair] {
+		return
+	}
+	w.visited[pair] = true
+	if senderParts, receiverParts := utils.UnionTypeParts(sender), utils.UnionTypeParts(receiver); len(senderParts) > 1 || len(receiverParts) > 1 {
+		if len(senderParts) == len(receiverParts) {
+			for i := range senderParts {
+				w.types(senderParts[i], receiverParts[i], depth)
+			}
+		}
+		return
+	}
+	if senderParts, receiverParts := utils.IntersectionTypeParts(sender), utils.IntersectionTypeParts(receiver); len(senderParts) > 1 || len(receiverParts) > 1 {
+		if len(senderParts) == len(receiverParts) {
+			for i := range senderParts {
+				w.types(senderParts[i], receiverParts[i], depth)
+			}
+		}
+		return
+	}
+	if !utils.IsTypeFlagSet(sender, checker.TypeFlagsObject) || !utils.IsTypeFlagSet(receiver, checker.TypeFlagsObject) {
+		return
+	}
+	if checker.Type_objectFlags(sender)&checker.Type_objectFlags(receiver)&checker.ObjectFlagsReference != 0 {
+		if sender.Target() == receiver.Target() {
+			senderArgs, receiverArgs := checker.Checker_getTypeArguments(w.checker, sender), checker.Checker_getTypeArguments(w.checker, receiver)
+			for i := range min(len(senderArgs), len(receiverArgs)) {
+				w.types(senderArgs[i], receiverArgs[i], depth+1)
+			}
+		}
+		return
+	}
+	senderSignatures := checker.Checker_getSignaturesOfType(w.checker, sender, checker.SignatureKindCall)
+	receiverSignatures := checker.Checker_getSignaturesOfType(w.checker, receiver, checker.SignatureKindCall)
+	if len(senderSignatures) == len(receiverSignatures) {
+		for i, receiverSignature := range receiverSignatures {
+			senderParameters, receiverParameters := senderSignatures[i].Parameters(), receiverSignature.Parameters()
+			for j := range min(len(senderParameters), len(receiverParameters)) {
+				w.types(checker.Checker_getTypeOfSymbol(w.checker, senderParameters[j]), checker.Checker_getTypeOfSymbol(w.checker, receiverParameters[j]), depth+1)
+			}
+			w.types(checker.Checker_getReturnTypeOfSignature(w.checker, senderSignatures[i]), checker.Checker_getReturnTypeOfSignature(w.checker, receiverSignature), depth+1)
+		}
+	}
+	w.members(sender, receiver, depth)
 }
 
 func (c *enumTypeChecker) mismatch(sender, receiver *checker.Type) bool {
