@@ -1378,3 +1378,12 @@ Message: The value assigned here does not have a shared enum type with the expec
      |       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
    8 | 
 ---
+
+[TestNoUnsafeEnumAssignmentRule/invalid-151 - 1]
+Diagnostic 1: unsafeEnumAssignment (15:7 - 15:38)
+Message: The value assigned here does not have a shared enum type with the expected enum 'Fruit'.
+  14 | declare const from: Sender<Fruit, number>;
+  15 | const to: Target<Fruit, number> = from;
+     |       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  16 | 
+---

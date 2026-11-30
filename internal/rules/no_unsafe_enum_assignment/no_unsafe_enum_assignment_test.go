@@ -1384,6 +1384,39 @@ interface SwappedPair<B, A> {
 declare const swapped: SwappedPair<number, Fruit>;
 const pair: Pair<Fruit, number> = swapped;
 `},
+		{Code: `
+enum Fruit {
+  Apple,
+  Orange,
+}
+
+interface Sender<A, B> {
+  data: ReadonlyArray<B>;
+}
+
+interface Target<A, B> {
+  data: ReadonlyArray<A>;
+}
+
+declare const from: Sender<number, Fruit>;
+const to: Target<Fruit, number> = from;
+`},
+		{Code: `
+enum Fruit {
+  Apple,
+}
+
+interface Sender<A, B> {
+  get(): B;
+}
+
+interface Target<A, B> {
+  get(): A;
+}
+
+declare const from: Sender<number, Fruit>;
+const to: Target<Fruit, number> = from;
+`},
 	}, []rule_tester.InvalidTestCase{
 		{Code: `
 enum Fruit {
@@ -2796,5 +2829,21 @@ enum Fruit {
 declare const number: Promise<number>;
 const fruit: PromiseLike<Fruit> = number;
 `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "unsafeEnumAssignment", Line: 7}}},
+		{Code: `
+enum Fruit {
+  Apple,
+}
+
+interface Sender<A, B> {
+  data: ReadonlyArray<B>;
+}
+
+interface Target<A, B> {
+  data: ReadonlyArray<A>;
+}
+
+declare const from: Sender<Fruit, number>;
+const to: Target<Fruit, number> = from;
+`, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "unsafeEnumAssignment", Line: 15}}},
 	})
 }
