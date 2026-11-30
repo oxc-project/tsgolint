@@ -59,6 +59,12 @@ func TestNoUnnecessaryTypeConversion(t *testing.T) {
 		{Code: "\n      enum CustomIds {\n        Id1 = 'id1',\n        Id2 = 'id2',\n      }\n      const customId = 'id1';\n      const compareWithToString = customId === CustomIds.Id1.toString();\n    "},
 		{Code: "function wrap(String: StringConstructor) { return String('x'); }"},
 		{Code: "function wrap() { const Number = globalThis.Number; return Number(1); }"},
+		{Code: "function f<T extends string>(x: T) { return x + ''; }"},
+		{Code: "function f<T extends string>(x: T) { return '' + x; }"},
+		{Code: "function f<T extends string>(x: T) {\nx += '';\nreturn x;\n}\n"},
+		{Code: "function f<T extends number>(x: T) { return +x; }"},
+		{Code: "function f<T extends boolean>(x: T) { return !!x; }"},
+		{Code: "function f<T extends 3 | 4>(x: T) { return ~~x; }"},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: "String('asdf');",
@@ -387,114 +393,6 @@ func TestNoUnnecessaryTypeConversion(t *testing.T) {
 						{
 							MessageId: "suggestSatisfies",
 							Output:    "\n        function f<T extends bigint>(x: T) {\n          return x satisfies bigint;\n        }\n      ",
-						},
-					},
-				},
-			},
-		},
-		{
-			Code: "function f<T extends string>(x: T) { return x + ''; }",
-			Errors: []rule_tester.InvalidTestCaseError{
-				{
-					MessageId: "unnecessaryTypeConversion",
-					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
-						{
-							MessageId: "suggestRemove",
-							Output:    "function f<T extends string>(x: T) { return x; }",
-						},
-						{
-							MessageId: "suggestSatisfies",
-							Output:    "function f<T extends string>(x: T) { return x satisfies string; }",
-						},
-					},
-				},
-			},
-		},
-		{
-			Code: "function f<T extends string>(x: T) { return '' + x; }",
-			Errors: []rule_tester.InvalidTestCaseError{
-				{
-					MessageId: "unnecessaryTypeConversion",
-					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
-						{
-							MessageId: "suggestRemove",
-							Output:    "function f<T extends string>(x: T) { return x; }",
-						},
-						{
-							MessageId: "suggestSatisfies",
-							Output:    "function f<T extends string>(x: T) { return x satisfies string; }",
-						},
-					},
-				},
-			},
-		},
-		{
-			Code: "function f<T extends string>(x: T) {\nx += '';\nreturn x;\n}\n",
-			Errors: []rule_tester.InvalidTestCaseError{
-				{
-					MessageId: "unnecessaryTypeConversion",
-					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
-						{
-							MessageId: "suggestRemove",
-							Output:    "function f<T extends string>(x: T) {\n\nreturn x;\n}\n",
-						},
-						{
-							MessageId: "suggestSatisfies",
-							Output:    "function f<T extends string>(x: T) {\nx satisfies string;\nreturn x;\n}\n",
-						},
-					},
-				},
-			},
-		},
-		{
-			Code: "function f<T extends number>(x: T) { return +x; }",
-			Errors: []rule_tester.InvalidTestCaseError{
-				{
-					MessageId: "unnecessaryTypeConversion",
-					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
-						{
-							MessageId: "suggestRemove",
-							Output:    "function f<T extends number>(x: T) { return x; }",
-						},
-						{
-							MessageId: "suggestSatisfies",
-							Output:    "function f<T extends number>(x: T) { return x satisfies number; }",
-						},
-					},
-				},
-			},
-		},
-		{
-			Code: "function f<T extends boolean>(x: T) { return !!x; }",
-			Errors: []rule_tester.InvalidTestCaseError{
-				{
-					MessageId: "unnecessaryTypeConversion",
-					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
-						{
-							MessageId: "suggestRemove",
-							Output:    "function f<T extends boolean>(x: T) { return x; }",
-						},
-						{
-							MessageId: "suggestSatisfies",
-							Output:    "function f<T extends boolean>(x: T) { return x satisfies boolean; }",
-						},
-					},
-				},
-			},
-		},
-		{
-			Code: "function f<T extends 3 | 4>(x: T) { return ~~x; }",
-			Errors: []rule_tester.InvalidTestCaseError{
-				{
-					MessageId: "unnecessaryTypeConversion",
-					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
-						{
-							MessageId: "suggestRemove",
-							Output:    "function f<T extends 3 | 4>(x: T) { return x; }",
-						},
-						{
-							MessageId: "suggestSatisfies",
-							Output:    "function f<T extends 3 | 4>(x: T) { return x satisfies number; }",
 						},
 					},
 				},

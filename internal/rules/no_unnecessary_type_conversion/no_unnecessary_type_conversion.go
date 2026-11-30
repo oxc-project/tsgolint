@@ -196,7 +196,7 @@ var NoUnnecessaryTypeConversionRule = rule.Rule{
 			right := ast.SkipParentheses(expr.Right)
 
 			if isEmptyStringLiteral(right) {
-				leftType := utils.GetConstrainedTypeAtLocation(ctx.TypeChecker, left)
+				leftType := ctx.TypeChecker.GetTypeAtLocation(left)
 				if doesUnderlyingTypeMatchFlag(leftType, checker.TypeFlagsStringLike) {
 					ctx.ReportDiagnosticWithSuggestions(
 						buildUnnecessaryTypeConversionDiagnostic(
@@ -212,7 +212,7 @@ var NoUnnecessaryTypeConversionRule = rule.Rule{
 			}
 
 			if isEmptyStringLiteral(left) {
-				rightType := utils.GetConstrainedTypeAtLocation(ctx.TypeChecker, right)
+				rightType := ctx.TypeChecker.GetTypeAtLocation(right)
 				if doesUnderlyingTypeMatchFlag(rightType, checker.TypeFlagsStringLike) {
 					rightStart := utils.TrimNodeTextRange(ctx.SourceFile, right).Pos()
 					ctx.ReportDiagnosticWithSuggestions(
@@ -238,7 +238,7 @@ var NoUnnecessaryTypeConversionRule = rule.Rule{
 				return
 			}
 
-			leftType := utils.GetConstrainedTypeAtLocation(ctx.TypeChecker, expr.Left)
+			leftType := ctx.TypeChecker.GetTypeAtLocation(expr.Left)
 			if !doesUnderlyingTypeMatchFlag(leftType, checker.TypeFlagsStringLike) {
 				return
 			}
@@ -378,7 +378,7 @@ var NoUnnecessaryTypeConversionRule = rule.Rule{
 				return
 			}
 
-			argType := utils.GetConstrainedTypeAtLocation(ctx.TypeChecker, expr.Operand)
+			argType := ctx.TypeChecker.GetTypeAtLocation(expr.Operand)
 			if !doesUnderlyingTypeMatchFlag(argType, checker.TypeFlagsNumberLike) {
 				return
 			}
@@ -408,7 +408,7 @@ var NoUnnecessaryTypeConversionRule = rule.Rule{
 				return
 			}
 
-			argType := utils.GetConstrainedTypeAtLocation(ctx.TypeChecker, expr.Operand)
+			argType := ctx.TypeChecker.GetTypeAtLocation(expr.Operand)
 			if !doesUnderlyingTypeMatchFlag(argType, checker.TypeFlagsBooleanLike) {
 				return
 			}
@@ -437,7 +437,7 @@ var NoUnnecessaryTypeConversionRule = rule.Rule{
 				return
 			}
 
-			argType := utils.GetConstrainedTypeAtLocation(ctx.TypeChecker, expr.Operand)
+			argType := ctx.TypeChecker.GetTypeAtLocation(expr.Operand)
 			if !isAllNumberLiteralIntegers(argType) {
 				return
 			}
