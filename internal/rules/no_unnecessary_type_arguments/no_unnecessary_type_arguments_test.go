@@ -1065,5 +1065,29 @@ interface Child2 extends Base {}
 				},
 			},
 		},
+		{
+			Code: `
+interface Box {}
+interface Box<T = string> {
+  value?: T;
+}
+type StringBox = Box<string>;
+      `,
+			Output: []string{`
+interface Box {}
+interface Box<T = string> {
+  value?: T;
+}
+type StringBox = Box;
+      `,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					Line:      6,
+					Column:    22,
+					MessageId: "unnecessaryTypeParameter",
+				},
+			},
+		},
 	})
 }

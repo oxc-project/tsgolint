@@ -92,7 +92,10 @@ var NoUnnecessaryTypeArgumentsRule = rule.Rule{
 
 			for _, decl := range declarations {
 				if ast.IsTypeAliasDeclaration(decl) || ast.IsInterfaceDeclaration(decl) || ast.IsClassLike(decl) {
-					return decl.TypeParameters()
+					if typeParameters := decl.TypeParameters(); len(typeParameters) != 0 {
+						return typeParameters
+					}
+					continue
 				}
 
 				if ast.IsVariableDeclaration(decl) {
@@ -102,7 +105,7 @@ var NoUnnecessaryTypeArgumentsRule = rule.Rule{
 						continue
 					}
 					decl := checker.Signature_declaration(signatures[0])
-					if decl != nil {
+					if decl != nil && len(decl.TypeParameters()) != 0 {
 						return decl.TypeParameters()
 					}
 				}
