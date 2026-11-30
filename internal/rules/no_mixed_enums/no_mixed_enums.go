@@ -35,17 +35,20 @@ var NoMixedEnumsRule = rule.Rule{
 			switch initializer.Kind {
 			case ast.KindNumericLiteral:
 				return allowedTypeNumber
-			case ast.KindStringLiteral:
+			case ast.KindStringLiteral, ast.KindNoSubstitutionTemplateLiteral, ast.KindTemplateExpression:
 				return allowedTypeString
+			case ast.KindBigIntLiteral,
+				ast.KindTrueKeyword,
+				ast.KindFalseKeyword,
+				ast.KindNullKeyword,
+				ast.KindRegularExpressionLiteral:
+				return allowedTypeUnknown
 			default:
 				t := ctx.TypeChecker.GetTypeAtLocation(initializer)
 				if utils.IsTypeFlagSet(t, checker.TypeFlagsStringLike) {
 					return allowedTypeString
 				}
-				if utils.IsTypeFlagSet(t, checker.TypeFlagsNumberLike) {
-					return allowedTypeNumber
-				}
-				return allowedTypeUnknown
+				return allowedTypeNumber
 			}
 		}
 		getDesiredTypeForDefinition := func(node *ast.Node) allowedType {
