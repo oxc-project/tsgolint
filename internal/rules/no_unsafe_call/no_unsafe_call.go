@@ -109,10 +109,10 @@ var NoUnsafeCallRule = rule.Rule{
 
 		return rule.RuleListeners{
 			ast.KindCallExpression: func(node *ast.Node) {
-				callee := node.Expression()
-				if callee.Kind == ast.KindImportKeyword {
+				if ast.IsImportCall(node) {
 					return
 				}
+				callee := node.Expression()
 				checkCall(callee, callee, buildUnsafeCallMessage, false)
 			},
 			ast.KindNewExpression: func(node *ast.Node) {

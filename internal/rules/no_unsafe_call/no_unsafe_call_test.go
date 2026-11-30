@@ -81,6 +81,7 @@ safe();
 		{Code: `
       Function('lol');
     `},
+		{Code: "const x = import.defer('./foo');"},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
