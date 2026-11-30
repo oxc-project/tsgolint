@@ -292,7 +292,7 @@ var NoUnnecessaryTemplateExpressionRule = rule.Rule{
 		}
 
 		isTrivialInterpolation := func(templateSpans *ast.NodeList, head *ast.TemplateHeadNode, interpolation *ast.Node, firstSpanLiteral *ast.Node) bool {
-			return len(templateSpans.Nodes) == 1 && head.AsTemplateHead().Text == "" && firstSpanLiteral.Text() == "" && !hasCommentsInInterpolation(interpolation, firstSpanLiteral)
+			return len(templateSpans.Nodes) == 1 && head.AsTemplateHead().RawText == "" && getRawText(firstSpanLiteral) == "" && !hasCommentsInInterpolation(interpolation, firstSpanLiteral)
 		}
 
 		isEnumMemberType := func(t *checker.Type) bool {
