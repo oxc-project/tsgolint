@@ -37,6 +37,10 @@ func TestNoUnnecessaryTypeConversion(t *testing.T) {
 		{Code: "\n      function Number(value: unknown) {\n        return value;\n      }\n      Number(2);\n      export {};\n    "},
 		{Code: "\n      function Boolean(value: unknown) {\n        return value;\n      }\n      Boolean(true);\n      export {};\n    "},
 		{Code: "\n      function BigInt(value: unknown) {\n        return value;\n      }\n      BigInt(3n);\n      export {};\n    "},
+		{Code: "\n      function String(value: unknown) {\n        return value;\n      }\n      function foo(value: string) {\n        return String(value);\n      }\n      export {};\n    "},
+		{Code: "\n      function Number(value: unknown) {\n        return value;\n      }\n      function foo(value: number) {\n        return Number(value);\n      }\n      export {};\n    "},
+		{Code: "\n      function Boolean(value: unknown) {\n        return value;\n      }\n      function foo(value: boolean) {\n        return Boolean(value);\n      }\n      export {};\n    "},
+		{Code: "\n      function BigInt(value: unknown) {\n        return value;\n      }\n      function foo(value: bigint) {\n        return BigInt(value);\n      }\n      export {};\n    "},
 		{Code: "\n      function toString(value: unknown) {\n        return value;\n      }\n      toString('asdf');\n    "},
 		{Code: "\n      export {};\n      declare const toString: string;\n      toString.toUpperCase();\n    "},
 		{Code: "String(...(['asdf'] as [string]));"},
@@ -53,6 +57,8 @@ func TestNoUnnecessaryTypeConversion(t *testing.T) {
 		{Code: "Boolean(new Boolean());"},
 		{Code: "!!new Boolean();"},
 		{Code: "\n      enum CustomIds {\n        Id1 = 'id1',\n        Id2 = 'id2',\n      }\n      const customId = 'id1';\n      const compareWithToString = customId === CustomIds.Id1.toString();\n    "},
+		{Code: "function wrap(String: StringConstructor) { return String('x'); }"},
+		{Code: "function wrap() { const Number = globalThis.Number; return Number(1); }"},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: "String('asdf');",
