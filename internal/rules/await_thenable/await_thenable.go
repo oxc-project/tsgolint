@@ -149,6 +149,7 @@ var AwaitThenableRule = rule.Rule{
 				if argument == nil {
 					return
 				}
+				argument = ast.SkipParentheses(argument)
 
 				if opts.AllowMixedPromiseArrays && hasMaybeAwaitableValue(ctx.TypeChecker, argument) {
 					return
@@ -236,6 +237,7 @@ var AwaitThenableRule = rule.Rule{
 					if init == nil {
 						continue
 					}
+					init = ast.SkipParentheses(init)
 					initType := ctx.TypeChecker.GetTypeAtLocation(init)
 					if utils.IsTypeAnyType(initType) {
 						continue
@@ -281,7 +283,7 @@ func isPromiseAggregatorMethod(
 		return false
 	}
 
-	methodName, ok := checker.Checker_getAccessedPropertyName(ctx.TypeChecker, callee)
+	methodName, ok := utils.GetStaticMemberAccessValue(ctx.TypeChecker, callee)
 	if !ok || !slices.Contains(promiseAggregatorMethods, methodName) {
 		return false
 	}
@@ -334,8 +336,10 @@ func getValueTypesOfArrayLike(
 		return checker.Checker_getTypeArguments(typeChecker, t)
 	}
 
-	if numberIndexType := utils.GetNumberIndexType(typeChecker, t); numberIndexType != nil {
-		return []*checker.Type{numberIndexType}
+	if typeChecker.IsArrayLikeType(t) {
+		if numberIndexType := utils.GetNumberIndexType(typeChecker, t); numberIndexType != nil {
+			return []*checker.Type{numberIndexType}
+		}
 	}
 
 	if checker.Type_objectFlags(t)&checker.ObjectFlagsReference != 0 {

@@ -23,7 +23,13 @@ func isTypeContextDeclaration(decl *ast.Node) bool {
 }
 
 func isInTypeContext(node *ast.Node) bool {
-	return ast.IsTypeReferenceNode(node) || ast.IsInterfaceDeclaration(node.Parent) || ast.IsTypeReferenceNode(node.Parent) || (ast.IsHeritageClause(node.Parent) && node.Parent.AsHeritageClause().Token == ast.KindImplementsKeyword)
+	if ast.IsTypeReferenceNode(node) || ast.IsTypeReferenceNode(node.Parent) {
+		return true
+	}
+	if !ast.IsHeritageClause(node.Parent) {
+		return false
+	}
+	return node.Parent.AsHeritageClause().Token == ast.KindImplementsKeyword || ast.IsInterfaceDeclaration(node.Parent.Parent)
 }
 
 type typeForComparison struct {
@@ -86,7 +92,10 @@ var NoUnnecessaryTypeArgumentsRule = rule.Rule{
 
 			for _, decl := range declarations {
 				if ast.IsTypeAliasDeclaration(decl) || ast.IsInterfaceDeclaration(decl) || ast.IsClassLike(decl) {
-					return decl.TypeParameters()
+					if typeParameters := decl.TypeParameters(); len(typeParameters) != 0 {
+						return typeParameters
+					}
+					continue
 				}
 
 				if ast.IsVariableDeclaration(decl) {
@@ -96,7 +105,7 @@ var NoUnnecessaryTypeArgumentsRule = rule.Rule{
 						continue
 					}
 					decl := checker.Signature_declaration(signatures[0])
-					if decl != nil {
+					if decl != nil && len(decl.TypeParameters()) != 0 {
 						return decl.TypeParameters()
 					}
 				}
@@ -171,7 +180,11 @@ var NoUnnecessaryTypeArgumentsRule = rule.Rule{
 				return false
 			}
 
-			for _, parameter := range declaration.Parameters() {
+			formalParameters := declaration.Parameters()
+			if !slices.ContainsFunc(node.Arguments(), ast.IsSpreadElement) {
+				formalParameters = formalParameters[:min(len(node.Arguments()), len(formalParameters))]
+			}
+			for _, parameter := range formalParameters {
 				if typeNode := parameter.Type(); typeNode != nil && typeNodeReferencesTypeParameter(typeNode, typeParameterSymbols) {
 					return true
 				}
@@ -264,6 +277,9 @@ var NoUnnecessaryTypeArgumentsRule = rule.Rule{
 
 		return rule.RuleListeners{
 			ast.KindExpressionWithTypeArguments: func(node *ast.Node) {
+				if !ast.IsHeritageClause(node.Parent) {
+					return
+				}
 				expr := node.AsExpressionWithTypeArguments()
 				checkTypeArgsAndParameters(node, expr.TypeArguments, expr.Expression)
 			},

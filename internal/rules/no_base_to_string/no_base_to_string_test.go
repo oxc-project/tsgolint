@@ -86,6 +86,20 @@ func TestNoBaseToStringRule(t *testing.T) {
 		[]rule_tester.ValidTestCase{
 
 			{Code: `
+declare const a: {
+  [Symbol.toPrimitive](): string;
+};
+
+` + "`${a}`" + `;
+    `},
+			{Code: `
+declare const a: {
+  valueOf(): string;
+};
+
+` + "`${a}`" + `;
+    `},
+			{Code: `
 function someFunction() {}
 someFunction.toString();
 let text = ` + "`" + `${someFunction}` + "`" + `;
@@ -189,6 +203,82 @@ declare const foo: Foo;
 String(foo);
       `,
 				Options: NoBaseToStringOptions{IgnoredTypeNames: []string{"Foo"}},
+			},
+			{
+				Code: `
+interface MyError<T> {}
+declare const error: MyError<number>;
+error.toString();
+      `,
+				Options: NoBaseToStringOptions{IgnoredTypeNames: []string{"MyError"}},
+			},
+			{
+				Code: `
+type MyError<T> = {};
+declare const error: MyError<number>;
+error.toString();
+      `,
+				Options: NoBaseToStringOptions{IgnoredTypeNames: []string{"MyError"}},
+			},
+			{
+				Code: `
+class MyError<T> {}
+declare const error: MyError<number>;
+error.toString();
+      `,
+				Options: NoBaseToStringOptions{IgnoredTypeNames: []string{"MyError"}},
+			},
+			{
+				Code: `
+interface Animal {}
+interface Serializable {}
+interface Cat extends Animal, Serializable {}
+
+declare const whiskers: Cat;
+whiskers.toString();
+      `,
+				Options: NoBaseToStringOptions{IgnoredTypeNames: []string{"Animal"}},
+			},
+			{Code: `
+interface MyError extends Error {}
+
+declare const error: MyError;
+error.toString();
+      `},
+			{Code: `
+class BaseError extends Error {
+  code?: string;
+}
+
+class Boom<T> extends BaseError {
+  details: T;
+}
+
+function bar<T>(error: Boom<T>) {
+  console.log(error.toString());
+}
+      `},
+			{
+				Code: `
+class UnknownBase {}
+class CustomError extends UnknownBase {}
+
+declare const err: CustomError;
+err.toString();
+      `,
+				Options: NoBaseToStringOptions{IgnoredTypeNames: []string{"UnknownBase"}},
+			},
+			{
+				Code: `
+interface Animal {}
+interface Dog extends Animal {}
+interface Cat extends Animal {}
+
+declare const dog: Dog;
+declare const cat: Cat;
+cat.toString();
+      `,
+				Options: NoBaseToStringOptions{IgnoredTypeNames: []string{"Animal"}},
 			},
 			// TODO(port): this is invalid ts file (with lib)
 			{Code: `
@@ -569,6 +659,25 @@ x.toString();`,
 class Foo<T> extends Error {}
 let x = new Foo();
 x.toString();`,
+			},
+			{
+				Code: `
+const obj = { id: 1 };
+(obj?.toString)();
+(obj?.toLocaleString)();
+([obj]?.join)();
+`,
+			},
+			{
+				Code: `
+function format(String: StringConstructor) {
+  return String({ id: 1 });
+}
+function outer() {
+  const String = globalThis.String;
+  return () => String({ id: 2 });
+}
+`,
 			},
 		}), []rule_tester.InvalidTestCase{
 		// Tests with checkUnknown: true
@@ -1209,6 +1318,46 @@ declare const foo: Bar & Foo;
 		},
 		{
 			Code: `
+        declare const a:
+          | {
+              [Symbol.toPrimitive](): string;
+            }
+          | {
+              other: true;
+            };
+
+        ` + "`${a}`" + `;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "baseToString",
+					Line:      10,
+					Column:    12,
+				},
+			},
+		},
+		{
+			Code: `
+        declare const a:
+          | {
+              valueOf(): string;
+            }
+          | {
+              other: true;
+            };
+
+        ` + "`${a}`" + `;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "baseToString",
+					Line:      10,
+					Column:    12,
+				},
+			},
+		},
+		{
+			Code: `
         [{}, {}].toString();
       `,
 			Errors: []rule_tester.InvalidTestCaseError{
@@ -1749,6 +1898,96 @@ throw new Error(` + "`" + `Fail: ${node}` + "`" + `);
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "baseToString",
+				},
+			},
+		},
+		{
+			Code: `
+type A = [B, { id: number }];
+type B = [A];
+declare const a: A;
+declare const b: B;
+String(a);
+String(b);
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "baseToString",
+					Line:      6,
+				},
+				{
+					MessageId: "baseToString",
+					Line:      7,
+				},
+			},
+		},
+		{
+			Code: `
+type A = [B, { id: number }];
+type B = [A];
+declare const a: A;
+declare const b: B;
+String(b);
+String(a);
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "baseToString",
+					Line:      6,
+				},
+				{
+					MessageId: "baseToString",
+					Line:      7,
+				},
+			},
+		},
+		{
+			Code: `
+const obj = { id: 1 };
+String(
+  (
+    obj
+  )
+);
+(
+  [obj]
+).join();
+`,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "baseToString",
+					Line:      5,
+					Column:    5,
+				},
+				{
+					MessageId: "baseArrayJoin",
+					Line:      9,
+					Column:    3,
+				},
+			},
+		},
+		{
+			Code: `
+const obj = { id: 1 };
+(String)(obj);
+(obj.toString)();
+([obj].join)();
+`,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "baseToString",
+					Line:      3,
+					Column:    10,
+				},
+				{
+					MessageId: "baseToString",
+					Line:      4,
+					Column:    2,
+				},
+				{
+					MessageId: "baseArrayJoin",
+					Line:      5,
+					Column:    2,
 				},
 			},
 		},

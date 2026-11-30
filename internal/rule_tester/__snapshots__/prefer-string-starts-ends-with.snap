@@ -619,3 +619,30 @@ Message: Use 'String#startsWith' method instead.
      |           ~~~~~~~~~~~~~~~~~~~~~~~
    5 |         }
 ---
+
+[TestPreferStringStartsEndsWithRule/invalid-69 - 1]
+Diagnostic 1: preferStartsWith (4:18 - 4:32)
+Message: Use 'String#startsWith' method instead.
+   3 |         export function f(s: string) {
+   4 |           return pattern.test(s);
+     |                  ~~~~~~~~~~~~~~~
+   5 |         }
+---
+
+[TestPreferStringStartsEndsWithRule/invalid-70 - 1]
+Diagnostic 1: preferStartsWith (5:18 - 5:32)
+Message: Use 'String#startsWith' method instead.
+   4 |           if (empty) needle = '';
+   5 |           return s[0] === needle;
+     |                  ~~~~~~~~~~~~~~~
+   6 |         }
+---
+
+[TestPreferStringStartsEndsWithRule/invalid-71 - 1]
+Diagnostic 1: preferStartsWith (4:18 - 4:32)
+Message: Use 'String#startsWith' method instead.
+   3 |         export function starts(s: string) {
+   4 |           return s[0] === prefix;
+     |                  ~~~~~~~~~~~~~~~
+   5 |         }
+---

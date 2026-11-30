@@ -375,13 +375,13 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     "file_path": "fixtures/basic/rules/no-base-to-string/index.ts",
     "kind": 0,
     "message": {
-      "description": "'({})' will use Object's default stringification format ('[object Object]') when stringified.",
+      "description": "'{}' will use Object's default stringification format ('[object Object]') when stringified.",
       "help": "Consider picking a property (e.g. \`user.name\`), using a formatter (or \`JSON.stringify\`), or implementing a custom \`toString()\`/\`toLocaleString()\` on the type.",
       "id": "baseToString",
     },
     "range": {
-      "end": 106,
-      "pos": 102,
+      "end": 105,
+      "pos": 103,
     },
     "rule": "no-base-to-string",
   },
@@ -389,13 +389,13 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     "file_path": "fixtures/basic/rules/no-base-to-string/index.ts",
     "kind": 0,
     "message": {
-      "description": "'({foo: 'bar'})' will use Object's default stringification format ('[object Object]') when stringified.",
+      "description": "'{foo: 'bar'}' will use Object's default stringification format ('[object Object]') when stringified.",
       "help": "Consider picking a property (e.g. \`user.name\`), using a formatter (or \`JSON.stringify\`), or implementing a custom \`toString()\`/\`toLocaleString()\` on the type.",
       "id": "baseToString",
     },
     "range": {
-      "end": 133,
-      "pos": 119,
+      "end": 132,
+      "pos": 120,
     },
     "rule": "no-base-to-string",
   },
@@ -403,13 +403,13 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     "file_path": "fixtures/basic/rules/no-base-to-string/index.ts",
     "kind": 0,
     "message": {
-      "description": "'({foo: 'bar'})' will use Object's default stringification format ('[object Object]') when stringified.",
+      "description": "'{foo: 'bar'}' will use Object's default stringification format ('[object Object]') when stringified.",
       "help": "Consider picking a property (e.g. \`user.name\`), using a formatter (or \`JSON.stringify\`), or implementing a custom \`toString()\`/\`toLocaleString()\` on the type.",
       "id": "baseToString",
     },
     "range": {
-      "end": 160,
-      "pos": 146,
+      "end": 159,
+      "pos": 147,
     },
     "rule": "no-base-to-string",
   },
@@ -601,6 +601,44 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     "range": {
       "end": 90,
       "pos": 87,
+    },
+    "rule": "no-duplicate-type-constituents",
+  },
+  {
+    "file_path": "fixtures/basic/rules/no-duplicate-type-constituents/index.ts",
+    "fixes": [
+      {
+        "range": {
+          "end": 154,
+          "pos": 141,
+        },
+        "text": "",
+      },
+      {
+        "range": {
+          "end": 140,
+          "pos": 139,
+        },
+        "text": "",
+      },
+    ],
+    "kind": 0,
+    "labeled_ranges": [
+      {
+        "label": "Type '{ a: string }' is first declared here.",
+        "range": {
+          "end": 138,
+          "pos": 125,
+        },
+      },
+    ],
+    "message": {
+      "description": "Intersection type constituent is duplicated with  { a: string }.",
+      "id": "duplicate",
+    },
+    "range": {
+      "end": 154,
+      "pos": 141,
     },
     "rule": "no-duplicate-type-constituents",
   },
@@ -1229,12 +1267,34 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     ],
     "kind": 0,
     "message": {
-      "description": "void operator shouldn't be used on undefined; it should convey that a return value is being ignored",
-      "id": "meaninglessVoidOperator",
+      "description": "void operator is useless here; it should only discard a call's return value",
+      "id": "meaninglessVoidOnNonCall",
     },
     "range": {
       "end": 175,
       "pos": 161,
+    },
+    "rule": "no-meaningless-void-operator",
+  },
+  {
+    "file_path": "fixtures/basic/rules/no-meaningless-void-operator/index.ts",
+    "fixes": [
+      {
+        "range": {
+          "end": 254,
+          "pos": 250,
+        },
+        "text": "",
+      },
+    ],
+    "kind": 0,
+    "message": {
+      "description": "void operator is useless here; it should only discard a call's return value",
+      "id": "meaninglessVoidOnNonCall",
+    },
+    "range": {
+      "end": 274,
+      "pos": 250,
     },
     "rule": "no-meaningless-void-operator",
   },
@@ -2227,6 +2287,32 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
       "pos": 240,
     },
     "rule": "no-unsafe-member-access",
+  },
+  {
+    "file_path": "fixtures/basic/rules/no-unsafe-class-instance-assignment/index.ts",
+    "kind": 0,
+    "message": {
+      "description": "This object literal is used where an instance of class \`Point\` is expected.",
+      "id": "objectLiteral",
+    },
+    "range": {
+      "end": 120,
+      "pos": 104,
+    },
+    "rule": "no-unsafe-class-instance-assignment",
+  },
+  {
+    "file_path": "fixtures/basic/rules/no-unsafe-class-instance-assignment/index.ts",
+    "kind": 0,
+    "message": {
+      "description": "This value is used where an instance of class \`Point\` is expected, but was not created by its constructor.",
+      "id": "nonInstance",
+    },
+    "range": {
+      "end": 200,
+      "pos": 195,
+    },
+    "rule": "no-unsafe-class-instance-assignment",
   },
   {
     "file_path": "fixtures/basic/rules/no-unsafe-enum-assignment/index.ts",
@@ -3917,12 +4003,12 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     "file_path": "fixtures/basic/rules/switch-exhaustiveness-check/index.ts",
     "kind": 0,
     "message": {
-      "description": "Function 'handleStatus' expected a return value.",
-      "id": "missingReturnValue",
+      "description": "Expected to return a value at the end of function 'handleStatus'.",
+      "id": "missingReturn",
     },
     "range": {
-      "end": 337,
-      "pos": 125,
+      "end": 146,
+      "pos": 134,
     },
     "rule": "consistent-return",
   },
@@ -5608,6 +5694,184 @@ exports[`TSGoLint E2E Snapshot Tests > should report an error if the tsconfig.js
     "range": {
       "end": 25,
       "pos": 25,
+    },
+  },
+]
+`;
+
+exports[`TSGoLint E2E Snapshot Tests > should report global diagnostics against each tsconfig (oxc-project/oxc#27499) 1`] = `
+[
+  {
+    "file_path": "<tmp>/a/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'Array'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/a/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'Boolean'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/a/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'CallableFunction'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/a/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'Function'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/a/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'IArguments'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/a/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'NewableFunction'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/a/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'Number'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/a/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'Object'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/a/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'RegExp'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/a/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'String'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/b/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'Array'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/b/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'Boolean'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/b/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'CallableFunction'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/b/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'Function'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/b/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'IArguments'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/b/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'NewableFunction'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/b/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'Number'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/b/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'Object'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/b/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'RegExp'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/b/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'String'.",
+      "id": "TS2318",
+    },
+  },
+]
+`;
+
+exports[`TSGoLint E2E Snapshot Tests > should report global diagnostics discovered during checking against the tsconfig (oxc-project/oxc#27499) 1`] = `
+[
+  {
+    "file_path": "fixtures/global-and-declaration-diagnostics/checked-globals/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'Disposable'.",
+      "id": "TS2318",
     },
   },
 ]

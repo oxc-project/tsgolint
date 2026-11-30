@@ -1530,5 +1530,25 @@ func TestNoUnsafeEnumComparisonRule(t *testing.T) {
 				},
 			},
 		},
+		{
+			Code: `
+import { E } from './unsafe-enum-comparison-computed-member';
+E['x-y'] === 1;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "mismatchedCondition",
+					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+						{
+							MessageId: "replaceValueWithEnum",
+							Output: `
+import { E } from './unsafe-enum-comparison-computed-member';
+E['x-y'] === E['x-y'];
+      `,
+						},
+					},
+				},
+			},
+		},
 	})
 }

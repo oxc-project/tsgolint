@@ -1,6 +1,7 @@
 package prefer_optional_chain
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/microsoft/typescript-go/shim/ast"
@@ -523,11 +524,13 @@ func isNodePrefixOf(shorter, longer *ast.Node) bool {
 	return isNodePrefixOf(shorter, base)
 }
 
-// In JSX, foo && foo.bar has different semantics than foo?.bar:
-// foo && foo.bar returns false/null/undefined, while foo?.bar returns undefined.
+// JSX rendering can distinguish the falsy value returned by && from undefined.
 func isInsideJSX(node *ast.Node) bool {
 	current := node
 	for current != nil {
+		if ast.IsFunctionLikeDeclaration(current) {
+			return false
+		}
 		if ast.IsJsxExpression(current) ||
 			ast.IsJsxAttribute(current) ||
 			ast.IsJsxAttributes(current) ||
@@ -590,15 +593,8 @@ func hasSideEffects(node *ast.Node) bool {
 	// The check for problematic await patterns like "(await foo) && (await foo).bar"
 	// is handled separately in compareNodes.
 
-	if ast.IsBinaryExpression(node) {
-		op := node.AsBinaryExpression().OperatorToken.Kind
-		if op == ast.KindEqualsToken ||
-			op == ast.KindPlusEqualsToken ||
-			op == ast.KindMinusEqualsToken ||
-			op == ast.KindAsteriskEqualsToken ||
-			op == ast.KindSlashEqualsToken {
-			return true
-		}
+	if ast.IsAssignmentExpression(node, false) {
+		return true
 	}
 
 	if ast.IsPropertyAccessExpression(node) {
@@ -675,42 +671,6 @@ func (t *TypeInfo) HasBothNullAndUndefined() bool {
 
 func (t *TypeInfo) HasNoNullableTypes() bool {
 	return !t.hasNull && !t.hasUndefined && !t.hasAny && !t.hasUnknown
-}
-
-func (t *TypeInfo) CanBeUndefinedLike() bool {
-	return len(t.parts) == 0 || t.hasUndefined || t.hasVoid || t.hasAny || t.hasUnknown
-}
-
-func (t *TypeInfo) CanBeNullishLike() bool {
-	return len(t.parts) == 0 || t.hasNull || t.hasUndefined || t.hasVoid || t.hasAny || t.hasUnknown
-}
-
-func (t *TypeInfo) IsAlwaysUndefinedLike() bool {
-	if len(t.parts) == 0 || t.IsAnyOrUnknown() {
-		return false
-	}
-
-	for _, part := range t.parts {
-		if !utils.IsTypeUndefinedType(part) && !utils.IsTypeVoidType(part) {
-			return false
-		}
-	}
-
-	return true
-}
-
-func (t *TypeInfo) IsAlwaysNullishLike() bool {
-	if len(t.parts) == 0 || t.IsAnyOrUnknown() {
-		return false
-	}
-
-	for _, part := range t.parts {
-		if !utils.IsTypeNullType(part) && !utils.IsTypeUndefinedType(part) && !utils.IsTypeVoidType(part) {
-			return false
-		}
-	}
-
-	return true
 }
 
 type chainProcessor struct {
@@ -1194,8 +1154,7 @@ func (processor *chainProcessor) isOrChainComparisonSafe(op Operand) bool {
 }
 
 func (processor *chainProcessor) shouldSkipByType(node *ast.Node) bool {
-	baseNode := getBaseIdentifier(node)
-	info := processor.getTypeInfo(baseNode)
+	info := processor.getTypeInfo(node)
 
 	if processor.opts.RequireNullish && info.HasExplicitNullish() {
 		return false
@@ -1454,6 +1413,21 @@ func (processor *chainProcessor) allSubsequentHaveOptionalChaining(chain []Opera
 	return true
 }
 
+// isGlobalReference reports whether node is an identifier with no declaration in the linted file
+// outside a `declare global` block, so `typeof node` may be guarding against an undeclared binding.
+func (processor *chainProcessor) isGlobalReference(node *ast.Node) bool {
+	if !ast.IsIdentifier(node) {
+		return false
+	}
+	symbol := processor.ctx.TypeChecker.GetSymbolAtLocation(node)
+	if symbol == nil {
+		return true
+	}
+	return !slices.ContainsFunc(symbol.Declarations, func(declaration *ast.Node) bool {
+		return ast.GetSourceFileOfNode(declaration) == processor.ctx.SourceFile && ast.FindAncestor(declaration, ast.IsGlobalScopeAugmentation) == nil
+	})
+}
+
 func (processor *chainProcessor) parseOperand(node *ast.Node, operatorKind ast.Kind) Operand {
 	isAndChain := isAndOperator(operatorKind)
 	unwrapped := unwrapForComparison(node)
@@ -1494,16 +1468,20 @@ outer3:
 		}
 	}
 
+	if ast.IsBinaryExpression(unwrapped) && !ast.IsEqualityOperator(unwrapped.AsBinaryExpression().OperatorToken.Kind) {
+		return Operand{typ: OperandTypeInvalid, node: node}
+	}
+
 	if ast.IsBinaryExpression(unwrapped) {
 		binExpr := unwrapped.AsBinaryExpression()
 		op := binExpr.OperatorToken.Kind
 
 		var expr, value *ast.Node
 
-		if utils.IsNullishLiteral(binExpr.Right) || ast.IsStringLiteral(binExpr.Right) {
+		if utils.IsNullLiteralOrUndefinedIdentifier(binExpr.Right) || ast.IsStringLiteral(binExpr.Right) {
 			expr = binExpr.Left
 			value = binExpr.Right
-		} else if utils.IsNullishLiteral(binExpr.Left) || ast.IsStringLiteral(binExpr.Left) {
+		} else if utils.IsNullLiteralOrUndefinedIdentifier(binExpr.Left) || ast.IsStringLiteral(binExpr.Left) {
 			expr = binExpr.Right
 			value = binExpr.Left
 		}
@@ -1514,6 +1492,9 @@ outer3:
 			if ast.IsTypeOfExpression(expr) {
 				typeofExpr := expr.AsTypeOfExpression()
 				if ast.IsStringLiteral(value) && value.AsStringLiteral().Text == "undefined" {
+					if processor.isGlobalReference(ast.SkipParentheses(typeofExpr.Expression)) {
+						return Operand{typ: OperandTypeInvalid, node: node}
+					}
 					if (op == ast.KindExclamationEqualsEqualsToken || op == ast.KindExclamationEqualsToken) && isAndChain {
 						return Operand{typ: OperandTypeTypeofCheck, node: node, comparedExpr: typeofExpr.Expression}
 					}
@@ -1524,7 +1505,7 @@ outer3:
 			}
 
 			isNull := utils.IsNullLiteral(value)
-			isUndefined := utils.IsUndefinedLiteral(value)
+			isUndefined := utils.IsUndefinedIdentifier(value)
 
 			if isAndChain {
 				switch op {
@@ -1595,17 +1576,6 @@ outer3:
 
 	if ast.IsBinaryExpression(unwrapped) {
 		binExpr := unwrapped.AsBinaryExpression()
-
-		// Relational operators (<, >, <=, >=, in, instanceof) should not participate in optional chaining.
-		switch binExpr.OperatorToken.Kind {
-		case ast.KindLessThanToken,
-			ast.KindGreaterThanToken,
-			ast.KindLessThanEqualsToken,
-			ast.KindGreaterThanEqualsToken,
-			ast.KindInKeyword,
-			ast.KindInstanceOfKeyword:
-			return Operand{typ: OperandTypeInvalid, node: node}
-		}
 
 		left := ast.SkipParentheses(binExpr.Left)
 		right := ast.SkipParentheses(binExpr.Right)
@@ -1767,6 +1737,10 @@ func (processor *chainProcessor) processChain(node *ast.Node, operatorKind ast.K
 		// optional chaining does not. Keep the final operand as a result and
 		// invalidate unsafe guards before building the remaining chains.
 		if areMoreOperands && disallowFalsyLiteral && processor.hasFalsyLiteralType(op.comparedExpr) {
+			op = Operand{typ: OperandTypeInvalid, node: n}
+		}
+		isTruthinessGuard := op.typ == OperandTypePlain || op.typ == OperandTypeNot
+		if areMoreOperands && isTruthinessGuard && processor.shouldSkipByType(op.comparedExpr) {
 			op = Operand{typ: OperandTypeInvalid, node: n}
 		}
 		operands[i] = op
@@ -1940,6 +1914,8 @@ func (processor *chainProcessor) buildAndChains(operands []Operand) [][]Operand 
 	return allChains
 }
 
+// buildOrChains groups OR operands into a chain. A plain truthiness operand can
+// only end the chain: in `x || !x.y`, a truthy x is the result, not a guard.
 func (processor *chainProcessor) buildOrChains(operands []Operand) [][]Operand {
 	var chain []Operand
 	var lastExpr *ast.Node
@@ -1947,7 +1923,7 @@ func (processor *chainProcessor) buildOrChains(operands []Operand) [][]Operand {
 	for i := range operands {
 		op := operands[i]
 
-		if !isValidOperandForChainType(op, ast.KindBarBarToken) {
+		if !isValidOperandForChainType(op, ast.KindBarBarToken) || (op.typ == OperandTypePlain && i < len(operands)-1) {
 			if len(chain) >= 2 {
 				break
 			}
@@ -2236,9 +2212,6 @@ func (processor *chainProcessor) validateAndChainForReporting(chain []Operand) [
 	for i, op := range chain {
 		if op.typ == OperandTypePlain {
 			if i == 0 {
-				if processor.shouldSkipByType(op.comparedExpr) {
-					return nil
-				}
 				if processor.wouldChangeReturnType(op.comparedExpr) {
 					if !processor.opts.AllowPotentiallyUnsafeFixesThatModifyTheReturnTypeIKnowWhatImDoing {
 						return nil
@@ -2401,17 +2374,23 @@ func (processor *chainProcessor) isSafeTrailingComparisonValue(operator ast.Kind
 		return false
 	}
 
-	info := processor.getTypeInfo(value)
+	parts := utils.UnionTypeParts(utils.GetConstrainedTypeAtLocation(processor.ctx.TypeChecker, value))
+	hasFlag := func(flags checker.TypeFlags) func(*checker.Type) bool {
+		return func(part *checker.Type) bool {
+			return utils.IsTypeFlagSet(part, flags)
+		}
+	}
+	maybeUndefinedFlags := checker.TypeFlagsAny | checker.TypeFlagsUnknown | checker.TypeFlagsInstantiableNonPrimitive | checker.TypeFlagsUndefined | checker.TypeFlagsVoid
 
 	switch operator {
 	case ast.KindEqualsEqualsToken:
-		return !info.CanBeNullishLike()
+		return !utils.Some(parts, hasFlag(maybeUndefinedFlags|checker.TypeFlagsNull))
 	case ast.KindEqualsEqualsEqualsToken:
-		return !info.CanBeUndefinedLike()
+		return !utils.Some(parts, hasFlag(maybeUndefinedFlags))
 	case ast.KindExclamationEqualsToken:
-		return info.IsAlwaysNullishLike()
+		return utils.Every(parts, hasFlag(checker.TypeFlagsUndefined|checker.TypeFlagsNull))
 	case ast.KindExclamationEqualsEqualsToken:
-		return info.IsAlwaysUndefinedLike()
+		return utils.Every(parts, hasFlag(checker.TypeFlagsUndefined))
 	case ast.KindLessThanToken,
 		ast.KindGreaterThanToken,
 		ast.KindLessThanEqualsToken,

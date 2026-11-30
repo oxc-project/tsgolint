@@ -161,6 +161,7 @@ func TestNoRedundantTypeConstituentsRule(t *testing.T) {
       type U = T & string;
     `},
 		{Code: "declare function fn(): never | 'foo';"},
+		{Code: "declare function fn(): (string | never);"},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: "type T = number | any;",
@@ -287,7 +288,7 @@ func TestNoRedundantTypeConstituentsRule(t *testing.T) {
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "literalOverridden",
-					Column:    19,
+					Column:    20,
 				},
 			},
 		},
@@ -296,7 +297,7 @@ func TestNoRedundantTypeConstituentsRule(t *testing.T) {
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "literalOverridden",
-					Column:    10,
+					Column:    11,
 				},
 			},
 		},
@@ -308,7 +309,7 @@ func TestNoRedundantTypeConstituentsRule(t *testing.T) {
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "literalOverridden",
-					Column:    18,
+					Column:    19,
 				},
 			},
 		},
@@ -317,7 +318,7 @@ func TestNoRedundantTypeConstituentsRule(t *testing.T) {
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "literalOverridden",
-					Column:    10,
+					Column:    11,
 				},
 			},
 		},
@@ -326,7 +327,7 @@ func TestNoRedundantTypeConstituentsRule(t *testing.T) {
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "literalOverridden",
-					Column:    10,
+					Column:    11,
 				},
 			},
 		},
@@ -335,7 +336,7 @@ func TestNoRedundantTypeConstituentsRule(t *testing.T) {
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "literalOverridden",
-					Column:    10,
+					Column:    11,
 				},
 			},
 		},
@@ -344,7 +345,7 @@ func TestNoRedundantTypeConstituentsRule(t *testing.T) {
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "literalOverridden",
-					Column:    10,
+					Column:    11,
 				},
 			},
 		},
@@ -422,7 +423,7 @@ func TestNoRedundantTypeConstituentsRule(t *testing.T) {
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "literalOverridden",
-					Column:    10,
+					Column:    11,
 				},
 			},
 		},
@@ -647,6 +648,160 @@ func TestNoRedundantTypeConstituentsRule(t *testing.T) {
 				{
 					MessageId: "primitiveOverridden",
 					Column:    22,
+				},
+			},
+		},
+		{
+			Code: "type Dict = { [key: string]: string | never };",
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "overridden",
+					Line:      1,
+					Column:    39,
+					EndLine:   1,
+					EndColumn: 44,
+				},
+			},
+		},
+		{
+			Code: "type T = number | (0 | number);",
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "literalOverridden",
+					Line:      1,
+					Column:    20,
+					EndLine:   1,
+					EndColumn: 30,
+				},
+				{
+					MessageId: "literalOverridden",
+					Line:      1,
+					Column:    20,
+					EndLine:   1,
+					EndColumn: 21,
+				},
+			},
+		},
+		{
+			Code: `
+type T = string | (
+  never
+);
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "overridden",
+					Line:      3,
+					Column:    3,
+					EndLine:   3,
+					EndColumn: 8,
+				},
+			},
+		},
+		{
+			Code: "type T = string & (unknown);",
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "overridden",
+					Line:      1,
+					Column:    20,
+					EndLine:   1,
+					EndColumn: 27,
+				},
+			},
+		},
+		{
+			Code: "type T = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | number;",
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "literalOverridden",
+					Column:    10,
+				},
+				{
+					MessageId: "literalOverridden",
+					Column:    14,
+				},
+				{
+					MessageId: "literalOverridden",
+					Column:    18,
+				},
+				{
+					MessageId: "literalOverridden",
+					Column:    22,
+				},
+				{
+					MessageId: "literalOverridden",
+					Column:    26,
+				},
+				{
+					MessageId: "literalOverridden",
+					Column:    30,
+				},
+				{
+					MessageId: "literalOverridden",
+					Column:    34,
+				},
+				{
+					MessageId: "literalOverridden",
+					Column:    38,
+				},
+				{
+					MessageId: "literalOverridden",
+					Column:    42,
+				},
+				{
+					MessageId: "literalOverridden",
+					Column:    46,
+				},
+			},
+		},
+		{
+			Code: `
+type A = 'a | b';
+type Direct = 'a | b' | string;
+type Alias = A | string;
+type Bool = true | boolean;
+type Big = 0x10n | bigint;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "literalOverridden",
+					Line:      3,
+					Column:    15,
+				},
+				{
+					MessageId: "literalOverridden",
+					Line:      4,
+					Column:    14,
+				},
+				{
+					MessageId: "literalOverridden",
+					Line:      5,
+					Column:    13,
+				},
+				{
+					MessageId: "literalOverridden",
+					Line:      6,
+					Column:    12,
+				},
+			},
+		},
+		{
+			Code: `
+type A = 1 | 2;
+type B = 3 | 4;
+type T = A & B & number;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "primitiveOverridden",
+					Line:      4,
+					Column:    10,
+				},
+				{
+					MessageId: "primitiveOverridden",
+					Line:      4,
+					Column:    14,
 				},
 			},
 		},

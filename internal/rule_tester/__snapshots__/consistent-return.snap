@@ -18,20 +18,12 @@ Message: Function 'foo' expected a return value.
 ---
 
 [TestConsistentReturnRule/invalid-2 - 1]
-Diagnostic 1: missingReturnValue (2:9 - 6:9)
-Message: Function 'foo' expected a return value.
+Diagnostic 1: missingReturn (2:18 - 2:20)
+Message: Expected to return a value at the end of function 'foo'.
    1 | 
    2 |         function foo(flag: boolean) {
-     |         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     |                  ~~~
    3 |           if (flag) {
-     | ~~~~~~~~~~~~~~~~~~~~~
-   4 |             return 1;
-     | ~~~~~~~~~~~~~~~~~~~~~
-   5 |           }
-     | ~~~~~~~~~~~
-   6 |         }
-     | ~~~~~~~~~
-   7 |       
 ---
 
 [TestConsistentReturnRule/invalid-3 - 1]
@@ -120,4 +112,77 @@ Message: Function 'foo' expected no return value.
    7 |           return undefOrNum;
      |           ~~~~~~~~~~~~~~~~~~
    8 |         }
+---
+
+[TestConsistentReturnRule/invalid-12 - 1]
+Diagnostic 1: missingReturnValue (6:11 - 6:17)
+Message: Async function 'foo' expected a return value.
+   5 |           }
+   6 |           return;
+     |           ~~~~~~~
+   7 |         }
+---
+
+[TestConsistentReturnRule/invalid-13 - 1]
+Diagnostic 1: missingReturnValue (4:18 - 4:24)
+Message: Function 'foo' expected a return value.
+   3 |           if (a) return 1;
+   4 |           if (b) return;
+     |                  ~~~~~~~
+   5 |         }
+
+Diagnostic 2: missingReturn (2:18 - 2:20)
+Message: Expected to return a value at the end of function 'foo'.
+   1 | 
+   2 |         function foo(a: boolean, b: boolean) {
+     |                  ~~~
+   3 |           if (a) return 1;
+---
+
+[TestConsistentReturnRule/invalid-14 - 1]
+Diagnostic 1: missingReturn (4:11 - 4:12)
+Message: Expected to return a value at the end of function 'pick'.
+   3 |           flag: boolean
+   4 |         ) => {
+     |           ~~
+   5 |           if (flag) return 1;
+---
+
+[TestConsistentReturnRule/invalid-15 - 1]
+Diagnostic 1: missingReturn (3:11 - 3:16)
+Message: Expected to return a value at the end of function 'method'.
+   2 |         class Foo {
+   3 |           method(flag: boolean) {
+     |           ~~~~~~
+   4 |             if (flag) return 1;
+
+Diagnostic 2: missingReturn (6:15 - 6:19)
+Message: Expected to return a value at the end of function 'value'.
+   5 |           }
+   6 |           get value() {
+     |               ~~~~~
+   7 |             if (Math.random()) return 1;
+
+Diagnostic 3: missingReturn (11:20 - 11:20)
+Message: Expected to return a value at the end of function 'value'.
+  10 |         const obj = {
+  11 |           get value() {
+     |                    ~
+  12 |             if (Math.random()) return 1;
+
+Diagnostic 4: missingReturn (15:24 - 15:31)
+Message: Expected to return a value at the end of function.
+  14 |         };
+  15 |         export default function (flag: boolean) {
+     |                        ~~~~~~~~
+  16 |           if (flag) return 1;
+---
+
+[TestConsistentReturnRule/invalid-16 - 1]
+Diagnostic 1: missingReturn (2:18 - 2:20)
+Message: Expected to return a value at the end of function 'foo'.
+   1 | 
+   2 |         function foo(flag?: boolean): number | void {
+     |                  ~~~
+   3 |           if (flag) {
 ---

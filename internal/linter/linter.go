@@ -308,6 +308,25 @@ func newRuleContext(ctxBuilder *ruleContextBuilder) rule.RuleContext {
 
 func reportTypeScriptDiagnostics(program *compiler.Program, files []*ast.SourceFile, typeErrors TypeErrors, onInternalDiagnostic func(d diagnostic.Internal)) {
 	ctx := core.WithRequestID(context.Background(), "__single_run__")
+	var configFilePath *string
+	if path := program.Options().ConfigFilePath; path != "" {
+		configFilePath = &path
+	}
+	reportDiagnostic := func(d *ast.Diagnostic) {
+		filePath := configFilePath
+		textRange := core.UndefinedTextRange()
+		if file := d.File(); file != nil {
+			fileName := file.FileName()
+			filePath = &fileName
+			textRange = d.Loc()
+		}
+		onInternalDiagnostic(diagnostic.Internal{
+			Range:       textRange,
+			Id:          "TS" + strconv.Itoa(int(d.Code())),
+			Description: utils.GetDiagnosticMessage(d),
+			FilePath:    filePath,
+		})
+	}
 
 	if typeErrors.ReportSyntactic {
 		for _, file := range files {
@@ -316,12 +335,7 @@ func reportTypeScriptDiagnostics(program *compiler.Program, files []*ast.SourceF
 			syntacticDiagnostics := program.GetSyntacticDiagnostics(ctx, file)
 			for _, d := range syntacticDiagnostics {
 				if d.File() != nil && d.File().FileName() == fileName {
-					onInternalDiagnostic(diagnostic.Internal{
-						Range:       d.Loc(),
-						Id:          "TS" + strconv.Itoa(int(d.Code())),
-						Description: utils.GetDiagnosticMessage(d),
-						FilePath:    &fileName,
-					})
+					reportDiagnostic(d)
 				}
 			}
 		}
@@ -331,29 +345,39 @@ func reportTypeScriptDiagnostics(program *compiler.Program, files []*ast.SourceF
 		semanticDiagnosticsByFile := program.GetSemanticDiagnosticsWithoutNoEmitFiltering(ctx, files)
 
 		programOption := program.Options()
+		var declarationDiagnosticsByFile [][]*ast.Diagnostic
+		if programOption.GetEmitDeclarations() {
+			declarationDiagnosticsByFile = program.GetDeclarationDiagnosticsForFiles(ctx, files)
+		}
 
-		for _, file := range files {
+		for i, file := range files {
 			fileName := file.FileName()
 			finalDiagnostics := compiler.FilterNoEmitSemanticDiagnostics(semanticDiagnosticsByFile[file], programOption)
 			includeProcessorDiagnostics := program.GetIncludeProcessorDiagnostics(file)
-			if len(finalDiagnostics) == 0 && len(includeProcessorDiagnostics) == 0 {
+			var declarationDiagnostics []*ast.Diagnostic
+			if declarationDiagnosticsByFile != nil {
+				declarationDiagnostics = declarationDiagnosticsByFile[i]
+			}
+			if len(finalDiagnostics) == 0 && len(includeProcessorDiagnostics) == 0 && len(declarationDiagnostics) == 0 {
 				continue
 			}
-			finalDiagnostics = append(append(make([]*ast.Diagnostic, 0, len(finalDiagnostics)+len(includeProcessorDiagnostics)), finalDiagnostics...), includeProcessorDiagnostics...)
+			finalDiagnostics = append(make([]*ast.Diagnostic, 0, len(finalDiagnostics)+len(includeProcessorDiagnostics)+len(declarationDiagnostics)), finalDiagnostics...)
+			finalDiagnostics = append(finalDiagnostics, includeProcessorDiagnostics...)
+			finalDiagnostics = append(finalDiagnostics, declarationDiagnostics...)
 			if len(finalDiagnostics) > 1 {
 				finalDiagnostics = compiler.SortAndDeduplicateDiagnostics(finalDiagnostics)
 			}
 
 			for _, d := range finalDiagnostics {
 				if d.File() != nil && d.File().FileName() == fileName {
-					onInternalDiagnostic(diagnostic.Internal{
-						Range:       d.Loc(),
-						Id:          "TS" + strconv.Itoa(int(d.Code())),
-						Description: utils.GetDiagnosticMessage(d),
-						FilePath:    &fileName,
-					})
+					reportDiagnostic(d)
 				}
 			}
+		}
+
+		// Global diagnostics have no source file and may be discovered during checking.
+		for _, d := range program.GetGlobalDiagnostics(ctx) {
+			reportDiagnostic(d)
 		}
 	}
 }
@@ -375,6 +399,12 @@ func visitLintNodes(file *ast.SourceFile, runListeners func(kind ast.Kind, node 
 
 	var childVisitor ast.Visitor
 	var patternVisitor func(node *ast.Node)
+	visitAssignment := func(node *ast.Node) {
+		expr := node.AsBinaryExpression()
+		patternVisitor(expr.Left)
+		childVisitor(expr.OperatorToken)
+		childVisitor(expr.Right)
+	}
 	patternVisitor = func(node *ast.Node) {
 		runListeners(node.Kind, node)
 		kind := rule.ListenerOnAllowPattern(node.Kind)
@@ -392,9 +422,14 @@ func visitLintNodes(file *ast.SourceFile, runListeners func(kind ast.Kind, node 
 		case ast.KindSpreadElement, ast.KindSpreadAssignment:
 			patternVisitor(node.Expression())
 		case ast.KindPropertyAssignment:
+			childVisitor(node.Name())
 			patternVisitor(node.Initializer())
 		default:
-			node.ForEachChild(childVisitor)
+			if ast.IsAssignmentExpression(node, true) {
+				visitAssignment(node)
+			} else {
+				node.ForEachChild(childVisitor)
+			}
 		}
 
 		runListeners(rule.ListenerOnExit(kind), node)
@@ -409,12 +444,17 @@ func visitLintNodes(file *ast.SourceFile, runListeners func(kind ast.Kind, node 
 			runListeners(kind, node)
 			node.ForEachChild(childVisitor)
 			runListeners(rule.ListenerOnExit(kind), node)
+		case ast.KindForInStatement, ast.KindForOfStatement:
+			stmt := node.AsForInOrOfStatement()
+			if stmt.AwaitModifier != nil {
+				childVisitor(stmt.AwaitModifier)
+			}
+			patternVisitor(stmt.Initializer)
+			childVisitor(stmt.Expression)
+			childVisitor(stmt.Statement)
 		default:
 			if ast.IsAssignmentExpression(node, true) {
-				expr := node.AsBinaryExpression()
-				patternVisitor(expr.Left)
-				childVisitor(expr.OperatorToken)
-				childVisitor(expr.Right)
+				visitAssignment(node)
 			} else {
 				node.ForEachChild(childVisitor)
 			}

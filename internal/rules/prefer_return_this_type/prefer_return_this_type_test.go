@@ -95,6 +95,19 @@ class Foo {
 }
     `},
 		{Code: `
+declare const valueUnion: BaseUnion | string;
+
+class BaseUnion {
+  f(): BaseUnion | string {
+    if (Math.random()) {
+      return this;
+    }
+
+    return valueUnion;
+  }
+}
+    `},
+		{Code: `
 const Foo = class {
 	bar(): this {
     return this;

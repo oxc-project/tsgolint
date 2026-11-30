@@ -93,6 +93,20 @@ const text = 'something';
 declare function returnsRegexp(): RegExp;
 text.match(returnsRegexp());
       `},
+		{Code: `
+let pattern = /a/;
+pattern = /b/;
+'aa'.match(pattern);
+      `},
+		{Code: `
+function f(s: string) {
+  s.match(new RegExp(/a/g));
+  s.match(new RegExp(/a/g, undefined));
+}
+      `},
+		{Code: `
+'a'.match('(?i)a');
+      `},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code:   `'something'.match(/thing/);`,
@@ -284,6 +298,62 @@ function test(pattern: string) {
 					Line:      4,
 					Column:    8,
 				},
+			},
+		},
+		{
+			Code: `
+let pattern = /a/;
+'aa'.match(pattern);
+      `,
+			Output: []string{`
+let pattern = /a/;
+pattern.exec('aa');
+      `},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: `regExpExecOverStringMatch`,
+					Line:      3,
+					Column:    6,
+				},
+			},
+		},
+		{
+			Code: `
+function f(s: string) {
+  s.match(new RegExp(/a/g, 'i'));
+}
+      `,
+			Output: []string{`
+function f(s: string) {
+  new RegExp(/a/g, 'i').exec(s);
+}
+      `},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: `regExpExecOverStringMatch`,
+					Line:      3,
+					Column:    5,
+				},
+			},
+		},
+		{
+			Code: `
+'a'.match('');
+'a'.match('\n');
+'a'.match('[/]');
+'a'.match('\\/');
+      `,
+			Output: []string{`
+/(?:)/.exec('a');
+/\n/.exec('a');
+/[/]/.exec('a');
+/\//.exec('a');
+      `},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: `regExpExecOverStringMatch`, Line: 2, Column: 5},
+				{MessageId: `regExpExecOverStringMatch`, Line: 3, Column: 5},
+				{MessageId: `regExpExecOverStringMatch`, Line: 4, Column: 5},
+				{MessageId: `regExpExecOverStringMatch`, Line: 5, Column: 5},
 			},
 		},
 	})

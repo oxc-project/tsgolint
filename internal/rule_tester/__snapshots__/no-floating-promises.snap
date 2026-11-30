@@ -2625,6 +2625,34 @@ Help: The promise must end with a call to .catch, or end with a call to .then wi
 ---
 
 [TestNoFloatingPromisesRule/invalid-102 - 1]
+Diagnostic 1: floating (1:47 - 1:65)
+Message: Promises must be awaited, add await operator.
+Help: The promise must end with a call to .catch, or end with a call to .then with a rejection handler.
+   1 | document.addEventListener('click', () => void fetch('/api/click'));
+     |                                               ~~~~~~~~~~~~~~~~~~~
+  Label: This unhandled promise-like value has type `Promise<Response>`. (1:47 - 1:65)
+   1 | document.addEventListener('click', () => void fetch('/api/click'));
+     |                                               ^^^^^^^^^^^^^^^^^^^ This unhandled promise-like value has type `Promise<Response>`.
+  Suggestion 1: [floatingFixAwait] Add await operator.
+---
+
+[TestNoFloatingPromisesRule/invalid-103 - 1]
+Diagnostic 1: floating (3:8 - 3:26)
+Message: Promises must be awaited, add await operator.
+Help: The promise must end with a call to .catch, or end with a call to .then with a rejection handler.
+   2 | document.addEventListener('click', () => {
+   3 |   void fetch('/api/click');
+     |        ~~~~~~~~~~~~~~~~~~~
+   4 | });
+  Label: This unhandled promise-like value has type `Promise<Response>`. (3:8 - 3:26)
+   2 | document.addEventListener('click', () => {
+   3 |   void fetch('/api/click');
+     |        ^^^^^^^^^^^^^^^^^^^ This unhandled promise-like value has type `Promise<Response>`.
+   4 | });
+  Suggestion 1: [floatingFixAwait] Add await operator.
+---
+
+[TestNoFloatingPromisesRule/invalid-104 - 1]
 Diagnostic 1: floatingUselessRejectionHandlerVoid (2:1 - 2:51)
 Message: Promises must be awaited, add void operator to ignore.
 Help: The promise must end with a call to .catch, or end with a call to .then with a rejection handler, or be explicitly marked as ignored with the `void` operator. A rejection handler that is not a function will be ignored.
@@ -2644,6 +2672,120 @@ Help: The promise must end with a call to .catch, or end with a call to .then wi
    3 |       
   Suggestion 1: [floatingFixVoid] Add void operator to ignore.
   Suggestion 2: [floatingFixAwait] Add await operator.
+---
+
+[TestNoFloatingPromisesRule/invalid-105 - 1]
+Diagnostic 1: floating (3:7 - 3:7)
+Message: Promises must be awaited, add await operator.
+Help: The promise must end with a call to .catch, or end with a call to .then with a rejection handler.
+   2 | declare const p: Promise<void>;
+   3 | void (p, 0);
+     |       ~
+   4 |       
+  Label: This unhandled promise-like value has type `Promise<void>`. (3:7 - 3:7)
+   2 | declare const p: Promise<void>;
+   3 | void (p, 0);
+     |       ^ This unhandled promise-like value has type `Promise<void>`.
+   4 |       
+  Suggestion 1: [floatingFixAwait] Add await operator.
+---
+
+[TestNoFloatingPromisesRule/invalid-106 - 1]
+Diagnostic 1: floatingVoid (1:1 - 1:19)
+Message: Promises must be awaited, add void operator to ignore.
+Help: The promise must end with a call to .catch, or end with a call to .then with a rejection handler, or be explicitly marked as ignored with the `void` operator.
+   1 | (async () => 1)?.();
+     | ~~~~~~~~~~~~~~~~~~~
+  Label: This unhandled promise-like value has type `Promise<number>`. (1:1 - 1:19)
+   1 | (async () => 1)?.();
+     | ^^^^^^^^^^^^^^^^^^^ This unhandled promise-like value has type `Promise<number>`.
+  Suggestion 1: [floatingFixVoid] Add void operator to ignore.
+  Suggestion 2: [floatingFixAwait] Add await operator.
+---
+
+[TestNoFloatingPromisesRule/invalid-107 - 1]
+Diagnostic 1: floatingVoid (4:8 - 4:25)
+Message: Promises must be awaited, add void operator to ignore.
+Help: The promise must end with a call to .catch, or end with a call to .then with a rejection handler, or be explicitly marked as ignored with the `void` operator.
+   3 | declare const flag: boolean;
+   4 | flag ? p?.catch(() => {}) : 0;
+     |        ~~~~~~~~~~~~~~~~~~
+   5 |       
+  Label: This unhandled promise-like value has type `Promise<void> | undefined`. (4:8 - 4:25)
+   3 | declare const flag: boolean;
+   4 | flag ? p?.catch(() => {}) : 0;
+     |        ^^^^^^^^^^^^^^^^^^ This unhandled promise-like value has type `Promise<void> | undefined`.
+   5 |       
+  Suggestion 1: [floatingFixVoid] Add void operator to ignore.
+  Suggestion 2: [floatingFixAwait] Add await operator.
+---
+
+[TestNoFloatingPromisesRule/invalid-108 - 1]
+Diagnostic 1: floatingVoid (4:9 - 4:36)
+Message: Promises must be awaited, add void operator to ignore.
+Help: The promise must end with a call to .catch, or end with a call to .then with a rejection handler, or be explicitly marked as ignored with the `void` operator.
+   3 | declare const flag: boolean;
+   4 | flag && p?.then(undefined, () => {});
+     |         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   5 |       
+  Label: This unhandled promise-like value has type `Promise<void> | undefined`. (4:9 - 4:36)
+   3 | declare const flag: boolean;
+   4 | flag && p?.then(undefined, () => {});
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ This unhandled promise-like value has type `Promise<void> | undefined`.
+   5 |       
+  Suggestion 1: [floatingFixVoid] Add void operator to ignore.
+  Suggestion 2: [floatingFixAwait] Add await operator.
+---
+
+[TestNoFloatingPromisesRule/invalid-109 - 1]
+Diagnostic 1: floatingVoid (3:1 - 3:20)
+Message: Promises must be awaited, add void operator to ignore.
+Help: The promise must end with a call to .catch, or end with a call to .then with a rejection handler, or be explicitly marked as ignored with the `void` operator.
+   2 | declare const p: Promise<void>;
+   3 | (p?.catch)(() => {});
+     | ~~~~~~~~~~~~~~~~~~~~
+   4 |       
+  Label: This unhandled promise-like value has type `Promise<void>`. (3:1 - 3:20)
+   2 | declare const p: Promise<void>;
+   3 | (p?.catch)(() => {});
+     | ^^^^^^^^^^^^^^^^^^^^ This unhandled promise-like value has type `Promise<void>`.
+   4 |       
+  Suggestion 1: [floatingFixVoid] Add void operator to ignore.
+  Suggestion 2: [floatingFixAwait] Add await operator.
+---
+
+[TestNoFloatingPromisesRule/invalid-110 - 1]
+Diagnostic 1: floatingUselessRejectionHandlerVoid (3:1 - 3:18)
+Message: Promises must be awaited, add void operator to ignore.
+Help: The promise must end with a call to .catch, or end with a call to .then with a rejection handler, or be explicitly marked as ignored with the `void` operator. A rejection handler that is not a function will be ignored.
+   2 | declare const p: { [key: string]: (handler: unknown) => Promise<void> };
+   3 | p[`cat${'ch'}`](1);
+     | ~~~~~~~~~~~~~~~~~~
+   4 |       
+  Label: This unhandled promise-like value has type `Promise<void>`. (3:1 - 3:18)
+   2 | declare const p: { [key: string]: (handler: unknown) => Promise<void> };
+   3 | p[`cat${'ch'}`](1);
+     | ^^^^^^^^^^^^^^^^^^ This unhandled promise-like value has type `Promise<void>`.
+   4 |       
+  Label: This rejection handler has type `1`, which is not callable. (3:17 - 3:17)
+   2 | declare const p: { [key: string]: (handler: unknown) => Promise<void> };
+   3 | p[`cat${'ch'}`](1);
+     |                 ^ This rejection handler has type `1`, which is not callable.
+   4 |       
+  Suggestion 1: [floatingFixVoid] Add void operator to ignore.
+  Suggestion 2: [floatingFixAwait] Add await operator.
+---
+
+[TestNoFloatingPromisesRule/invalid-111 - 1]
+Diagnostic 1: floating (1:29 - 1:46)
+Message: Promises must be awaited, add await operator.
+Help: The promise must end with a call to .catch, or end with a call to .then with a rejection handler.
+   1 | const onClick = () => (void Promise.resolve(1));
+     |                             ~~~~~~~~~~~~~~~~~~
+  Label: This unhandled promise-like value has type `Promise<number>`. (1:29 - 1:46)
+   1 | const onClick = () => (void Promise.resolve(1));
+     |                             ^^^^^^^^^^^^^^^^^^ This unhandled promise-like value has type `Promise<number>`.
+  Suggestion 1: [floatingFixAwait] Add await operator.
 ---
 
 [TestNoFloatingPromisesSafeCallSources/baseline/invalid-0 - 1]

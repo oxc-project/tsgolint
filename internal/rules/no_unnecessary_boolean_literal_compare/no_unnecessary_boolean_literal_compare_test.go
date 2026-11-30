@@ -118,6 +118,14 @@ const extendsUnknown: <T extends unknown>(
   }
 };
     `},
+		{
+			Code: `
+export function matches(x: 1 | true | undefined): boolean {
+  return x === true;
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[NoUnnecessaryBooleanLiteralCompareOptions](`{"allowComparingNullableBooleansToTrue": false}`),
+		},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code:   "true === true;",

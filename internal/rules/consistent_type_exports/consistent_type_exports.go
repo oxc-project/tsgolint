@@ -168,7 +168,15 @@ var ConsistentTypeExportsRule = rule.Rule{
 				return
 			}
 
-			moduleSymbol := ctx.TypeChecker.GetSymbolAtLocation(exportDecl.ModuleSpecifier.AsNode())
+			resolvedModule := ctx.Program.GetResolvedModuleFromModuleSpecifier(ctx.SourceFile, exportDecl.ModuleSpecifier)
+			if !resolvedModule.IsResolved() {
+				return
+			}
+			moduleSourceFile := ctx.Program.GetSourceFile(resolvedModule.ResolvedFileName)
+			if moduleSourceFile == nil {
+				return
+			}
+			moduleSymbol := ctx.TypeChecker.GetSymbolAtLocation(moduleSourceFile.AsNode())
 			if moduleSymbol == nil {
 				return
 			}
