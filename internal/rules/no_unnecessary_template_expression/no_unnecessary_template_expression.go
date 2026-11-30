@@ -2,6 +2,7 @@ package no_unnecessary_template_expression
 
 import (
 	"strings"
+	"unicode/utf8"
 
 	"github.com/microsoft/typescript-go/shim/ast"
 	"github.com/microsoft/typescript-go/shim/checker"
@@ -117,8 +118,13 @@ var NoUnnecessaryTemplateExpressionRule = rule.Rule{
 		}
 
 		reportSingleInterpolation := func(template *ast.Node, interpolation *ast.Node, spanLiteral *ast.Node, fix bool) {
+			start := utils.TrimNodeTextRange(ctx.SourceFile, interpolation).Pos()
+			for range 2 {
+				_, size := utf8.DecodeLastRuneInString(sourceText[:start])
+				start -= size
+			}
 			diagnostic := rule.RuleDiagnostic{
-				Range:   core.NewTextRange(interpolation.Pos()-2, spanLiteral.Pos()+1),
+				Range:   core.NewTextRange(start, spanLiteral.Pos()+1),
 				Message: buildNoUnnecessaryTemplateExpressionMessage(),
 			}
 			buildFixes := func() []rule.RuleFix {
