@@ -231,3 +231,21 @@ Message: Unsafe argument of type any assigned to a parameter of type string.
      |         ~~~~~
    5 |       
 ---
+
+[TestNoUnsafeArgumentRule/invalid-22 - 1]
+Diagnostic 1: unsafeArgument (5:3 - 5:7)
+Message: Unsafe argument of type any assigned to a parameter of type number.
+   4 | take((
+   5 |   input
+     |   ~~~~~
+   6 | ));
+---
+
+[TestNoUnsafeArgumentRule/invalid-23 - 1]
+Diagnostic 1: unsafeArgument (4:8 - 4:12)
+Message: Unsafe argument of type any assigned to a parameter of type number.
+   3 | declare const input: any;
+   4 | tag`${(input)}`;
+     |        ~~~~~
+   5 |       
+---

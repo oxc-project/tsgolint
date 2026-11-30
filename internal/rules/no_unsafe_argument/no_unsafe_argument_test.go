@@ -480,5 +480,38 @@ consume(value);
 				},
 			},
 		},
+		{
+			Code: `
+declare function take(x: number): void;
+declare const input: any;
+take((
+  input
+));
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unsafeArgument",
+					Line:      5,
+					Column:    3,
+					EndLine:   5,
+					EndColumn: 8,
+				},
+			},
+		},
+		{
+			Code: `
+declare function tag(strings: TemplateStringsArray, x: number): void;
+declare const input: any;
+tag` + "`" + `${(input)}` + "`" + `;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unsafeArgument",
+					Line:      4,
+					Column:    8,
+					EndColumn: 13,
+				},
+			},
+		},
 	})
 }

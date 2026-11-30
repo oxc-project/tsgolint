@@ -249,6 +249,7 @@ var NoUnsafeArgumentRule = rule.Rule{
 			}
 
 			for _, argument := range args {
+				argument = ast.SkipParentheses(argument)
 				switch argument.Kind {
 				// spreads consume
 				case ast.KindSpreadElement:
