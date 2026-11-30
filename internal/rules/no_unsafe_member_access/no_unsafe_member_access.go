@@ -99,6 +99,10 @@ var NoUnsafeMemberAccessRule = rule.Rule{
 			}
 
 			expression := node.Expression()
+			// Parentheses end an optional chain, so `(a?.b).c` is a separate ChainExpression in ESTree.
+			if inner := ast.SkipParentheses(expression); !ast.IsOptionalChain(inner) {
+				expression = inner
+			}
 			if ast.IsAccessExpression(expression) {
 				objectState := checkMemberExpression(expression)
 				if objectState == stateUnsafe {
