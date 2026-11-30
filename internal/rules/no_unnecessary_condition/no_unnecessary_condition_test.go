@@ -3636,6 +3636,43 @@ function test<T extends { first: number }>(x: T | { second: number }) {
 `,
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "alwaysTruthy", Line: 3}},
 		},
+		{
+			Code: `
+function test(box: { item?: { n: number } }) {
+  if (box.item) {
+    return box?.item?.n;
+  }
+}
+`,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "neverOptionalChain", Line: 4, Suggestions: []rule_tester.InvalidTestCaseSuggestion{{MessageId: "suggestRemoveOptionalChain", Output: `
+function test(box: { item?: { n: number } }) {
+  if (box.item) {
+    return box?.item.n;
+  }
+}
+`}}},
+				{MessageId: "neverOptionalChain", Line: 4, Suggestions: []rule_tester.InvalidTestCaseSuggestion{{MessageId: "suggestRemoveOptionalChain", Output: `
+function test(box: { item?: { n: number } }) {
+  if (box.item) {
+    return box.item?.n;
+  }
+}
+`}}},
+			},
+		},
+		{
+			Code: `
+function test(o: { 0: { x: number } } | null, k: 0) {
+  return o?.[k]?.x;
+}
+`,
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "neverOptionalChain", Line: 3, Suggestions: []rule_tester.InvalidTestCaseSuggestion{{MessageId: "suggestRemoveOptionalChain", Output: `
+function test(o: { 0: { x: number } } | null, k: 0) {
+  return o?.[k].x;
+}
+`}}}},
+		},
 	})
 }
 
