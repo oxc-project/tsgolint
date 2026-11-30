@@ -1327,6 +1327,12 @@ function returned(): Promise<void> {
 let pending: Promise<void> | undefined;
 pending = Promise.resolve();
     `},
+		{Code: `
+declare function on(cb: () => void): void;
+declare function on(cb: () => void, label: string): void;
+declare function on(cb: () => Promise<void>, label: number): void;
+on(async () => {});
+    `},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
