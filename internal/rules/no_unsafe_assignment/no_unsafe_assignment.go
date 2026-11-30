@@ -367,7 +367,7 @@ var NoUnsafeAssignmentRule = rule.Rule{
 		checkAssignment := func(
 			receiverNode *ast.Node,
 			senderNode *ast.Node,
-			reportingNode *ast.Node,
+			reportRange core.TextRange,
 			compType comparisonType,
 		) bool {
 			// Fast path: return early when we know that the sender definitely cannot have an `any` type,
@@ -422,7 +422,7 @@ var NoUnsafeAssignmentRule = rule.Rule{
 						thisType := utils.GetConstrainedTypeAtLocation(ctx.TypeChecker, thisExpression)
 						if utils.IsTypeAnyType(thisType) {
 							ctx.ReportDiagnostic(buildAssignmentDiagnostic(
-								utils.TrimNodeTextRange(ctx.SourceFile, reportingNode),
+								reportRange,
 								diagnosticTypeText(ctx.TypeChecker, senderType),
 								diagnosticTypeText(ctx.TypeChecker, diagnosticReceiverType),
 								compType == comparisonTypeNone,
@@ -434,7 +434,7 @@ var NoUnsafeAssignmentRule = rule.Rule{
 				}
 
 				ctx.ReportDiagnostic(buildAssignmentDiagnostic(
-					utils.TrimNodeTextRange(ctx.SourceFile, reportingNode),
+					reportRange,
 					diagnosticTypeText(ctx.TypeChecker, senderType),
 					diagnosticTypeText(ctx.TypeChecker, diagnosticReceiverType),
 					compType == comparisonTypeNone,
@@ -463,7 +463,7 @@ var NoUnsafeAssignmentRule = rule.Rule{
 			}
 
 			ctx.ReportDiagnostic(buildAssignmentDiagnostic(
-				utils.TrimNodeTextRange(ctx.SourceFile, reportingNode),
+				reportRange,
 				diagnosticTypeText(ctx.TypeChecker, sender),
 				diagnosticTypeText(ctx.TypeChecker, receiver),
 				false,
@@ -483,14 +483,14 @@ var NoUnsafeAssignmentRule = rule.Rule{
 			return comparisonTypeNone
 		}
 
-		checkAssignmentFull := func(id *ast.Node, init *ast.Node, reportingNode *ast.Node) {
+		checkAssignmentFull := func(id *ast.Node, init *ast.Node, reportRange core.TextRange) {
 			if id == nil || init == nil {
 				return
 			}
 			didReport := checkAssignment(
 				id,
 				init,
-				reportingNode,
+				reportRange,
 				// the variable already has some form of a type to compare against
 				comparisonTypeBasic,
 			)
@@ -513,7 +513,7 @@ var NoUnsafeAssignmentRule = rule.Rule{
 				checkAssignment(
 					node.Name(),
 					initializer,
-					node,
+					utils.TrimNodeTextRange(ctx.SourceFile, node),
 					getComparisonType(node),
 				)
 			},
@@ -528,27 +528,31 @@ var NoUnsafeAssignmentRule = rule.Rule{
 				checkAssignmentFull(
 					expr.Left,
 					expr.Right,
-					node,
+					utils.TrimNodeTextRange(ctx.SourceFile, node),
 				)
 			},
 
 			// ESTree AssignmentPattern
 			ast.KindBindingElement: func(node *ast.Node) {
 				if initializer := node.Initializer(); initializer != nil {
-					checkAssignmentFull(node.Name(), initializer, node)
+					checkAssignmentFull(node.Name(), initializer, utils.TrimNodeTextRange(ctx.SourceFile, node.Name()).WithEnd(node.End()))
 				}
 			},
 			// ESTree AssignmentPattern
 			ast.KindParameter: func(node *ast.Node) {
 				if initializer := node.Initializer(); initializer != nil {
-					checkAssignmentFull(node.Name(), initializer, node)
+					reportRange := utils.TrimNodeTextRange(ctx.SourceFile, node)
+					if ast.HasSyntacticModifier(node, ast.ModifierFlagsParameterPropertyModifier) {
+						reportRange = utils.TrimNodeTextRange(ctx.SourceFile, node.Name()).WithEnd(node.End())
+					}
+					checkAssignmentFull(node.Name(), initializer, reportRange)
 				}
 			},
 			// ESTree AssignmentPattern
 			ast.KindShorthandPropertyAssignment: func(node *ast.Node) {
 				assignment := node.AsShorthandPropertyAssignment()
 				if initializer := assignment.ObjectAssignmentInitializer; initializer != nil {
-					checkAssignmentFull(assignment.Name(), initializer, node)
+					checkAssignmentFull(assignment.Name(), initializer, utils.TrimNodeTextRange(ctx.SourceFile, node))
 				}
 			},
 
@@ -562,7 +566,7 @@ var NoUnsafeAssignmentRule = rule.Rule{
 				didReport := checkAssignment(
 					id,
 					init,
-					node,
+					utils.TrimNodeTextRange(ctx.SourceFile, node),
 					getComparisonType(node),
 				)
 
@@ -600,7 +604,7 @@ var NoUnsafeAssignmentRule = rule.Rule{
 					checkAssignment(
 						node.Name(),
 						init,
-						node,
+						utils.TrimNodeTextRange(ctx.SourceFile, node),
 						comparisonTypeContextual,
 					)
 				}
@@ -638,7 +642,7 @@ var NoUnsafeAssignmentRule = rule.Rule{
 				checkAssignment(
 					node.Name(),
 					expr,
-					expr,
+					utils.TrimNodeTextRange(ctx.SourceFile, expr),
 					comparisonTypeContextual,
 				)
 			},
