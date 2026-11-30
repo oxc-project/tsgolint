@@ -312,6 +312,12 @@ var NoUnnecessaryTypeConversionRule = rule.Rule{
 				return
 			}
 
+			if symbol := ctx.TypeChecker.GetSymbolAtLocation(callee); symbol != nil && utils.Some(symbol.Declarations, func(declaration *ast.Node) bool {
+				return ast.GetSourceFileOfNode(declaration) == ctx.SourceFile
+			}) {
+				return
+			}
+
 			calleeType := ctx.TypeChecker.GetTypeAtLocation(callee)
 			if !utils.IsBuiltinSymbolLike(ctx.Program, ctx.TypeChecker, calleeType, builtins...) {
 				return
