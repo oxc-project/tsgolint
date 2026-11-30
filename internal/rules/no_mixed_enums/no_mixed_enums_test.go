@@ -254,6 +254,29 @@ enum Foo {
   A = 1,
 }
     `},
+		{
+			Code: `
+/// <reference path="./enum-global.ts" />
+enum MixedEnumsGlobal {
+  B = 'b',
+}
+      `,
+			Files: map[string]string{
+				"enum-global.ts": `
+enum MixedEnumsGlobal {
+  A = 0,
+}
+        `,
+			},
+		},
+		{Code: `
+export {};
+declare module './mixed-enums-decl' {
+  enum Enum {
+    Numeric = 0,
+  }
+}
+    `},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `

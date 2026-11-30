@@ -51,13 +51,46 @@ var NoMixedEnumsRule = rule.Rule{
 				return allowedTypeNumber
 			}
 		}
+		getAllowedTypeForNode := func(node *ast.Node) allowedType {
+			if utils.IsTypeFlagSet(ctx.TypeChecker.GetTypeAtLocation(node), checker.TypeFlagsStringLike) {
+				return allowedTypeString
+			}
+			return allowedTypeNumber
+		}
+		getTypeFromImported := func(imported *ast.Node) (allowedType, bool) {
+			symbol := ctx.TypeChecker.GetTypeAtLocation(imported).Symbol()
+			if symbol == nil {
+				return allowedTypeUnknown, false
+			}
+			valueDeclaration := symbol.ValueDeclaration
+			if valueDeclaration == nil || !ast.IsEnumDeclaration(valueDeclaration) || len(valueDeclaration.Members()) == 0 {
+				return allowedTypeUnknown, false
+			}
+			return getAllowedTypeForNode(valueDeclaration.Members()[0]), true
+		}
 		getDesiredTypeForDefinition := func(node *ast.Node) allowedType {
+			name := node.Name().Text()
+			for current := node.Parent; current != nil; current = current.Parent {
+				local := current.Locals()[name]
+				if local == nil || !utils.IsSymbolFlagSet(local, ast.SymbolFlagsAlias) {
+					continue
+				}
+				for _, declaration := range local.Declarations {
+					switch declaration.Kind {
+					case ast.KindImportClause, ast.KindImportSpecifier, ast.KindNamespaceImport, ast.KindImportEqualsDeclaration:
+						if typeFromImported, ok := getTypeFromImported(declaration); ok {
+							return typeFromImported
+						}
+					}
+				}
+			}
+
 			if symbol := ctx.TypeChecker.GetSymbolAtLocation(node.Name()); symbol != nil {
 				for _, declaration := range symbol.Declarations {
-					if declaration == node {
-						break
-					}
-					if ast.IsEnumDeclaration(declaration) && len(declaration.Members()) > 0 {
+					if ast.IsEnumDeclaration(declaration) &&
+						ast.GetSourceFileOfNode(declaration) == ctx.SourceFile &&
+						declaration.Pos() < node.Pos() &&
+						len(declaration.Members()) > 0 {
 						return getMemberType(declaration.Members()[0])
 					}
 				}
