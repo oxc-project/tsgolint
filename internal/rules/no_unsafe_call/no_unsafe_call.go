@@ -112,7 +112,7 @@ var NoUnsafeCallRule = rule.Rule{
 				if ast.IsImportCall(node) {
 					return
 				}
-				callee := node.Expression()
+				callee := ast.SkipParentheses(node.Expression())
 				checkCall(callee, callee, buildUnsafeCallMessage, false)
 			},
 			ast.KindNewExpression: func(node *ast.Node) {
@@ -120,7 +120,7 @@ var NoUnsafeCallRule = rule.Rule{
 				checkCall(callee, node, buildUnsafeNewMessage, true)
 			},
 			ast.KindTaggedTemplateExpression: func(node *ast.Node) {
-				tag := node.AsTaggedTemplateExpression().Tag
+				tag := ast.SkipParentheses(node.AsTaggedTemplateExpression().Tag)
 				checkCall(tag, tag, buildUnsafeTemplateTagMessage, false)
 			},
 		}
