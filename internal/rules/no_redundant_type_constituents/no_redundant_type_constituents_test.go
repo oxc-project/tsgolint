@@ -288,7 +288,7 @@ func TestNoRedundantTypeConstituentsRule(t *testing.T) {
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "literalOverridden",
-					Column:    19,
+					Column:    20,
 				},
 			},
 		},
@@ -297,7 +297,7 @@ func TestNoRedundantTypeConstituentsRule(t *testing.T) {
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "literalOverridden",
-					Column:    10,
+					Column:    11,
 				},
 			},
 		},
@@ -309,7 +309,7 @@ func TestNoRedundantTypeConstituentsRule(t *testing.T) {
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "literalOverridden",
-					Column:    18,
+					Column:    19,
 				},
 			},
 		},
@@ -318,7 +318,7 @@ func TestNoRedundantTypeConstituentsRule(t *testing.T) {
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "literalOverridden",
-					Column:    10,
+					Column:    11,
 				},
 			},
 		},
@@ -327,7 +327,7 @@ func TestNoRedundantTypeConstituentsRule(t *testing.T) {
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "literalOverridden",
-					Column:    10,
+					Column:    11,
 				},
 			},
 		},
@@ -336,7 +336,7 @@ func TestNoRedundantTypeConstituentsRule(t *testing.T) {
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "literalOverridden",
-					Column:    10,
+					Column:    11,
 				},
 			},
 		},
@@ -345,7 +345,7 @@ func TestNoRedundantTypeConstituentsRule(t *testing.T) {
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "literalOverridden",
-					Column:    10,
+					Column:    11,
 				},
 			},
 		},
@@ -423,7 +423,7 @@ func TestNoRedundantTypeConstituentsRule(t *testing.T) {
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "literalOverridden",
-					Column:    10,
+					Column:    11,
 				},
 			},
 		},
@@ -669,9 +669,9 @@ func TestNoRedundantTypeConstituentsRule(t *testing.T) {
 				{
 					MessageId: "literalOverridden",
 					Line:      1,
-					Column:    19,
+					Column:    20,
 					EndLine:   1,
-					EndColumn: 31,
+					EndColumn: 30,
 				},
 				{
 					MessageId: "literalOverridden",
@@ -679,6 +679,34 @@ func TestNoRedundantTypeConstituentsRule(t *testing.T) {
 					Column:    20,
 					EndLine:   1,
 					EndColumn: 21,
+				},
+			},
+		},
+		{
+			Code: `
+type T = string | (
+  never
+);
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "overridden",
+					Line:      3,
+					Column:    3,
+					EndLine:   3,
+					EndColumn: 8,
+				},
+			},
+		},
+		{
+			Code: "type T = string & (unknown);",
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "overridden",
+					Line:      1,
+					Column:    20,
+					EndLine:   1,
+					EndColumn: 27,
 				},
 			},
 		},
