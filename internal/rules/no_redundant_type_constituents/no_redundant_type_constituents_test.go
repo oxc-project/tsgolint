@@ -663,5 +663,24 @@ func TestNoRedundantTypeConstituentsRule(t *testing.T) {
 				},
 			},
 		},
+		{
+			Code: "type T = number | (0 | number);",
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "literalOverridden",
+					Line:      1,
+					Column:    19,
+					EndLine:   1,
+					EndColumn: 31,
+				},
+				{
+					MessageId: "literalOverridden",
+					Line:      1,
+					Column:    20,
+					EndLine:   1,
+					EndColumn: 21,
+				},
+			},
+		},
 	})
 }
