@@ -262,6 +262,10 @@ function foo<T extends string>() {
 }
     `},
 		{Code: "type T<A extends string> = `${A}`;"},
+		{Code: "declare const a: string, b: string;\nconst out = `${a + /* keep this spelling */ b}`;"},
+		{Code: "declare const b: string;\nconst out = `x${`a${/* comment */ b}`}`;"},
+		{Code: "const out = `${String({ /* comment */ })}`;"},
+		{Code: "type Out = `${'a' | /* comment */ 'b'}`;"},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code:   "`${1}`;",
@@ -1788,6 +1792,11 @@ export {};
 		{
 			Code:   "type Out = `x${`\\t`}\n`;",
 			Output: []string{"type Out = `x\\t\n`;"},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noUnnecessaryTemplateExpression"}},
+		},
+		{
+			Code:   "declare const a: string, b: string;\nconst out = `${a + `//${b}`}`;",
+			Output: []string{"declare const a: string, b: string;\nconst out = a + `//${b}`;"},
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noUnnecessaryTemplateExpression"}},
 		},
 	})

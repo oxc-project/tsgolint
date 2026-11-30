@@ -1124,3 +1124,11 @@ Message: Template literal expression is unnecessary and can be simplified.
      |              ~~~~~~~
    2 | `;
 ---
+
+[TestNoUnnecessaryTemplateExpressionRule/invalid-128 - 1]
+Diagnostic 1: noUnnecessaryTemplateExpression (2:14 - 2:28)
+Message: Template literal expression is unnecessary and can be simplified.
+   1 | declare const a: string, b: string;
+   2 | const out = `${a + `//${b}`}`;
+     |              ~~~~~~~~~~~~~~~
+---
