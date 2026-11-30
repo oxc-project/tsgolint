@@ -1108,3 +1108,19 @@ Message: Template literal expression is unnecessary and can be simplified.
    6 | label = 'guest';
   Suggestion 1: [suggestRemove] Remove the template literal.
 ---
+
+[TestNoUnnecessaryTemplateExpressionRule/invalid-126 - 1]
+Diagnostic 1: noUnnecessaryTemplateExpression (1:15 - 1:21)
+Message: Template literal expression is unnecessary and can be simplified.
+   1 | const out = `x${`\t`}
+     |               ~~~~~~~
+   2 | `;
+---
+
+[TestNoUnnecessaryTemplateExpressionRule/invalid-127 - 1]
+Diagnostic 1: noUnnecessaryTemplateExpression (1:14 - 1:20)
+Message: Template literal expression is unnecessary and can be simplified.
+   1 | type Out = `x${`\t`}
+     |              ~~~~~~~
+   2 | `;
+---
