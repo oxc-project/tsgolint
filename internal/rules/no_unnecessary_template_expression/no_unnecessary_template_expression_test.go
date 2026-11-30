@@ -269,6 +269,7 @@ function foo<T extends string>() {
 		{Code: "declare const s: string;\nconst out = `\\\n${s}`;"},
 		{Code: "declare const s: string;\nconst out = `${s}\\\n`;"},
 		{Code: "type Out = `\\\n${string}`;"},
+		{Code: "const out = `n=${/* comment */ (1)}`;"},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code:   "`${1}`;",
@@ -1818,6 +1819,26 @@ export {};
 			Code:   "declare const s: string;\nconst out = `${\n  s\n}`;",
 			Output: []string{"declare const s: string;\nconst out = s;"},
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noUnnecessaryTemplateExpression", Line: 3, Column: 1, EndLine: 4, EndColumn: 1}},
+		},
+		{
+			Code:   "const out = `n=${(1)}`;",
+			Output: []string{"const out = `n=1`;"},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noUnnecessaryTemplateExpression"}},
+		},
+		{
+			Code:   "const out = `n=${((undefined))}`;",
+			Output: []string{"const out = `n=undefined`;"},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noUnnecessaryTemplateExpression"}},
+		},
+		{
+			Code:   "const out = `n=${(`a${'b'}`)}`;",
+			Output: []string{"const out = `n=a${'b'}`;", "const out = `n=ab`;"},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noUnnecessaryTemplateExpression"}, {MessageId: "noUnnecessaryTemplateExpression"}},
+		},
+		{
+			Code:   "type Out = `n=${('a' )}`;",
+			Output: []string{"type Out = `n=a`;"},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noUnnecessaryTemplateExpression"}},
 		},
 	})
 }
