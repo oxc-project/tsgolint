@@ -1852,6 +1852,36 @@ Help: Type `string` already satisfies predicate type `string`. Remove the redund
 ---
 
 [TestNoUnnecessaryConditionRule/invalid-131 - 1]
+Diagnostic 1: typeGuardAlreadyIsType (4:22 - 4:22)
+Message: Type predicate is unnecessary as the parameter type already satisfies the predicate.
+Help: Type `string` already satisfies predicate type `string | number`. Remove the redundant type check.
+   3 | declare const s: string;
+   4 | if (isStringOrNumber(s)) {
+     |                      ~
+   5 | }
+---
+
+[TestNoUnnecessaryConditionRule/invalid-132 - 1]
+Diagnostic 1: typeGuardAlreadyIsType (11:13 - 11:13)
+Message: Type predicate is unnecessary as the parameter type already satisfies the predicate.
+Help: Type `Narrower` already satisfies predicate type `Wider`. Remove the redundant type check.
+  10 | declare const n: Narrower;
+  11 | if (isWider(n)) {
+     |             ~
+  12 | }
+---
+
+[TestNoUnnecessaryConditionRule/invalid-133 - 1]
+Diagnostic 1: typeGuardAlreadyIsType (11:16 - 11:16)
+Message: Type predicate is unnecessary as the parameter type already satisfies the predicate.
+Help: Type `Wider` already satisfies predicate type `Narrower`. Remove the redundant type check.
+  10 | declare const w: Wider;
+  11 | if (isNarrower(w)) {
+     |                ~
+  12 | }
+---
+
+[TestNoUnnecessaryConditionRule/invalid-134 - 1]
 Diagnostic 1: alwaysFalsy (4:12 - 4:13)
 Message: Unnecessary conditional, value is always falsy.
 Help: The checked value has type `""`.
@@ -1861,7 +1891,7 @@ Help: The checked value has type `""`.
    5 | 
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-132 - 1]
+[TestNoUnnecessaryConditionRule/invalid-135 - 1]
 Diagnostic 1: alwaysFalsy (4:12 - 4:13)
 Message: Unnecessary conditional, value is always falsy.
 Help: The checked value has type `"" & { __brand: string; }`.
@@ -1871,7 +1901,7 @@ Help: The checked value has type `"" & { __brand: string; }`.
    5 | 
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-133 - 1]
+[TestNoUnnecessaryConditionRule/invalid-136 - 1]
 Diagnostic 1: alwaysFalsy (4:12 - 4:13)
 Message: Unnecessary conditional, value is always falsy.
 Help: The checked value has type `("" | false) & { __brand: string; }`.
@@ -1881,7 +1911,7 @@ Help: The checked value has type `("" | false) & { __brand: string; }`.
    5 | 
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-134 - 1]
+[TestNoUnnecessaryConditionRule/invalid-137 - 1]
 Diagnostic 1: alwaysFalsy (4:12 - 4:13)
 Message: Unnecessary conditional, value is always falsy.
 Help: The checked value has type `{ __brandA: string; } & ""`.
@@ -1891,7 +1921,7 @@ Help: The checked value has type `{ __brandA: string; } & ""`.
    5 | 
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-135 - 1]
+[TestNoUnnecessaryConditionRule/invalid-138 - 1]
 Diagnostic 1: alwaysTruthy (4:12 - 4:13)
 Message: Unnecessary conditional, value is always truthy.
 Help: The checked value has type `("bar" | "foo") & { __brand: string; }`.
@@ -1901,7 +1931,7 @@ Help: The checked value has type `("bar" | "foo") & { __brand: string; }`.
    5 | 
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-136 - 1]
+[TestNoUnnecessaryConditionRule/invalid-139 - 1]
 Diagnostic 1: alwaysTruthy (4:12 - 4:13)
 Message: Unnecessary conditional, value is always truthy.
 Help: The checked value has type `(123 | true) & { __brand: string; }`.
@@ -1911,7 +1941,7 @@ Help: The checked value has type `(123 | true) & { __brand: string; }`.
    5 | 
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-137 - 1]
+[TestNoUnnecessaryConditionRule/invalid-140 - 1]
 Diagnostic 1: alwaysTruthy (4:12 - 4:13)
 Message: Unnecessary conditional, value is always truthy.
 Help: The checked value has type `("foo" | 123) & { __brand: string; }`.
@@ -1921,7 +1951,7 @@ Help: The checked value has type `("foo" | 123) & { __brand: string; }`.
    5 | 
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-138 - 1]
+[TestNoUnnecessaryConditionRule/invalid-141 - 1]
 Diagnostic 1: alwaysTruthy (4:12 - 4:13)
 Message: Unnecessary conditional, value is always truthy.
 Help: The checked value has type `{ __brandA: string; } & "foo"`.
@@ -1931,7 +1961,7 @@ Help: The checked value has type `{ __brandA: string; } & "foo"`.
    5 | 
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-139 - 1]
+[TestNoUnnecessaryConditionRule/invalid-142 - 1]
 Diagnostic 1: alwaysTruthy (4:12 - 4:13)
 Message: Unnecessary conditional, value is always truthy.
 Help: The checked value has type `({ __brandA: string; } & "foo") | ({ __brandB: string; } & 123)`.
@@ -1941,7 +1971,7 @@ Help: The checked value has type `({ __brandA: string; } & "foo") | ({ __brandB:
    5 | 
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-140 - 1]
+[TestNoUnnecessaryConditionRule/invalid-143 - 1]
 Diagnostic 1: neverOptionalChain (12:1 - 12:9)
 Message: Unnecessary optional chain on a non-nullish value.
 Help: The checked value has type `{ a: 1; }`. Remove the optional chain; the value cannot be `null` or `undefined`.
@@ -1952,7 +1982,7 @@ Help: The checked value has type `{ a: 1; }`. Remove the optional chain; the val
   Suggestion 1: [suggestRemoveOptionalChain] Remove unnecessary optional chain
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-141 - 1]
+[TestNoUnnecessaryConditionRule/invalid-144 - 1]
 Diagnostic 1: neverOptionalChain (21:1 - 21:16)
 Message: Unnecessary optional chain on a non-nullish value.
 Help: The checked value has type `{ value: "value"; }`. Remove the optional chain; the value cannot be `null` or `undefined`.
@@ -1981,7 +2011,7 @@ Help: The checked value has type `{ [name: Lowercase<string>]: { [name: Lowercas
   Suggestion 1: [suggestRemoveOptionalChain] Remove unnecessary optional chain
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-142 - 1]
+[TestNoUnnecessaryConditionRule/invalid-145 - 1]
 Diagnostic 1: neverOptionalChain (5:3 - 5:12)
 Message: Unnecessary optional chain on a non-nullish value.
 Help: The checked value has type `{ a?: string | undefined; }`. Remove the optional chain; the value cannot be `null` or `undefined`.
@@ -1992,7 +2022,7 @@ Help: The checked value has type `{ a?: string | undefined; }`. Remove the optio
   Suggestion 1: [suggestRemoveOptionalChain] Remove unnecessary optional chain
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-143 - 1]
+[TestNoUnnecessaryConditionRule/invalid-146 - 1]
 Diagnostic 1: neverOptionalChain (3:1 - 3:17)
 Message: Unnecessary optional chain on a non-nullish value.
 Help: The checked value has type `{ z: object; }`. Remove the optional chain; the value cannot be `null` or `undefined`.
@@ -2012,7 +2042,7 @@ Help: The checked value has type `{ y: { z: object; }; }`. Remove the optional c
   Suggestion 1: [suggestRemoveOptionalChain] Remove unnecessary optional chain
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-144 - 1]
+[TestNoUnnecessaryConditionRule/invalid-147 - 1]
 Diagnostic 1: neverNullish (5:3 - 5:8)
 Message: Unnecessary conditional, expected left-hand side of `??` operator to be possibly null or undefined.
 Help: The checked value has type `string`.
@@ -2022,7 +2052,7 @@ Help: The checked value has type `string`.
    6 | }
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-145 - 1]
+[TestNoUnnecessaryConditionRule/invalid-148 - 1]
 Diagnostic 1: alwaysTruthy (4:16 - 4:22)
 Message: Unnecessary conditional, value is always truthy.
 Help: The checked value has type `object`.
@@ -2032,7 +2062,7 @@ Help: The checked value has type `object`.
    5 | }
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-146 - 1]
+[TestNoUnnecessaryConditionRule/invalid-149 - 1]
 Diagnostic 1: alwaysTruthy (2:8 - 2:8)
 Message: Unnecessary conditional, value is always truthy.
    1 | 
@@ -2041,7 +2071,7 @@ Message: Unnecessary conditional, value is always truthy.
    3 |       
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-147 - 1]
+[TestNoUnnecessaryConditionRule/invalid-150 - 1]
 Diagnostic 1: alwaysTruthy (2:8 - 2:15)
 Message: Unnecessary conditional, value is always truthy.
    1 | 
@@ -2050,7 +2080,7 @@ Message: Unnecessary conditional, value is always truthy.
    3 |       
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-148 - 1]
+[TestNoUnnecessaryConditionRule/invalid-151 - 1]
 Diagnostic 1: alwaysTruthy (2:14 - 2:14)
 Message: Unnecessary conditional, value is always truthy.
    1 | 
@@ -2059,7 +2089,7 @@ Message: Unnecessary conditional, value is always truthy.
    3 |       
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-149 - 1]
+[TestNoUnnecessaryConditionRule/invalid-152 - 1]
 Diagnostic 1: alwaysNullish (3:3 - 3:5)
 Message: Unnecessary conditional, value is always nullish.
 Help: The checked value has type `null`.
@@ -2069,7 +2099,7 @@ Help: The checked value has type `null`.
    4 | }
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-150 - 1]
+[TestNoUnnecessaryConditionRule/invalid-153 - 1]
 Diagnostic 1: alwaysNullish (3:3 - 3:5)
 Message: Unnecessary conditional, value is always nullish.
 Help: The checked value has type `null`.
@@ -2079,7 +2109,7 @@ Help: The checked value has type `null`.
    4 | }
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-151 - 1]
+[TestNoUnnecessaryConditionRule/invalid-154 - 1]
 Diagnostic 1: alwaysTruthy (5:8 - 5:10)
 Message: Unnecessary conditional, value is always truthy.
 Help: The checked value has type `true`.
@@ -2089,7 +2119,7 @@ Help: The checked value has type `true`.
    6 |       
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-152 - 1]
+[TestNoUnnecessaryConditionRule/invalid-155 - 1]
 Diagnostic 1: neverNullish (7:5 - 7:15)
 Message: Unnecessary conditional, expected left-hand side of `??` operator to be possibly null or undefined.
 Help: The checked value has type `number`.
@@ -2099,7 +2129,7 @@ Help: The checked value has type `number`.
    8 |   }
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-153 - 1]
+[TestNoUnnecessaryConditionRule/invalid-156 - 1]
 Diagnostic 1: alwaysTruthy (2:14 - 2:17)
 Message: Unnecessary conditional, value is always truthy.
    1 | 
@@ -2115,7 +2145,7 @@ Message: Unnecessary conditional, value is always falsy.
    3 |       
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-154 - 1]
+[TestNoUnnecessaryConditionRule/invalid-157 - 1]
 Diagnostic 1: alwaysFalsy (2:13 - 2:17)
 Message: Unnecessary conditional, value is always falsy.
    1 | 
@@ -2131,7 +2161,7 @@ Message: Unnecessary conditional, value is always truthy.
    3 |       
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-155 - 1]
+[TestNoUnnecessaryConditionRule/invalid-158 - 1]
 Diagnostic 1: noOverlapBooleanExpression (4:10 - 4:18)
 Message: This condition will always return the same value since the types have no overlap.
 Help: The left side has type `string`, and the right side has type `undefined`.
@@ -2141,7 +2171,7 @@ Help: The left side has type `string`, and the right side has type `undefined`.
    5 |       break;
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-156 - 1]
+[TestNoUnnecessaryConditionRule/invalid-159 - 1]
 Diagnostic 1: alwaysTruthy (4:12 - 4:15)
 Message: Unnecessary conditional, value is always truthy.
    3 | declare const b2: boolean;
@@ -2150,7 +2180,7 @@ Message: Unnecessary conditional, value is always truthy.
    5 | }
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-157 - 1]
+[TestNoUnnecessaryConditionRule/invalid-160 - 1]
 Diagnostic 1: alwaysTruthy (4:21 - 4:24)
 Message: Unnecessary conditional, value is always truthy.
    3 | declare const b2: boolean;
@@ -2158,7 +2188,7 @@ Message: Unnecessary conditional, value is always truthy.
      |                     ~~~~
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-158 - 1]
+[TestNoUnnecessaryConditionRule/invalid-161 - 1]
 Diagnostic 1: alwaysTruthy (4:15 - 4:18)
 Message: Unnecessary conditional, value is always truthy.
    3 | declare const b2: boolean;
@@ -2166,7 +2196,7 @@ Message: Unnecessary conditional, value is always truthy.
      |               ~~~~
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-159 - 1]
+[TestNoUnnecessaryConditionRule/invalid-162 - 1]
 Diagnostic 1: alwaysTruthy (4:14 - 4:17)
 Message: Unnecessary conditional, value is always truthy.
    3 | declare const b2: boolean;
@@ -2175,7 +2205,7 @@ Message: Unnecessary conditional, value is always truthy.
    5 | }
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-160 - 1]
+[TestNoUnnecessaryConditionRule/invalid-163 - 1]
 Diagnostic 1: alwaysTruthy (4:18 - 4:21)
 Message: Unnecessary conditional, value is always truthy.
    3 | declare const b2: boolean;
@@ -2183,7 +2213,7 @@ Message: Unnecessary conditional, value is always truthy.
      |                  ~~~~
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-161 - 1]
+[TestNoUnnecessaryConditionRule/invalid-164 - 1]
 Diagnostic 1: alwaysTruthy (4:13 - 4:15)
 Message: Unnecessary conditional, value is always truthy.
    3 | declare const b: boolean;
@@ -2191,7 +2221,7 @@ Message: Unnecessary conditional, value is always truthy.
      |             ~~~
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-162 - 1]
+[TestNoUnnecessaryConditionRule/invalid-165 - 1]
 Diagnostic 1: alwaysTruthy (5:14 - 5:16)
 Message: Unnecessary conditional, value is always truthy.
    4 | declare const c: boolean;
@@ -2199,7 +2229,7 @@ Message: Unnecessary conditional, value is always truthy.
      |              ~~~
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-163 - 1]
+[TestNoUnnecessaryConditionRule/invalid-166 - 1]
 Diagnostic 1: alwaysTruthy (4:22 - 4:24)
 Message: Unnecessary conditional, value is always truthy.
    3 | declare const b: boolean;
@@ -2207,7 +2237,7 @@ Message: Unnecessary conditional, value is always truthy.
      |                      ~~~
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-164 - 1]
+[TestNoUnnecessaryConditionRule/invalid-167 - 1]
 Diagnostic 1: neverNullish (3:10 - 3:10)
 Message: Unnecessary conditional, expected left-hand side of `??` operator to be possibly null or undefined.
 Help: The checked value has type `string`.
@@ -2217,7 +2247,7 @@ Help: The checked value has type `string`.
    4 | }
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-165 - 1]
+[TestNoUnnecessaryConditionRule/invalid-168 - 1]
 Diagnostic 1: alwaysTruthy (3:10 - 3:10)
 Message: Unnecessary conditional, value is always truthy.
 Help: The checked value has type `object`.
@@ -2227,7 +2257,7 @@ Help: The checked value has type `object`.
    4 | }
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-166 - 1]
+[TestNoUnnecessaryConditionRule/invalid-169 - 1]
 Diagnostic 1: alwaysTruthy (3:10 - 3:10)
 Message: Unnecessary conditional, value is always truthy.
 Help: The checked value has type `"a" | "b"`.
@@ -2237,7 +2267,7 @@ Help: The checked value has type `"a" | "b"`.
    4 | }
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-167 - 1]
+[TestNoUnnecessaryConditionRule/invalid-170 - 1]
 Diagnostic 1: neverNullish (3:10 - 3:10)
 Message: Unnecessary conditional, expected left-hand side of `??` operator to be possibly null or undefined.
 Help: The checked value has type `"a" | "b"`.
@@ -2247,7 +2277,7 @@ Help: The checked value has type `"a" | "b"`.
    4 | }
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-168 - 1]
+[TestNoUnnecessaryConditionRule/invalid-171 - 1]
 Diagnostic 1: alwaysNullish (3:11 - 3:11)
 Message: Unnecessary conditional, value is always nullish.
 Help: The checked value has type `null | undefined`.
@@ -2257,7 +2287,7 @@ Help: The checked value has type `null | undefined`.
    4 |       
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-169 - 1]
+[TestNoUnnecessaryConditionRule/invalid-172 - 1]
 Diagnostic 1: neverOptionalChain (5:1 - 5:12)
 Message: Unnecessary optional chain on a non-nullish value.
 Help: The checked value has type `{ x: number; }`. Remove the optional chain; the value cannot be `null` or `undefined`.
@@ -2268,7 +2298,7 @@ Help: The checked value has type `{ x: number; }`. Remove the optional chain; th
   Suggestion 1: [suggestRemoveOptionalChain] Remove unnecessary optional chain
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-170 - 1]
+[TestNoUnnecessaryConditionRule/invalid-173 - 1]
 Diagnostic 1: alwaysTruthy (2:27 - 2:30)
 Message: Unnecessary conditional, value is always truthy.
    1 | 
@@ -2300,7 +2330,7 @@ Help: The callback returns type `true`.
   11 |       
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-171 - 1]
+[TestNoUnnecessaryConditionRule/invalid-174 - 1]
 Diagnostic 1: alwaysFalsyFunc (7:16 - 7:20)
 Message: This callback should return a conditional, but return is always falsy.
 Help: The callback returns type `false`.
@@ -2310,7 +2340,7 @@ Help: The callback returns type `false`.
    8 |       
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-172 - 1]
+[TestNoUnnecessaryConditionRule/invalid-175 - 1]
 Diagnostic 1: alwaysTruthy (3:10 - 3:10)
 Message: Unnecessary conditional, value is always truthy.
 Help: The checked value has type `{ first: number; } | { second: number; }`.
@@ -2320,7 +2350,7 @@ Help: The checked value has type `{ first: number; } | { second: number; }`.
    4 | }
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-173 - 1]
+[TestNoUnnecessaryConditionRule/invalid-176 - 1]
 Diagnostic 1: neverOptionalChain (4:12 - 4:23)
 Message: Unnecessary optional chain on a non-nullish value.
 Help: The checked value has type `{ n: number; }`. Remove the optional chain; the value cannot be `null` or `undefined`.
@@ -2340,7 +2370,7 @@ Help: The checked value has type `{ item?: { n: number; } | undefined; }`. Remov
   Suggestion 1: [suggestRemoveOptionalChain] Remove unnecessary optional chain
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-174 - 1]
+[TestNoUnnecessaryConditionRule/invalid-177 - 1]
 Diagnostic 1: neverOptionalChain (3:10 - 3:18)
 Message: Unnecessary optional chain on a non-nullish value.
 Help: The checked value has type `{ x: number; }`. Remove the optional chain; the value cannot be `null` or `undefined`.
@@ -2351,7 +2381,7 @@ Help: The checked value has type `{ x: number; }`. Remove the optional chain; th
   Suggestion 1: [suggestRemoveOptionalChain] Remove unnecessary optional chain
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-175 - 1]
+[TestNoUnnecessaryConditionRule/invalid-178 - 1]
 Diagnostic 1: neverOptionalChain (3:1 - 3:16)
 Message: Unnecessary optional chain on a non-nullish value.
 Help: The checked value has type `{ n: number; }`. Remove the optional chain; the value cannot be `null` or `undefined`.
@@ -2362,7 +2392,7 @@ Help: The checked value has type `{ n: number; }`. Remove the optional chain; th
   Suggestion 1: [suggestRemoveOptionalChain] Remove unnecessary optional chain
 ---
 
-[TestNoUnnecessaryConditionRule/invalid-176 - 1]
+[TestNoUnnecessaryConditionRule/invalid-179 - 1]
 Diagnostic 1: alwaysTruthy (4:3 - 4:7)
 Message: Unnecessary conditional, value is always truthy.
 Help: The checked value has type `true`.
@@ -2370,6 +2400,16 @@ Help: The checked value has type `true`.
    4 |   value
      |   ~~~~~
    5 | )) {
+---
+
+[TestNoUnnecessaryConditionRule/invalid-180 - 1]
+Diagnostic 1: typeGuardAlreadyIsType (4:23 - 4:23)
+Message: Type predicate is unnecessary as the parameter type already satisfies the predicate.
+Help: Type `string` already satisfies predicate type `string | number`. Remove the redundant type check.
+   3 | declare const s: string;
+   4 | assertsStringOrNumber(s);
+     |                       ~
+   5 | 
 ---
 
 [TestNullishRecordAssignment/invalid-0 - 1]
