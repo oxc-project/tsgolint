@@ -1494,6 +1494,10 @@ func checkTypeCondition(t *checker.Type) (isTruthy bool, isFalsy bool) {
 		return true, false
 	}
 
+	if flags&checker.TypeFlagsTemplateLiteral != 0 {
+		return true, false
+	}
+
 	// Boolean literals - check flags first
 	if flags&checker.TypeFlagsBooleanLiteral != 0 {
 		// Boolean literal types can be intrinsic or fresh literal types
