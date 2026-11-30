@@ -2958,6 +2958,23 @@ const obj: O = {
 		},
 		{
 			Code: `
+type A = { f: () => void } | undefined;
+const a: A = {
+  async f() {},
+};
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "voidReturnProperty",
+					Line:      4,
+					Column:    3,
+					EndLine:   4,
+					EndColumn: 10,
+				},
+			},
+		},
+		{
+			Code: `
 declare const f: () => number | Promise<number>;
 if (f()) {
 }

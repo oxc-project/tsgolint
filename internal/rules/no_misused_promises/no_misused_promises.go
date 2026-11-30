@@ -839,7 +839,13 @@ var NoMisusedPromisesRule = rule.Rule{
 				if objType == nil {
 					return
 				}
-				propertySymbol := checker.Checker_getPropertyOfType(ctx.TypeChecker, objType, node.Name().Text())
+				var propertySymbol *ast.Symbol
+				for _, part := range utils.UnionTypeParts(objType) {
+					propertySymbol = checker.Checker_getPropertyOfType(ctx.TypeChecker, part, node.Name().Text())
+					if propertySymbol != nil {
+						break
+					}
+				}
 				if propertySymbol == nil {
 					return
 				}
