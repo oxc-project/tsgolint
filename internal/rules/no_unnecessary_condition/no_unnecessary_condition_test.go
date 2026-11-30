@@ -1289,6 +1289,31 @@ isString('falafel');
       `,
 			Options: NoUnnecessaryConditionOptions{CheckTypePredicates: true},
 		},
+		{
+			Code: `
+declare function isStringOrNumber(x: unknown): x is string | number;
+declare const s: string | number | bigint;
+if (isStringOrNumber(s)) {
+}
+      `,
+			Options: NoUnnecessaryConditionOptions{CheckTypePredicates: true},
+		},
+		{
+			Code: `
+interface Wider {
+  a: string;
+}
+interface Narrower {
+  a: string;
+  b: number;
+}
+declare function isNarrower(x: unknown): x is Narrower;
+declare const w: Wider;
+if (isNarrower(w)) {
+}
+      `,
+			Options: NoUnnecessaryConditionOptions{CheckTypePredicates: true},
+		},
 		// Mapped types
 		{Code: `
 type A = { [name in Lowercase<string>]?: A };
@@ -3109,6 +3134,50 @@ isString('fa' + 'lafel');
 			Options: NoUnnecessaryConditionOptions{CheckTypePredicates: true},
 			Errors:  []rule_tester.InvalidTestCaseError{{MessageId: "typeGuardAlreadyIsType"}},
 		},
+		{
+			Code: `
+declare function isStringOrNumber(x: unknown): x is string | number;
+declare const s: string;
+if (isStringOrNumber(s)) {
+}
+      `,
+			Options: NoUnnecessaryConditionOptions{CheckTypePredicates: true},
+			Errors:  []rule_tester.InvalidTestCaseError{{MessageId: "typeGuardAlreadyIsType", Line: 4}},
+		},
+		{
+			Code: `
+interface Wider {
+  a: string;
+}
+interface Narrower {
+  a: string;
+  b?: number;
+}
+declare function isWider(x: unknown): x is Wider;
+declare const n: Narrower;
+if (isWider(n)) {
+}
+      `,
+			Options: NoUnnecessaryConditionOptions{CheckTypePredicates: true},
+			Errors:  []rule_tester.InvalidTestCaseError{{MessageId: "typeGuardAlreadyIsType", Line: 11}},
+		},
+		{
+			Code: `
+interface Wider {
+  a: string;
+}
+interface Narrower {
+  a: string;
+  b?: number;
+}
+declare function isNarrower(x: unknown): x is Narrower;
+declare const w: Wider;
+if (isNarrower(w)) {
+}
+      `,
+			Options: NoUnnecessaryConditionOptions{CheckTypePredicates: true},
+			Errors:  []rule_tester.InvalidTestCaseError{{MessageId: "typeGuardAlreadyIsType", Line: 11}},
+		},
 
 		// "Branded" types - always falsy/truthy
 		{
@@ -3698,6 +3767,15 @@ if ((
 }
 `,
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "alwaysTruthy", Line: 4, Column: 3}},
+		},
+		{
+			Code: `
+declare function assertsStringOrNumber(x: unknown): asserts x is string | number;
+declare const s: string;
+assertsStringOrNumber(s);
+`,
+			Options: NoUnnecessaryConditionOptions{CheckTypePredicates: true},
+			Errors:  []rule_tester.InvalidTestCaseError{{MessageId: "typeGuardAlreadyIsType", Line: 4}},
 		},
 	})
 }

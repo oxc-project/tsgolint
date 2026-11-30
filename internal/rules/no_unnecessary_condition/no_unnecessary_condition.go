@@ -1304,24 +1304,27 @@ var NoUnnecessaryConditionRule = rule.Rule{
 					checkNode(arg, false, nil)
 					return
 				}
-				if argType := utils.GetConstrainedTypeAtLocation(ctx.TypeChecker, arg); argType != nil && argType == predicateType {
-					argRange := utils.TrimNodeTextRange(ctx.SourceFile, arg)
-					ctx.ReportDiagnostic(buildTypeGuardDiagnostic(
-						argRange,
-						typeNameForDiagnostic(ctx.TypeChecker, argType),
-						typeNameForDiagnostic(ctx.TypeChecker, predicateType),
-					))
-				}
 			case checker.TypePredicateKindIdentifier:
-				if argType := utils.GetConstrainedTypeAtLocation(ctx.TypeChecker, arg); argType != nil && argType == predicateType {
-					argRange := utils.TrimNodeTextRange(ctx.SourceFile, arg)
-					ctx.ReportDiagnostic(buildTypeGuardDiagnostic(
-						argRange,
-						typeNameForDiagnostic(ctx.TypeChecker, argType),
-						typeNameForDiagnostic(ctx.TypeChecker, predicateType),
-					))
+				if predicateType == nil {
+					return
 				}
+			default:
+				return
 			}
+
+			argType := utils.GetConstrainedTypeAtLocation(ctx.TypeChecker, arg)
+			if argType == nil ||
+				utils.IsTypeFlagSet(argType, checker.TypeFlagsAny|checker.TypeFlagsUnknown) ||
+				!checker.Checker_isTypeAssignableTo(ctx.TypeChecker, argType, predicateType) ||
+				!(checker.Checker_isTypeAssignableTo(ctx.TypeChecker, predicateType, argType) || utils.IsUnionType(predicateType)) {
+				return
+			}
+
+			ctx.ReportDiagnostic(buildTypeGuardDiagnostic(
+				utils.TrimNodeTextRange(ctx.SourceFile, arg),
+				typeNameForDiagnostic(ctx.TypeChecker, argType),
+				typeNameForDiagnostic(ctx.TypeChecker, predicateType),
+			))
 		}
 
 		checkCallExpression := func(node *ast.Node) {
