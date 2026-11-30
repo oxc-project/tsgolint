@@ -710,5 +710,50 @@ type T = string | (
 				},
 			},
 		},
+		{
+			Code: "type T = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | number;",
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "literalOverridden",
+					Column:    10,
+				},
+				{
+					MessageId: "literalOverridden",
+					Column:    14,
+				},
+				{
+					MessageId: "literalOverridden",
+					Column:    18,
+				},
+				{
+					MessageId: "literalOverridden",
+					Column:    22,
+				},
+				{
+					MessageId: "literalOverridden",
+					Column:    26,
+				},
+				{
+					MessageId: "literalOverridden",
+					Column:    30,
+				},
+				{
+					MessageId: "literalOverridden",
+					Column:    34,
+				},
+				{
+					MessageId: "literalOverridden",
+					Column:    38,
+				},
+				{
+					MessageId: "literalOverridden",
+					Column:    42,
+				},
+				{
+					MessageId: "literalOverridden",
+					Column:    46,
+				},
+			},
+		},
 	})
 }

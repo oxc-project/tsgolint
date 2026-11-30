@@ -411,3 +411,55 @@ Message: 'unknown' is overridden by other types in this intersection type.
    1 | type T = string & (unknown);
      |                    ~~~~~~~
 ---
+
+[TestNoRedundantTypeConstituentsRule/invalid-53 - 1]
+Diagnostic 1: literalOverridden (1:10 - 1:10)
+Message: 0 is overridden by number in this union type.
+   1 | type T = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | number;
+     |          ~
+
+Diagnostic 2: literalOverridden (1:14 - 1:14)
+Message: 1 is overridden by number in this union type.
+   1 | type T = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | number;
+     |              ~
+
+Diagnostic 3: literalOverridden (1:18 - 1:18)
+Message: 2 is overridden by number in this union type.
+   1 | type T = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | number;
+     |                  ~
+
+Diagnostic 4: literalOverridden (1:22 - 1:22)
+Message: 3 is overridden by number in this union type.
+   1 | type T = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | number;
+     |                      ~
+
+Diagnostic 5: literalOverridden (1:26 - 1:26)
+Message: 4 is overridden by number in this union type.
+   1 | type T = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | number;
+     |                          ~
+
+Diagnostic 6: literalOverridden (1:30 - 1:30)
+Message: 5 is overridden by number in this union type.
+   1 | type T = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | number;
+     |                              ~
+
+Diagnostic 7: literalOverridden (1:34 - 1:34)
+Message: 6 is overridden by number in this union type.
+   1 | type T = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | number;
+     |                                  ~
+
+Diagnostic 8: literalOverridden (1:38 - 1:38)
+Message: 7 is overridden by number in this union type.
+   1 | type T = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | number;
+     |                                      ~
+
+Diagnostic 9: literalOverridden (1:42 - 1:42)
+Message: 8 is overridden by number in this union type.
+   1 | type T = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | number;
+     |                                          ~
+
+Diagnostic 10: literalOverridden (1:46 - 1:46)
+Message: 9 is overridden by number in this union type.
+   1 | type T = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | number;
+     |                                              ~
+---
