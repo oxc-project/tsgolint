@@ -363,6 +363,10 @@ function foo<T extends string>() {
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "noUnnecessaryTemplateExpression",
+					Line:      1,
+					Column:    2,
+					EndLine:   1,
+					EndColumn: 14,
 				},
 			},
 		},
@@ -371,6 +375,10 @@ function foo<T extends string>() {
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "noUnnecessaryTemplateExpression",
+					Line:      1,
+					Column:    6,
+					EndLine:   1,
+					EndColumn: 12,
 					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
 						{MessageId: "suggestRemove", Output: "'a';"},
 					},
@@ -382,6 +390,10 @@ function foo<T extends string>() {
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "noUnnecessaryTemplateExpression",
+					Line:      1,
+					Column:    6,
+					EndLine:   1,
+					EndColumn: 12,
 					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
 						{MessageId: "suggestRemove", Output: "\"a\";"},
 					},
@@ -1798,6 +1810,11 @@ export {};
 			Code:   "declare const a: string, b: string;\nconst out = `${a + `//${b}`}`;",
 			Output: []string{"declare const a: string, b: string;\nconst out = a + `//${b}`;"},
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noUnnecessaryTemplateExpression"}},
+		},
+		{
+			Code:   "declare const s: string;\nconst out = `${\n  s\n}`;",
+			Output: []string{"declare const s: string;\nconst out = s;"},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noUnnecessaryTemplateExpression", Line: 3, Column: 1, EndLine: 4, EndColumn: 1}},
 		},
 	})
 }
