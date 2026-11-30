@@ -320,10 +320,7 @@ var NoFloatingPromisesRule = rule.Rule{
 				callee := ast.SkipParentheses(callExpr.Expression)
 				// A parenthesized optional chain is a ChainExpression callee upstream, not a member access.
 				if ast.IsAccessExpression(callee) && (callee == callExpr.Expression || !ast.IsOptionalChain(callee)) {
-					// TODO(port): getStaticMemberAccessValue -> GetAccessedPropertyName is an
-					// enhancement, we should probably add tests for it
-					// const methodName = getStaticMemberAccessValue(callee, context);
-					methodName, _ := checker.Checker_getAccessedPropertyName(ctx.TypeChecker, callee)
+					methodName, _ := utils.GetStaticMemberAccessValue(ctx.TypeChecker, callee)
 
 					if methodName == "catch" && len(callExpr.Arguments.Nodes) >= 1 {
 						if !isKnownArgumentAt(callExpr.Arguments, 0) {
