@@ -362,7 +362,7 @@ var NoUnnecessaryTypeConversionRule = rule.Rule{
 
 			ctx.ReportDiagnosticWithSuggestions(
 				buildUnnecessaryTypeConversionDiagnostic(
-					core.NewTextRange(memberExpr.Name().Pos(), node.AsNode().End()),
+					utils.TrimNodeTextRange(ctx.SourceFile, memberExpr.Name()).WithEnd(node.AsNode().End()),
 					utils.TrimNodeTextRange(ctx.SourceFile, memberExpr.Expression),
 					ctx.TypeChecker.TypeToString(objectType),
 				),

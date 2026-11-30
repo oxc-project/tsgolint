@@ -509,3 +509,18 @@ Message: This type conversion does not change the type or value of the expressio
   Suggestion 1: [suggestRemove] Remove the type conversion.
   Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
 ---
+
+[TestNoUnnecessaryTypeConversion/invalid-39 - 1]
+Diagnostic 1: unnecessaryTypeConversion (3:3 - 3:12)
+Message: This type conversion does not change the type or value of the expression.
+   2 | s.
+   3 |   toString();
+     |   ~~~~~~~~~~
+  Label: This expression already has type 'string'. (2:1 - 2:1)
+   1 | declare const s: string;
+   2 | s.
+     | ^ This expression already has type 'string'.
+   3 |   toString();
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
