@@ -1553,6 +1553,12 @@ x?.['a']?.b;
 x?.[` + "`a`" + `]?.b;
       `,
 		},
+		{
+			Code: `
+declare const rows: { x: { y: { z: number } } }[];
+rows[0]?.x.y?.z;
+      `,
+		},
 	}, []rule_tester.InvalidTestCase{
 		// Basic always truthy/falsy cases
 		{
@@ -3671,6 +3677,16 @@ function test(o: { 0: { x: number } } | null, k: 0) {
 function test(o: { 0: { x: number } } | null, k: 0) {
   return o?.[k].x;
 }
+`}}}},
+		},
+		{
+			Code: `
+declare const known: { item: { n: number } };
+known['item']?.n;
+`,
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "neverOptionalChain", Line: 3, Suggestions: []rule_tester.InvalidTestCaseSuggestion{{MessageId: "suggestRemoveOptionalChain", Output: `
+declare const known: { item: { n: number } };
+known['item'].n;
 `}}}},
 		},
 	})
