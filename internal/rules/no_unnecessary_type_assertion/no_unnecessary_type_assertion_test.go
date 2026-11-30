@@ -1610,6 +1610,12 @@ export function present<T extends unknown>(value: T) {
 }
 export const checked: {} = present(null);
 `},
+		{Code: `
+function narrow(value: string | number | undefined, fallback: string) {
+  value = (value as 'x') || fallback;
+  return value.length;
+}
+`},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code:   "const foo = <3>3;",
@@ -4906,6 +4912,25 @@ const value = f('value') as string;`,
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "contextuallyInferredTypeArguments",
+				},
+			},
+		},
+		{
+			Code: `function narrow(value: string | undefined, fallback: string) {
+  value = (value as 'x') ?? fallback;
+  return value.length;
+}`,
+			Output: []string{`function narrow(value: string | undefined, fallback: string) {
+  value = (value) ?? fallback;
+  return value.length;
+}`},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "contextuallyUnnecessary",
+					Line:      2,
+					Column:    12,
+					EndLine:   2,
+					EndColumn: 24,
 				},
 			},
 		},
