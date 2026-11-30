@@ -161,6 +161,7 @@ func TestNoRedundantTypeConstituentsRule(t *testing.T) {
       type U = T & string;
     `},
 		{Code: "declare function fn(): never | 'foo';"},
+		{Code: "declare function fn(): (string | never);"},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: "type T = number | any;",
@@ -647,6 +648,18 @@ func TestNoRedundantTypeConstituentsRule(t *testing.T) {
 				{
 					MessageId: "primitiveOverridden",
 					Column:    22,
+				},
+			},
+		},
+		{
+			Code: "type Dict = { [key: string]: string | never };",
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "overridden",
+					Line:      1,
+					Column:    39,
+					EndLine:   1,
+					EndColumn: 44,
 				},
 			},
 		},

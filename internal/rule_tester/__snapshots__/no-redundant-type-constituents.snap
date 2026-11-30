@@ -376,3 +376,10 @@ Message: 1 | 2 is overridden by the string in this intersection type.
      |                      ~
    5 |       
 ---
+
+[TestNoRedundantTypeConstituentsRule/invalid-49 - 1]
+Diagnostic 1: overridden (1:39 - 1:43)
+Message: 'never' is overridden by other types in this union type.
+   1 | type Dict = { [key: string]: string | never };
+     |                                       ~~~~~
+---
