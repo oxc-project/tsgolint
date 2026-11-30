@@ -3777,6 +3777,15 @@ assertsStringOrNumber(s);
 			Options: NoUnnecessaryConditionOptions{CheckTypePredicates: true},
 			Errors:  []rule_tester.InvalidTestCaseError{{MessageId: "typeGuardAlreadyIsType", Line: 4}},
 		},
+		{
+			Code: `
+function test(path: ` + "`/${string}`" + `) {
+  if (path) {
+  }
+}
+`,
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "alwaysTruthy", Line: 3}},
+		},
 	})
 }
 
