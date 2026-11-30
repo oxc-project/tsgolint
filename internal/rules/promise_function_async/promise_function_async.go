@@ -179,14 +179,17 @@ var PromiseFunctionAsyncRule = rule.Rule{
 			listeners[ast.KindFunctionExpression] = validateNode
 		}
 
-		if opts.CheckMethodDeclarations {
-			listeners[ast.KindMethodDeclaration] = func(node *ast.Node) {
-				if utils.IncludesModifier(node, ast.KindAbstractKeyword) {
-					// Abstract method can't be async
-					return
+		listeners[ast.KindMethodDeclaration] = func(node *ast.Node) {
+			if ast.IsObjectLiteralExpression(node.Parent) {
+				if opts.CheckFunctionExpressions {
+					validateNode(node)
 				}
-				validateNode(node)
+				return
 			}
+			if !opts.CheckMethodDeclarations || utils.IncludesModifier(node, ast.KindAbstractKeyword) {
+				return
+			}
+			validateNode(node)
 		}
 
 		return listeners
