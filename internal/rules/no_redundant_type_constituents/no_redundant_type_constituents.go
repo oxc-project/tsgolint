@@ -2,6 +2,7 @@ package no_redundant_type_constituents
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/microsoft/typescript-go/shim/ast"
@@ -59,6 +60,57 @@ type typeFlagsWithNodeOrType struct {
 type seenUnionPart struct {
 	flags    []typeFlagsWithNodeOrType
 	typeNode *ast.Node
+}
+
+type literalTypeInNode struct {
+	part     typeFlagsWithNodeOrType
+	typeNode *ast.Node
+}
+
+type literalTypesForPrimitive struct {
+	primitive checker.TypeFlags
+	literals  []literalTypeInNode
+}
+
+type overriddenTypeNode struct {
+	typeNode *ast.Node
+	literals []literalTypesForPrimitive
+}
+
+func appendLiteralType(groups []literalTypesForPrimitive, primitive checker.TypeFlags, literal literalTypeInNode) []literalTypesForPrimitive {
+	for i := range groups {
+		if groups[i].primitive == primitive {
+			groups[i].literals = append(groups[i].literals, literal)
+			return groups
+		}
+	}
+	return append(groups, literalTypesForPrimitive{primitive, []literalTypeInNode{literal}})
+}
+
+func literalToPrimitiveTypeFlag(flags checker.TypeFlags) checker.TypeFlags {
+	switch flags {
+	case checker.TypeFlagsBigIntLiteral:
+		return checker.TypeFlagsBigInt
+	case checker.TypeFlagsBooleanLiteral:
+		return checker.TypeFlagsBoolean
+	case checker.TypeFlagsNumberLiteral:
+		return checker.TypeFlagsNumber
+	case checker.TypeFlagsStringLiteral, checker.TypeFlagsTemplateLiteral:
+		return checker.TypeFlagsString
+	}
+	return checker.TypeFlagsNone
+}
+
+func primitiveTypeFlagName(flags checker.TypeFlags) string {
+	switch flags {
+	case checker.TypeFlagsBigInt:
+		return "bigint"
+	case checker.TypeFlagsBoolean:
+		return "boolean"
+	case checker.TypeFlagsNumber:
+		return "number"
+	}
+	return "string"
 }
 
 func (t *typeFlagsWithNodeOrType) ToString(typeChecker *checker.Checker) string {
@@ -323,11 +375,7 @@ var NoRedundantTypeConstituentsRule = rule.Rule{
 				checkLiteralTypeOverridesPrimitive(seenStringLiteralTypes, seenStringPrimitiveTypes, "string")
 			},
 			ast.KindUnionType: func(node *ast.Node) {
-				overriddenBigIntTypeNodes := map[*ast.Node][]typeFlagsWithNodeOrType{}
-				overriddenBooleanTypeNodes := map[*ast.Node][]typeFlagsWithNodeOrType{}
-				overriddenNumberTypeNodes := map[*ast.Node][]typeFlagsWithNodeOrType{}
-				overriddenStringTypeNodes := map[*ast.Node][]typeFlagsWithNodeOrType{}
-
+				var seenLiteralTypes []literalTypesForPrimitive
 				seenPrimitiveTypeFlags := checker.TypeFlagsNone
 
 				checkUnionBottomAndTopTypes := func(typePart typeFlagsWithNodeOrType, typeNode *ast.Node) bool {
@@ -365,45 +413,44 @@ var NoRedundantTypeConstituentsRule = rule.Rule{
 							continue
 						}
 
-						// For each primitive type of all the seen literal types,
-						// if there was a primitive type seen that overrides it,
-						// upsert the literal text and primitive type under the backing type node
-						switch typePart.flags {
-						case checker.TypeFlagsBigIntLiteral:
-							overriddenBigIntTypeNodes[typeNode] = append(overriddenBigIntTypeNodes[typeNode], typePart)
-						case checker.TypeFlagsBooleanLiteral:
-							overriddenBooleanTypeNodes[typeNode] = append(overriddenBooleanTypeNodes[typeNode], typePart)
-						case checker.TypeFlagsNumberLiteral:
-							overriddenNumberTypeNodes[typeNode] = append(overriddenNumberTypeNodes[typeNode], typePart)
-						case checker.TypeFlagsStringLiteral, checker.TypeFlagsTemplateLiteral:
-							overriddenStringTypeNodes[typeNode] = append(overriddenStringTypeNodes[typeNode], typePart)
+						if primitive := literalToPrimitiveTypeFlag(typePart.flags); primitive != checker.TypeFlagsNone {
+							seenLiteralTypes = appendLiteralType(seenLiteralTypes, primitive, literalTypeInNode{typePart, typeNode})
 						}
 
 						seenPrimitiveTypeFlags |= typePart.flags & (checker.TypeFlagsBigInt | checker.TypeFlagsBoolean | checker.TypeFlagsNumber | checker.TypeFlagsString)
 					}
 				}
 
-				// For each type node that had at least one overridden literal,
-				// group those literals by their primitive type,
-				// then report each primitive type with all its literals
-
-				checkOverriddenTypes := func(primitiveFlag checker.TypeFlags, overriddenNodes map[*ast.Node][]typeFlagsWithNodeOrType, primitiveName string) {
-					if seenPrimitiveTypeFlags&primitiveFlag == 0 {
-						return
+				// For each primitive type of all the seen literal types,
+				// if there was a primitive type seen that overrides it,
+				// upsert the literal text and primitive type under the backing type node
+				var overriddenTypeNodes []overriddenTypeNode
+				for _, literalTypes := range seenLiteralTypes {
+					if seenPrimitiveTypeFlags&literalTypes.primitive == 0 {
+						continue
 					}
-
-					for typeNode, typeFlags := range overriddenNodes {
-						ctx.ReportNode(typeNode, buildLiteralOverriddenMessage(strings.Join(utils.Map(typeFlags, func(t typeFlagsWithNodeOrType) string {
-							return t.ToString(ctx.TypeChecker)
-						}), " | "), primitiveName))
-
+					for _, literalType := range literalTypes.literals {
+						index := slices.IndexFunc(overriddenTypeNodes, func(overridden overriddenTypeNode) bool {
+							return overridden.typeNode == literalType.typeNode
+						})
+						if index == -1 {
+							index = len(overriddenTypeNodes)
+							overriddenTypeNodes = append(overriddenTypeNodes, overriddenTypeNode{typeNode: literalType.typeNode})
+						}
+						overriddenTypeNodes[index].literals = appendLiteralType(overriddenTypeNodes[index].literals, literalTypes.primitive, literalType)
 					}
 				}
 
-				checkOverriddenTypes(checker.TypeFlagsBigInt, overriddenBigIntTypeNodes, "bigint")
-				checkOverriddenTypes(checker.TypeFlagsBoolean, overriddenBooleanTypeNodes, "boolean")
-				checkOverriddenTypes(checker.TypeFlagsNumber, overriddenNumberTypeNodes, "number")
-				checkOverriddenTypes(checker.TypeFlagsString, overriddenStringTypeNodes, "string")
+				// For each type node that had at least one overridden literal,
+				// group those literals by their primitive type,
+				// then report each primitive type with all its literals
+				for _, overridden := range overriddenTypeNodes {
+					for _, literalTypes := range overridden.literals {
+						ctx.ReportNode(overridden.typeNode, buildLiteralOverriddenMessage(strings.Join(utils.Map(literalTypes.literals, func(literalType literalTypeInNode) string {
+							return literalType.part.ToString(ctx.TypeChecker)
+						}), " | "), primitiveTypeFlagName(literalTypes.primitive)))
+					}
+				}
 			},
 		}
 	},
