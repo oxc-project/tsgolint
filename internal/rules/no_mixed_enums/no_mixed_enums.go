@@ -88,6 +88,8 @@ var NoMixedEnumsRule = rule.Rule{
 						init := member.AsEnumMember().Initializer
 						if init == nil {
 							init = member
+						} else {
+							init = ast.SkipParentheses(init)
 						}
 						ctx.ReportNode(init, buildMixedMessage())
 						return
