@@ -108,6 +108,11 @@ foo` + "`" + `` + "`" + `;
 function foo(templates: TemplateStringsArray, arg: any) {}
 foo` + "`" + `${1 as any}` + "`" + `;
     `},
+		{Code: `
+declare const value: any;
+declare function consume(...args: [unknown] | [unknown, unknown]): void;
+consume(value);
+    `},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
@@ -457,6 +462,21 @@ foo({ ...anyValue });
 					Line:      4,
 					Column:    5,
 					EndColumn: 20,
+				},
+			},
+		},
+		{
+			Code: `
+declare const value: any;
+declare function consume(...args: [string] | [string, string]): void;
+consume(value);
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unsafeArgument",
+					Line:      4,
+					Column:    9,
+					EndColumn: 14,
 				},
 			},
 		},

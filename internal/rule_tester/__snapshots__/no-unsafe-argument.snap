@@ -222,3 +222,12 @@ Message: Unsafe argument of type any assigned to a parameter of type { x: number
      |     ~~~~~~~~~~~~~~~
    5 |       
 ---
+
+[TestNoUnsafeArgumentRule/invalid-21 - 1]
+Diagnostic 1: unsafeArgument (4:9 - 4:13)
+Message: Unsafe argument of type any assigned to a parameter of type string.
+   3 | declare function consume(...args: [string] | [string, string]): void;
+   4 | consume(value);
+     |         ~~~~~
+   5 |       
+---
