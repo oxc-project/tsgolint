@@ -449,5 +449,19 @@ function foo(x: { a: number }, y: NotKnown) {
 				},
 			},
 		},
+		{
+			Code: `
+declare const bases: any;
+class Derived extends bases.Base {}
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unsafeMemberExpression",
+					Line:      3,
+					Column:    29,
+					EndColumn: 33,
+				},
+			},
+		},
 	})
 }
