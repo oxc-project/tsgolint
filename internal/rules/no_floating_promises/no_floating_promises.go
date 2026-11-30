@@ -232,11 +232,12 @@ var NoFloatingPromisesRule = rule.Rule{
 		}
 
 		isAsyncIife := func(node *ast.ExpressionStatement) bool {
-			if !ast.IsCallExpression(node.Expression) {
+			expression := ast.SkipParentheses(node.Expression)
+			if !ast.IsCallExpression(expression) || ast.IsOptionalChain(expression) {
 				return false
 			}
 
-			callee := ast.SkipParentheses(node.Expression.AsCallExpression().Expression)
+			callee := ast.SkipParentheses(expression.AsCallExpression().Expression)
 
 			return ast.IsArrowFunction(callee) || ast.IsFunctionExpression(callee)
 		}

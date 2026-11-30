@@ -848,6 +848,10 @@ declare const p: Promise<void>;
 flag && (p.catch(() => {}));
       `,
 		},
+		{
+			Code:    "((async () => 1)());",
+			Options: rule_tester.OptionsFromJSON[NoFloatingPromisesOptions](`{"ignoreIIFE": true}`),
+		},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
@@ -5757,6 +5761,25 @@ void (p, 0);
 declare const p: Promise<void>;
 await (p, 0);
       `,
+					},
+				},
+			}},
+		},
+		{
+			Code:    "(async () => 1)?.();",
+			Options: rule_tester.OptionsFromJSON[NoFloatingPromisesOptions](`{"ignoreIIFE": true}`),
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "floatingVoid",
+				Line:      1,
+				Column:    1,
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+					{
+						MessageId: "floatingFixVoid",
+						Output:    "void (async () => 1)?.();",
+					},
+					{
+						MessageId: "floatingFixAwait",
+						Output:    "await (async () => 1)?.();",
 					},
 				},
 			}},
