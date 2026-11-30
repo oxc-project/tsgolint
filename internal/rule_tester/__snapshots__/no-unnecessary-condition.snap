@@ -2310,6 +2310,16 @@ Help: The callback returns type `false`.
    8 |       
 ---
 
+[TestNoUnnecessaryConditionRule/invalid-172 - 1]
+Diagnostic 1: alwaysTruthy (3:10 - 3:10)
+Message: Unnecessary conditional, value is always truthy.
+Help: The checked value has type `{ first: number; } | { second: number; }`.
+   2 | function test<T extends { first: number }>(x: T | { second: number }) {
+   3 |   return x ? 1 : 0;
+     |          ~
+   4 | }
+---
+
 [TestNullishRecordAssignment/invalid-0 - 1]
 Diagnostic 1: neverNullish (4:5 - 4:19)
 Message: Unnecessary conditional, expected left-hand side of `??` operator to be possibly null or undefined.
