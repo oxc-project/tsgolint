@@ -203,11 +203,12 @@ var NoUnnecessaryTemplateExpressionRule = rule.Rule{
 			return hasCommentsInNode(interpolation) || utils.HasCommentsInRange(ctx.SourceFile, core.NewTextRange(nextQuasiLiteral.Pos(), nextQuasiStart))
 		}
 
-		isUnnecessaryValueInterpolation := func(expression *ast.Node, nextQuasiLiteral *ast.TemplateMiddleOrTail) bool {
-			if hasCommentsInInterpolation(expression, nextQuasiLiteral) {
+		isUnnecessaryValueInterpolation := func(interpolation *ast.Node, nextQuasiLiteral *ast.TemplateMiddleOrTail) bool {
+			if hasCommentsInInterpolation(interpolation, nextQuasiLiteral) {
 				return false
 			}
 
+			expression := ast.SkipTypeParentheses(ast.SkipParentheses(interpolation))
 			if ast.IsLiteralTypeNode(expression) {
 				expression = expression.AsLiteralTypeNode().Literal
 			}
@@ -329,6 +330,7 @@ var NoUnnecessaryTemplateExpressionRule = rule.Rule{
 				if !isUnnecessaryValueInterpolation(expr, literal) {
 					continue
 				}
+				expr = ast.SkipTypeParentheses(ast.SkipParentheses(expr))
 
 				raw := getRawText(literal)
 				if raw != "" {
