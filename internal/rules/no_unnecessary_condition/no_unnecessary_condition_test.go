@@ -1530,6 +1530,13 @@ const pred = (x: number): x is number => x > 0;
       `,
 			Options: NoUnnecessaryConditionOptions{CheckTypePredicates: true},
 		},
+		{
+			Code: `
+function test<T>(x: T | { second: number }) {
+  return x ? 1 : 0;
+}
+      `,
+		},
 	}, []rule_tester.InvalidTestCase{
 		// Basic always truthy/falsy cases
 		{
@@ -3604,6 +3611,14 @@ declare function never(x: number): 0;
 [1, -1].filter(never);
       `,
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "alwaysFalsyFunc", Line: 7, Column: 16, EndLine: 7, EndColumn: 21}},
+		},
+		{
+			Code: `
+function test<T extends { first: number }>(x: T | { second: number }) {
+  return x ? 1 : 0;
+}
+`,
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "alwaysTruthy", Line: 3}},
 		},
 	})
 }

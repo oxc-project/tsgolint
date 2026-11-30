@@ -397,18 +397,12 @@ var NoUnnecessaryConditionRule = rule.Rule{
 				return nil
 			}
 
-			constraintType, isTypeParameter := utils.GetConstraintInfo(ctx.TypeChecker, nodeType)
-			if isTypeParameter && constraintType == nil {
+			constraint := checker.Checker_getBaseConstraintOfType(ctx.TypeChecker, nodeType)
+			if constraint == nil && checker.Type_flags(nodeType)&checker.TypeFlagsTypeParameter != 0 {
 				return nil
 			}
-			if isTypeParameter {
-				return resolveIndexedAccessType(constraintType)
-			}
-
-			if checker.Type_flags(nodeType)&checker.TypeFlagsConditional != 0 {
-				if constraint := checker.Checker_getBaseConstraintOfType(ctx.TypeChecker, nodeType); constraint != nil {
-					nodeType = constraint
-				}
+			if constraint != nil {
+				nodeType = constraint
 			}
 			return resolveIndexedAccessType(nodeType)
 		}
