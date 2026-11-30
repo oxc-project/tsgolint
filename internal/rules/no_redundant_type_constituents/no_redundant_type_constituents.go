@@ -2,6 +2,7 @@ package no_redundant_type_constituents
 
 import (
 	"fmt"
+	"math/big"
 	"slices"
 	"strings"
 
@@ -133,15 +134,32 @@ func (t *typeFlagsWithNodeOrType) ToString(typeChecker *checker.Checker) string 
 			switch literal.Kind {
 			case ast.KindTemplateLiteralType, ast.KindNoSubstitutionTemplateLiteral:
 				return "template literal type"
-			case ast.KindStringLiteral, ast.KindNumericLiteral, ast.KindBigIntLiteral:
+			case ast.KindStringLiteral:
+				return utils.JSONStringifyString(literal.Text())
+			case ast.KindNumericLiteral:
 				return literal.Text()
+			case ast.KindBigIntLiteral:
+				if value, ok := new(big.Int).SetString(strings.TrimSuffix(literal.Text(), "n"), 0); ok {
+					return value.String() + "n"
+				}
+				return literal.Text()
+			case ast.KindTrueKeyword:
+				return "true"
+			case ast.KindFalseKeyword:
+				return "false"
 			}
 		}
 		return "literal type"
 	}
 
 	if utils.IsTypeFlagSet(t.t, checker.TypeFlagsStringLiteral) {
-		return fmt.Sprintf("%q", typeChecker.TypeToString(t.t))
+		if value, ok := t.t.AsLiteralType().Value().(string); ok {
+			return utils.JSONStringifyString(value)
+		}
+	}
+
+	if utils.IsTypeFlagSet(t.t, checker.TypeFlagsTemplateLiteral) {
+		return "template literal type"
 	}
 
 	return typeChecker.TypeToString(t.t)
