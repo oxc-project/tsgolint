@@ -7,6 +7,7 @@ import (
 	"github.com/microsoft/typescript-go/shim/checker"
 	"github.com/microsoft/typescript-go/shim/core"
 	"github.com/microsoft/typescript-go/shim/jsnum"
+	"github.com/microsoft/typescript-go/shim/scanner"
 	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
@@ -150,8 +151,54 @@ var NoUnnecessaryTemplateExpressionRule = rule.Rule{
 			})
 		}
 
-		isUnnecessaryValueInterpolation := func(expression *ast.Node, prevQuasiEnd int, nextQuasiLiteral *ast.TemplateMiddleOrTail) bool {
-			if utils.HasCommentsInRange(ctx.SourceFile, core.NewTextRange(prevQuasiEnd, nextQuasiLiteral.Pos())) || utils.HasCommentsInRange(ctx.SourceFile, core.NewTextRange(nextQuasiLiteral.Pos(), utils.TrimNodeTextRange(ctx.SourceFile, nextQuasiLiteral).Pos())) {
+		hasCommentsBetweenTokens := func(pos int, end int) bool {
+			if pos >= end {
+				return false
+			}
+			s := scanner.GetScannerForSourceFile(ctx.SourceFile, pos)
+			for {
+				if utils.HasCommentsInRange(ctx.SourceFile, core.NewTextRange(pos, end)) {
+					return true
+				}
+				if s.TokenStart() >= end || s.Token() == ast.KindEndOfFile {
+					return false
+				}
+				pos = s.TokenEnd()
+				s.Scan()
+			}
+		}
+
+		var hasCommentsInNode func(node *ast.Node) bool
+		hasCommentsInNode = func(node *ast.Node) bool {
+			pos := node.Pos()
+			hasChildren := false
+			if node.ForEachChild(func(child *ast.Node) bool {
+				hasChildren = true
+				if hasCommentsBetweenTokens(pos, child.Pos()) || hasCommentsInNode(child) {
+					return true
+				}
+				pos = child.End()
+				return false
+			}) {
+				return true
+			}
+			if !hasChildren && ast.IsTokenKind(node.Kind) {
+				return node.Kind != ast.KindJsxText && utils.HasCommentsInRange(ctx.SourceFile, node.Loc)
+			}
+			return hasCommentsBetweenTokens(pos, node.End())
+		}
+
+		hasCommentsInInterpolation := func(interpolation *ast.Node, nextQuasiLiteral *ast.TemplateMiddleOrTail) bool {
+			nextQuasiStart := utils.TrimNodeTextRange(ctx.SourceFile, nextQuasiLiteral).Pos()
+			text := sourceText[interpolation.Pos():nextQuasiStart]
+			if !strings.Contains(text, "//") && !strings.Contains(text, "/*") {
+				return false
+			}
+			return hasCommentsInNode(interpolation) || utils.HasCommentsInRange(ctx.SourceFile, core.NewTextRange(nextQuasiLiteral.Pos(), nextQuasiStart))
+		}
+
+		isUnnecessaryValueInterpolation := func(expression *ast.Node, nextQuasiLiteral *ast.TemplateMiddleOrTail) bool {
+			if hasCommentsInInterpolation(expression, nextQuasiLiteral) {
 				return false
 			}
 
@@ -238,8 +285,8 @@ var NoUnnecessaryTemplateExpressionRule = rule.Rule{
 			return text, strings.HasPrefix(text, "{"), text != ""
 		}
 
-		isTrivialInterpolation := func(templateSpans *ast.NodeList, head *ast.TemplateHeadNode, firstSpanLiteral *ast.Node) bool {
-			return len(templateSpans.Nodes) == 1 && head.AsTemplateHead().Text == "" && firstSpanLiteral.Text() == "" && !utils.HasCommentsInRange(ctx.SourceFile, core.NewTextRange(head.End(), firstSpanLiteral.Pos())) && !utils.HasCommentsInRange(ctx.SourceFile, core.NewTextRange(firstSpanLiteral.Pos(), utils.TrimNodeTextRange(ctx.SourceFile, firstSpanLiteral).Pos()))
+		isTrivialInterpolation := func(templateSpans *ast.NodeList, head *ast.TemplateHeadNode, interpolation *ast.Node, firstSpanLiteral *ast.Node) bool {
+			return len(templateSpans.Nodes) == 1 && head.AsTemplateHead().Text == "" && firstSpanLiteral.Text() == "" && !hasCommentsInInterpolation(interpolation, firstSpanLiteral)
 		}
 
 		isEnumMemberType := func(t *checker.Type) bool {
@@ -273,7 +320,7 @@ var NoUnnecessaryTemplateExpressionRule = rule.Rule{
 					literal = s.Literal
 				}
 
-				if !isUnnecessaryValueInterpolation(expr, prevQuasiEnd, literal) {
+				if !isUnnecessaryValueInterpolation(expr, literal) {
 					continue
 				}
 
@@ -346,7 +393,7 @@ var NoUnnecessaryTemplateExpressionRule = rule.Rule{
 				expr := node.AsTemplateExpression()
 				firstSpan := expr.TemplateSpans.Nodes[0].AsTemplateSpan()
 
-				if isTrivialInterpolation(expr.TemplateSpans, expr.Head, firstSpan.Literal) {
+				if isTrivialInterpolation(expr.TemplateSpans, expr.Head, firstSpan.Expression, firstSpan.Literal) {
 					expressionType := ctx.TypeChecker.GetTypeAtLocation(firstSpan.Expression)
 					constraintType, _ := utils.GetConstraintInfo(ctx.TypeChecker, expressionType)
 
@@ -362,7 +409,7 @@ var NoUnnecessaryTemplateExpressionRule = rule.Rule{
 				expr := node.AsTemplateLiteralTypeNode()
 				firstSpan := expr.TemplateSpans.Nodes[0].AsTemplateLiteralTypeSpan()
 
-				if isTrivialInterpolation(expr.TemplateSpans, expr.Head, firstSpan.Literal) {
+				if isTrivialInterpolation(expr.TemplateSpans, expr.Head, firstSpan.Type, firstSpan.Literal) {
 					constraintType, isTypeParameter := utils.GetConstraintInfo(ctx.TypeChecker, ctx.TypeChecker.GetTypeAtLocation(firstSpan.Type))
 
 					if constraintType != nil && !isTypeParameter && isUnderlyingTypeString(constraintType) && !isEnumMemberType(constraintType) {
