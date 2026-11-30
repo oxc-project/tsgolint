@@ -46,7 +46,7 @@ func isFixableIdentifier(node *ast.Node) bool {
 }
 
 func startsWithNewline(str string) bool {
-	return strings.HasPrefix(str, "\n") || strings.HasPrefix(str, "\r\n")
+	return strings.HasPrefix(str, "\n") || strings.HasPrefix(str, "\r") || strings.HasPrefix(str, "\u2028") || strings.HasPrefix(str, "\u2029")
 }
 
 func isWhitespace(str string) bool {
