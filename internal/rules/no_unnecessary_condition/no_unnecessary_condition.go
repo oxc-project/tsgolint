@@ -931,11 +931,10 @@ var NoUnnecessaryConditionRule = rule.Rule{
 			if expression == nil {
 				return
 			}
+			expression = ast.SkipParentheses(expression)
 			if reportNode == nil {
 				reportNode = expression
 			}
-
-			expression = ast.SkipParentheses(expression)
 
 			if expression.Kind == ast.KindPrefixUnaryExpression {
 				unaryExpr := expression.AsPrefixUnaryExpression()

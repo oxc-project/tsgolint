@@ -3689,6 +3689,16 @@ declare const known: { item: { n: number } };
 known['item'].n;
 `}}}},
 		},
+		{
+			Code: `
+declare const value: true;
+if ((
+  value
+)) {
+}
+`,
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "alwaysTruthy", Line: 4, Column: 3}},
+		},
 	})
 }
 
