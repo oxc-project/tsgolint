@@ -755,5 +755,36 @@ type T = string | (
 				},
 			},
 		},
+		{
+			Code: `
+type A = 'a | b';
+type Direct = 'a | b' | string;
+type Alias = A | string;
+type Bool = true | boolean;
+type Big = 0x10n | bigint;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "literalOverridden",
+					Line:      3,
+					Column:    15,
+				},
+				{
+					MessageId: "literalOverridden",
+					Line:      4,
+					Column:    14,
+				},
+				{
+					MessageId: "literalOverridden",
+					Line:      5,
+					Column:    13,
+				},
+				{
+					MessageId: "literalOverridden",
+					Line:      6,
+					Column:    12,
+				},
+			},
+		},
 	})
 }
