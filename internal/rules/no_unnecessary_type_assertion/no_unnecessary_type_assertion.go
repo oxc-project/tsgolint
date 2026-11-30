@@ -30,6 +30,12 @@ func haveSameTypeArguments(uncastArgs, castArgs []*checker.Type) bool {
 	return true
 }
 
+func hasNullableTypeFlags(t *checker.Type) bool {
+	return slices.ContainsFunc(utils.UnionTypeParts(t), func(part *checker.Type) bool {
+		return utils.IsTypeFlagSet(part, checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsNull|checker.TypeFlagsUndefined|checker.TypeFlagsVoid)
+	})
+}
+
 func buildContextuallyUnnecessaryMessage(assertion core.TextRange) rule.RuleDiagnostic {
 	return rule.RuleDiagnostic{
 		Range: assertion,
@@ -273,6 +279,12 @@ var NoUnnecessaryTypeAssertionRule = rule.Rule{
 				checker.Checker_isTypeAssignableTo(ctx.TypeChecker, b, a)
 		}
 
+		hasUndefinedConstituent := func(t *checker.Type) bool {
+			return slices.ContainsFunc(utils.UnionTypeParts(t), func(part *checker.Type) bool {
+				return utils.IsTypeFlagSet(part, checker.TypeFlagsUndefined)
+			})
+		}
+
 		areUnionPartsEquivalentIgnoringUndefined := func(uncast, cast *checker.Type) bool {
 			uncastParts := utils.Set[*checker.Type]{}
 			for _, part := range utils.UnionTypeParts(uncast) {
@@ -394,8 +406,8 @@ var NoUnnecessaryTypeAssertionRule = rule.Rule{
 			}
 
 			if compilerOptions.ExactOptionalPropertyTypes.IsTrue() &&
-				utils.IsTypeFlagSet(uncast, checker.TypeFlagsUndefined) &&
-				utils.IsTypeFlagSet(cast, checker.TypeFlagsUndefined) {
+				hasUndefinedConstituent(uncast) &&
+				hasUndefinedConstituent(cast) {
 				return areUnionPartsEquivalentIgnoringUndefined(uncast, cast)
 			}
 
@@ -442,7 +454,7 @@ var NoUnnecessaryTypeAssertionRule = rule.Rule{
 					isEmptyObjectType(otherPart) &&
 					!containsTypeVariable(otherPart) {
 					constraint := checker.Checker_getBaseConstraintOfType(ctx.TypeChecker, uncast)
-					return constraint != nil && !utils.IsNullableType(ctx.TypeChecker, constraint)
+					return constraint != nil && !hasNullableTypeFlags(constraint)
 				}
 				return false
 			}
@@ -469,15 +481,7 @@ var NoUnnecessaryTypeAssertionRule = rule.Rule{
 		}
 
 		isNullableForNonNullAssertion := func(t *checker.Type) bool {
-			if utils.IsNullableType(ctx.TypeChecker, t) {
-				return true
-			}
-			for _, part := range utils.UnionTypeParts(t) {
-				if utils.IsTypeFlagSet(part, checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsVoid) {
-					return true
-				}
-			}
-			return false
+			return utils.IsNullableType(ctx.TypeChecker, t) || hasNullableTypeFlags(t)
 		}
 
 		isIIFE := func(expression *ast.Node) bool {
@@ -558,6 +562,37 @@ var NoUnnecessaryTypeAssertionRule = rule.Rule{
 
 		hasGenericCallSignature := func(t *checker.Type) bool {
 			return slices.ContainsFunc(utils.GetCallSignatures(ctx.TypeChecker, t), hasTypeParams)
+		}
+
+		isGenericCallWithInferredTypeArguments := func(expression *ast.Node) bool {
+			for {
+				expression = ast.SkipParentheses(expression)
+				switch expression.Kind {
+				case ast.KindCallExpression:
+					if expression.TypeArguments() != nil ||
+						!hasGenericCallSignature(ctx.TypeChecker.GetTypeAtLocation(expression.Expression())) {
+						return false
+					}
+					signature := checker.Checker_getResolvedSignature(ctx.TypeChecker, expression, nil, checker.CheckModeNormal)
+					if signature == nil {
+						return false
+					}
+					for signature.Target() != nil {
+						signature = signature.Target()
+					}
+					return hasTypeParams(signature)
+				case ast.KindAwaitExpression, ast.KindNonNullExpression:
+					expression = expression.Expression()
+				case ast.KindBinaryExpression:
+					binary := expression.AsBinaryExpression()
+					if binary.OperatorToken.Kind != ast.KindCommaToken {
+						return false
+					}
+					expression = binary.Right
+				default:
+					return false
+				}
+			}
 		}
 
 		hasGenericInferenceParameterAtArgument := func(callOrNew *ast.Node, argIndex int, elementPath []int) bool {
@@ -1002,7 +1037,13 @@ var NoUnnecessaryTypeAssertionRule = rule.Rule{
 			}
 
 			expression := node.Expression()
-			uncastType := getUncastType(node)
+			genericCallWithInferredTypeArguments := isGenericCallWithInferredTypeArguments(expression)
+			var uncastType *checker.Type
+			if genericCallWithInferredTypeArguments {
+				uncastType = ctx.TypeChecker.GetTypeAtLocation(expression)
+			} else {
+				uncastType = getUncastType(node)
+			}
 
 			expressionForType := ast.SkipParentheses(expression)
 			if uncastType == castType && ast.IsIdentifier(expressionForType) {
@@ -1025,10 +1066,25 @@ var NoUnnecessaryTypeAssertionRule = rule.Rule{
 				wouldSameTypeBeInferred = !typeAnnotationIsConstAssertion
 			}
 
+			if typeIsUnchanged && wouldSameTypeBeInferred && genericCallWithInferredTypeArguments {
+				ctx.ReportDiagnostic(rule.RuleDiagnostic{
+					Range: assertionRange(ctx, node),
+					Message: rule.RuleMessage{
+						Id:          "contextuallyInferredTypeArguments",
+						Description: "The type arguments for this generic call may be inferred from the assertion. Specify them explicitly instead.",
+					},
+				})
+				return
+			}
+
 			if typeIsUnchanged && wouldSameTypeBeInferred {
 				ctx.ReportDiagnosticWithFixes(buildUnnecessaryAssertionDiagnostic(assertionRange(ctx, node)), func() []rule.RuleFix {
 					return createAssertionFixer(ctx, node)
 				})
+				return
+			}
+
+			if genericCallWithInferredTypeArguments {
 				return
 			}
 

@@ -199,6 +199,28 @@ func TestNoUselessDefaultAssignmentRule(t *testing.T) {
 			Code: "\n      function f(this: void, { bar = 42 }: { bar?: number }) {\n        return bar;\n      }\n    ",
 		},
 		{
+			Code: `
+interface Fn {
+  (value: string): void;
+  (): void;
+}
+const fn: Fn = (value = 'default') => {
+  return value;
+};
+    `,
+		},
+		{
+			Code: `
+interface Fn {
+  (value: string): void;
+  (value?: string): void;
+}
+const fn: Fn = (value = 'default') => {
+  return value;
+};
+    `,
+		},
+		{
 			Code: `declare const commands: [string, ...string[]];
 const [cmd, arg = 'run'] = commands;`,
 		},

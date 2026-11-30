@@ -41,6 +41,40 @@ func QuoteSingleStringLiteral(value string) string {
 	return b.String()
 }
 
+func JSONStringifyString(value string) string {
+	var b strings.Builder
+	b.Grow(len(value) + 2)
+	b.WriteByte('"')
+	for _, ch := range value {
+		switch ch {
+		case '"':
+			b.WriteString(`\"`)
+		case '\\':
+			b.WriteString(`\\`)
+		case '\b':
+			b.WriteString(`\b`)
+		case '\f':
+			b.WriteString(`\f`)
+		case '\n':
+			b.WriteString(`\n`)
+		case '\r':
+			b.WriteString(`\r`)
+		case '\t':
+			b.WriteString(`\t`)
+		default:
+			if ch <= '\u001f' {
+				b.WriteString(`\u00`)
+				b.WriteString(strconv.FormatInt(int64(ch>>4), 16))
+				b.WriteString(strconv.FormatInt(int64(ch&0xf), 16))
+			} else {
+				b.WriteRune(ch)
+			}
+		}
+	}
+	b.WriteByte('"')
+	return b.String()
+}
+
 func writeUnicodeEscape(b *strings.Builder, ch rune) {
 	hex := strings.ToUpper(strconv.FormatInt(int64(ch), 16))
 	b.WriteString(`\u`)

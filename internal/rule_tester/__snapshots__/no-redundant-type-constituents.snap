@@ -92,66 +92,66 @@ Message: 0 is overridden by number in this union type.
 ---
 
 [TestNoRedundantTypeConstituentsRule/invalid-12 - 1]
-Diagnostic 1: literalOverridden (1:19 - 1:25)
+Diagnostic 1: literalOverridden (1:20 - 1:24)
 Message: 0 | 1 is overridden by number in this union type.
    1 | type T = number | (0 | 1);
-     |                   ~~~~~~~
+     |                    ~~~~~
 ---
 
 [TestNoRedundantTypeConstituentsRule/invalid-13 - 1]
-Diagnostic 1: literalOverridden (1:10 - 1:16)
-Message: 0 is overridden by number in this union type.
+Diagnostic 1: literalOverridden (1:11 - 1:15)
+Message: 0 | 0 is overridden by number in this union type.
    1 | type T = (0 | 0) | number;
-     |          ~~~~~~~
+     |           ~~~~~
 ---
 
 [TestNoRedundantTypeConstituentsRule/invalid-14 - 1]
-Diagnostic 1: literalOverridden (3:18 - 3:24)
-Message: 0 | 1 | 2 is overridden by number in this union type.
+Diagnostic 1: literalOverridden (3:19 - 3:23)
+Message: 2 | 0 | 1 is overridden by number in this union type.
    2 |         type B = 0 | 1;
    3 |         type T = (2 | B) | number;
-     |                  ~~~~~~~
+     |                   ~~~~~
    4 |       
 ---
 
 [TestNoRedundantTypeConstituentsRule/invalid-15 - 1]
-Diagnostic 1: literalOverridden (1:10 - 1:22)
+Diagnostic 1: literalOverridden (1:11 - 1:21)
 Message: 0 | 1 | 2 is overridden by number in this union type.
    1 | type T = (0 | (1 | 2)) | number;
-     |          ~~~~~~~~~~~~~
+     |           ~~~~~~~~~~~
 ---
 
 [TestNoRedundantTypeConstituentsRule/invalid-16 - 1]
-Diagnostic 1: literalOverridden (1:10 - 1:16)
+Diagnostic 1: literalOverridden (1:11 - 1:15)
 Message: 0 | 1 is overridden by number in this union type.
    1 | type T = (0 | 1) | number;
-     |          ~~~~~~~
+     |           ~~~~~
 ---
 
 [TestNoRedundantTypeConstituentsRule/invalid-17 - 1]
-Diagnostic 1: literalOverridden (1:10 - 1:22)
-Message: 0 | 1 is overridden by number in this union type.
+Diagnostic 1: literalOverridden (1:11 - 1:21)
+Message: 0 | 0 | 1 is overridden by number in this union type.
    1 | type T = (0 | (0 | 1)) | number;
-     |          ~~~~~~~~~~~~~
+     |           ~~~~~~~~~~~
 ---
 
 [TestNoRedundantTypeConstituentsRule/invalid-18 - 1]
-Diagnostic 1: literalOverridden (1:10 - 1:26)
+Diagnostic 1: literalOverridden (1:11 - 1:25)
 Message: 2 | 3 is overridden by number in this union type.
    1 | type T = (2 | 'other' | 3) | number;
-     |          ~~~~~~~~~~~~~~~~~
+     |           ~~~~~~~~~~~~~~~
 ---
 
 [TestNoRedundantTypeConstituentsRule/invalid-19 - 1]
 Diagnostic 1: literalOverridden (1:10 - 1:11)
-Message:  is overridden by string in this union type.
+Message: "" is overridden by string in this union type.
    1 | type T = '' | string;
      |          ~~
 ---
 
 [TestNoRedundantTypeConstituentsRule/invalid-20 - 1]
 Diagnostic 1: literalOverridden (3:18 - 3:18)
-Message: "\"b\"" is overridden by string in this union type.
+Message: "b" is overridden by string in this union type.
    2 |         type B = 'b';
    3 |         type T = B | string;
      |                  ~
@@ -160,14 +160,14 @@ Message: "\"b\"" is overridden by string in this union type.
 
 [TestNoRedundantTypeConstituentsRule/invalid-21 - 1]
 Diagnostic 1: literalOverridden (1:10 - 1:22)
-Message: `a${number}c` is overridden by string in this union type.
+Message: template literal type is overridden by string in this union type.
    1 | type T = `a${number}c` | string;
      |          ~~~~~~~~~~~~~
 ---
 
 [TestNoRedundantTypeConstituentsRule/invalid-22 - 1]
 Diagnostic 1: literalOverridden (3:18 - 3:18)
-Message: `a${number}c` is overridden by string in this union type.
+Message: template literal type is overridden by string in this union type.
    2 |         type B = `a${number}c`;
    3 |         type T = B | string;
      |                  ~
@@ -176,7 +176,7 @@ Message: `a${number}c` is overridden by string in this union type.
 
 [TestNoRedundantTypeConstituentsRule/invalid-23 - 1]
 Diagnostic 1: literalOverridden (1:10 - 1:20)
-Message: `${number}` is overridden by string in this union type.
+Message: template literal type is overridden by string in this union type.
    1 | type T = `${number}` | string;
      |          ~~~~~~~~~~~
 ---
@@ -196,15 +196,15 @@ Message: -1n is overridden by bigint in this union type.
 ---
 
 [TestNoRedundantTypeConstituentsRule/invalid-26 - 1]
-Diagnostic 1: literalOverridden (1:10 - 1:19)
-Message: 1n | -1n is overridden by bigint in this union type.
+Diagnostic 1: literalOverridden (1:11 - 1:18)
+Message: -1n | 1n is overridden by bigint in this union type.
    1 | type T = (-1n | 1n) | bigint;
-     |          ~~~~~~~~~~
+     |           ~~~~~~~~
 ---
 
 [TestNoRedundantTypeConstituentsRule/invalid-27 - 1]
 Diagnostic 1: literalOverridden (3:22 - 3:26)
-Message: literal type is overridden by boolean in this union type.
+Message: false is overridden by boolean in this union type.
    2 |         type B = boolean;
    3 |         type T = B | false;
      |                      ~~~~~
@@ -213,21 +213,21 @@ Message: literal type is overridden by boolean in this union type.
 
 [TestNoRedundantTypeConstituentsRule/invalid-28 - 1]
 Diagnostic 1: literalOverridden (1:10 - 1:14)
-Message: literal type is overridden by boolean in this union type.
+Message: false is overridden by boolean in this union type.
    1 | type T = false | boolean;
      |          ~~~~~
 ---
 
 [TestNoRedundantTypeConstituentsRule/invalid-29 - 1]
 Diagnostic 1: literalOverridden (1:10 - 1:13)
-Message: literal type is overridden by boolean in this union type.
+Message: true is overridden by boolean in this union type.
    1 | type T = true | boolean;
      |          ~~~~
 ---
 
 [TestNoRedundantTypeConstituentsRule/invalid-30 - 1]
 Diagnostic 1: primitiveOverridden (1:18 - 1:24)
-Message: boolean is overridden by the literal type in this intersection type.
+Message: boolean is overridden by the false in this intersection type.
    1 | type T = false & boolean;
      |                  ~~~~~~~
 ---
@@ -252,7 +252,7 @@ Message: boolean is overridden by the true in this intersection type.
 
 [TestNoRedundantTypeConstituentsRule/invalid-33 - 1]
 Diagnostic 1: primitiveOverridden (1:17 - 1:23)
-Message: boolean is overridden by the literal type in this intersection type.
+Message: boolean is overridden by the true in this intersection type.
    1 | type T = true & boolean;
      |                 ~~~~~~~
 ---
@@ -324,7 +324,7 @@ Message: number is overridden by the 0 in this intersection type.
 
 [TestNoRedundantTypeConstituentsRule/invalid-43 - 1]
 Diagnostic 1: primitiveOverridden (1:15 - 1:20)
-Message: string is overridden by the  in this intersection type.
+Message: string is overridden by the "" in this intersection type.
    1 | type T = '' & string;
      |               ~~~~~~
 ---
@@ -354,7 +354,7 @@ Message: bigint is overridden by the -1n in this intersection type.
 
 [TestNoRedundantTypeConstituentsRule/invalid-47 - 1]
 Diagnostic 1: primitiveOverridden (3:18 - 3:18)
-Message: "\"a\"" | "\"b\"" is overridden by the string in this intersection type.
+Message: string is overridden by the "a" | "b" in this intersection type.
    2 |         type T = 'a' | 'b';
    3 |         type U = T & string;
      |                  ~
@@ -363,16 +363,149 @@ Message: "\"a\"" | "\"b\"" is overridden by the string in this intersection type
 
 [TestNoRedundantTypeConstituentsRule/invalid-48 - 1]
 Diagnostic 1: primitiveOverridden (4:18 - 4:18)
-Message: 1 | 2 is overridden by the number in this intersection type.
+Message: number is overridden by the 1 | 2 in this intersection type.
    3 |         type T = 'a' | 'b';
    4 |         type U = S & T & string & number;
      |                  ~
    5 |       
 
 Diagnostic 2: primitiveOverridden (4:22 - 4:22)
-Message: 1 | 2 is overridden by the string in this intersection type.
+Message: string is overridden by the "a" | "b" in this intersection type.
    3 |         type T = 'a' | 'b';
    4 |         type U = S & T & string & number;
      |                      ~
+   5 |       
+---
+
+[TestNoRedundantTypeConstituentsRule/invalid-49 - 1]
+Diagnostic 1: overridden (1:39 - 1:43)
+Message: 'never' is overridden by other types in this union type.
+   1 | type Dict = { [key: string]: string | never };
+     |                                       ~~~~~
+---
+
+[TestNoRedundantTypeConstituentsRule/invalid-50 - 1]
+Diagnostic 1: literalOverridden (1:20 - 1:29)
+Message: 0 is overridden by number in this union type.
+   1 | type T = number | (0 | number);
+     |                    ~~~~~~~~~~
+
+Diagnostic 2: literalOverridden (1:20 - 1:20)
+Message: 0 is overridden by number in this union type.
+   1 | type T = number | (0 | number);
+     |                    ~
+---
+
+[TestNoRedundantTypeConstituentsRule/invalid-51 - 1]
+Diagnostic 1: overridden (3:3 - 3:7)
+Message: 'never' is overridden by other types in this union type.
+   2 | type T = string | (
+   3 |   never
+     |   ~~~~~
+   4 | );
+---
+
+[TestNoRedundantTypeConstituentsRule/invalid-52 - 1]
+Diagnostic 1: overridden (1:20 - 1:26)
+Message: 'unknown' is overridden by other types in this intersection type.
+   1 | type T = string & (unknown);
+     |                    ~~~~~~~
+---
+
+[TestNoRedundantTypeConstituentsRule/invalid-53 - 1]
+Diagnostic 1: literalOverridden (1:10 - 1:10)
+Message: 0 is overridden by number in this union type.
+   1 | type T = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | number;
+     |          ~
+
+Diagnostic 2: literalOverridden (1:14 - 1:14)
+Message: 1 is overridden by number in this union type.
+   1 | type T = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | number;
+     |              ~
+
+Diagnostic 3: literalOverridden (1:18 - 1:18)
+Message: 2 is overridden by number in this union type.
+   1 | type T = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | number;
+     |                  ~
+
+Diagnostic 4: literalOverridden (1:22 - 1:22)
+Message: 3 is overridden by number in this union type.
+   1 | type T = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | number;
+     |                      ~
+
+Diagnostic 5: literalOverridden (1:26 - 1:26)
+Message: 4 is overridden by number in this union type.
+   1 | type T = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | number;
+     |                          ~
+
+Diagnostic 6: literalOverridden (1:30 - 1:30)
+Message: 5 is overridden by number in this union type.
+   1 | type T = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | number;
+     |                              ~
+
+Diagnostic 7: literalOverridden (1:34 - 1:34)
+Message: 6 is overridden by number in this union type.
+   1 | type T = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | number;
+     |                                  ~
+
+Diagnostic 8: literalOverridden (1:38 - 1:38)
+Message: 7 is overridden by number in this union type.
+   1 | type T = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | number;
+     |                                      ~
+
+Diagnostic 9: literalOverridden (1:42 - 1:42)
+Message: 8 is overridden by number in this union type.
+   1 | type T = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | number;
+     |                                          ~
+
+Diagnostic 10: literalOverridden (1:46 - 1:46)
+Message: 9 is overridden by number in this union type.
+   1 | type T = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | number;
+     |                                              ~
+---
+
+[TestNoRedundantTypeConstituentsRule/invalid-54 - 1]
+Diagnostic 1: literalOverridden (3:15 - 3:21)
+Message: "a | b" is overridden by string in this union type.
+   2 | type A = 'a | b';
+   3 | type Direct = 'a | b' | string;
+     |               ~~~~~~~
+   4 | type Alias = A | string;
+
+Diagnostic 2: literalOverridden (4:14 - 4:14)
+Message: "a | b" is overridden by string in this union type.
+   3 | type Direct = 'a | b' | string;
+   4 | type Alias = A | string;
+     |              ~
+   5 | type Bool = true | boolean;
+
+Diagnostic 3: literalOverridden (5:13 - 5:16)
+Message: true is overridden by boolean in this union type.
+   4 | type Alias = A | string;
+   5 | type Bool = true | boolean;
+     |             ~~~~
+   6 | type Big = 0x10n | bigint;
+
+Diagnostic 4: literalOverridden (6:12 - 6:16)
+Message: 16n is overridden by bigint in this union type.
+   5 | type Bool = true | boolean;
+   6 | type Big = 0x10n | bigint;
+     |            ~~~~~
+   7 |       
+---
+
+[TestNoRedundantTypeConstituentsRule/invalid-55 - 1]
+Diagnostic 1: primitiveOverridden (4:10 - 4:10)
+Message: number is overridden by the 1 | 2 in this intersection type.
+   3 | type B = 3 | 4;
+   4 | type T = A & B & number;
+     |          ~
+   5 |       
+
+Diagnostic 2: primitiveOverridden (4:14 - 4:14)
+Message: number is overridden by the 3 | 4 in this intersection type.
+   3 | type B = 3 | 4;
+   4 | type T = A & B & number;
+     |              ~
    5 |       
 ---

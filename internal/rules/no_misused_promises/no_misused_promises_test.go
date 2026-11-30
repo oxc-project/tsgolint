@@ -3,9 +3,105 @@ package no_misused_promises
 import (
 	"testing"
 
+	"github.com/microsoft/typescript-go/shim/ast"
+	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/rule_tester"
 	"github.com/typescript-eslint/tsgolint/internal/rules/fixtures"
 )
+
+func TestNoMisusedPromisesGenericOverloads(t *testing.T) {
+	t.Parallel()
+	const maxCreatedTypes = 4096
+	checkedRule := NoMisusedPromisesRule
+	checkedRule.Run = func(ctx rule.RuleContext, options any) rule.RuleListeners {
+		listeners := NoMisusedPromisesRule.Run(ctx, options)
+		for _, kind := range []ast.Kind{ast.KindCallExpression, ast.KindNewExpression} {
+			listener := listeners[kind]
+			listeners[kind] = func(node *ast.Node) {
+				before := ctx.TypeChecker.TypeCount
+				listener(node)
+				if created := ctx.TypeChecker.TypeCount - before; created > maxCreatedTypes {
+					t.Errorf("checking a call created %d types; expected at most %d", created, maxCreatedTypes)
+				}
+			}
+		}
+		return listeners
+	}
+	const declarations = `
+type EventName = 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 'j' | 'k' | 'l' | 'm' | 'n' | 'o' | 'p';
+type Hook = {
+  [K in EventName]: (event: Record<K, 1> | Record<K, 2>) => void;
+}[EventName];
+interface On {
+  (): void;
+  (pattern: 'start', hook: () => void): void;
+  <P extends string, M extends Hook>(pattern: P, matcher: M, hook: NoInfer<M>): void;
+}
+declare const on: On;
+interface OptionalOn {
+  (pattern: 'start', hook: () => void): void;
+  <P extends string, M extends Hook>(pattern: P, matcher: M | undefined, hook: NoInfer<M>): void;
+}
+declare const optionalOn: OptionalOn;
+interface AsyncOn {
+  (pattern: 'start', hook: () => void): void;
+  <P extends string, M extends Hook | (() => Promise<void>)>(pattern: P, matcher: M, hook?: NoInfer<M>): void;
+}
+declare const asyncOn: AsyncOn;
+interface NewOn {
+  new (pattern: 'start', hook: () => void): object;
+  new <P extends string, M extends Hook>(pattern: P, matcher: M, hook: NoInfer<M>): object;
+}
+declare const newOn: NewOn;
+`
+	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.minimal.json", t, &checkedRule, []rule_tester.ValidTestCase{
+		{Code: declarations + `on('start', () => {});`},
+		{Code: declarations + `on('start', () => {}, () => {});`},
+		{Code: declarations + `on();`},
+		{Code: declarations + `asyncOn('start', async () => {});`},
+		{Code: declarations + `new newOn('start', () => {});`},
+		{Code: `
+type Choice<K extends string> = (Record<K, 0> & (() => void)) | (Record<K, 1> & (() => void));
+declare function use(callback: () => void): void;
+declare function use<
+  A extends Choice<'a'>,
+  B extends Choice<'b'>,
+  C extends Choice<'c'>,
+  D extends Choice<'d'>,
+  E extends Choice<'e'>,
+  F extends Choice<'f'>,
+  G extends Choice<'g'>,
+  H extends Choice<'h'>,
+  I extends Choice<'i'>,
+  J extends Choice<'j'>,
+  K extends Choice<'k'>,
+  L extends Choice<'l'>,
+  M extends Choice<'m'>,
+  N extends Choice<'n'>
+>(callback: A & { kind: 'a' } & B & C & D & E & F & G & H & I & J & K & L & M & N & { kind: 'b' }): void;
+use(() => {});
+`},
+	}, []rule_tester.InvalidTestCase{
+		{
+			Code: declarations + `on('start', async () => {});`,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "voidReturnArgument"},
+			},
+		},
+		{
+			Code: declarations + `optionalOn('start', async () => {});`,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "voidReturnArgument"},
+			},
+		},
+		{
+			Code: declarations + `new newOn('start', async () => {});`,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "voidReturnArgument"},
+			},
+		},
+	})
+}
 
 func TestNoMisusedPromisesRule(t *testing.T) {
 	t.Parallel()
@@ -1080,6 +1176,152 @@ declare const useCallback: <T extends (...args: unknown[]) => unknown>(
 ) => T;
 useCallback<ReturnsVoid | ReturnsPromiseVoid>(async () => {});
     `},
+		{Code: `
+Promise.reject(3).finally(async () => {});
+    `},
+		{Code: `
+const f = 'finally';
+Promise.reject(3)[f](async () => {});
+    `},
+		{Code: `
+using a = {
+  [Symbol.dispose]() {},
+};
+      `},
+		{Code: `
+async function test() {
+  await using b = {
+    async [Symbol.asyncDispose]() {},
+  };
+}
+      `},
+		{Code: `
+using c = {
+  async [Symbol.asyncDispose]() {},
+};
+      `},
+		{Code: `
+declare const f: () => number | Promise<void>;
+if (f()) {
+}
+    `},
+		{
+			Code: `
+declare const f: () => boolean | Promise<boolean>;
+if (f()) {
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[NoMisusedPromisesOptions](`{"checksConditionals":{"flagUnions":"none"}}`),
+		},
+		{
+			Code: `
+declare const f: () => boolean | Promise<void>;
+if (f()) {
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[NoMisusedPromisesOptions](`{"checksConditionals":{"flagUnions":"none"}}`),
+		},
+		{
+			Code: `
+declare const f: () => boolean | Promise<void>;
+if (f()) {
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[NoMisusedPromisesOptions](`{"checksConditionals":{"flagUnions":"strict"}}`),
+		},
+		{
+			Code: `
+type MyUnion = number | string | undefined;
+type PromiseUnion = string | number;
+declare const f: () => MyUnion | Promise<PromiseUnion>;
+if (f()) {
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[NoMisusedPromisesOptions](`{"checksConditionals":{"flagUnions":"strict"}}`),
+		},
+		{
+			Code: `
+declare const f: () => number | string | Promise<number> | Promise<boolean>;
+if (f()) {
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[NoMisusedPromisesOptions](`{"checksConditionals":{"flagUnions":"strict"}}`),
+		},
+		{
+			Code: `
+declare const f: () => string[] | Promise<number[]>;
+if (f()) {
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[NoMisusedPromisesOptions](`{"checksConditionals":{"flagUnions":"strict"}}`),
+		},
+		{
+			Code: `
+declare const f: () => [number, string] | Promise<[string, number]>;
+if (f()) {
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[NoMisusedPromisesOptions](`{"checksConditionals":{"flagUnions":"strict"}}`),
+		},
+		{
+			Code: `
+declare const f: () => (() => void) | Promise<() => number>;
+if (f()) {
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[NoMisusedPromisesOptions](`{"checksConditionals":{"flagUnions":"strict"}}`),
+		},
+		{
+			Code: `
+interface MyInterface {
+  name: string;
+}
+
+interface PromiseInterface {
+  age: string;
+}
+
+declare const f: () => MyInterface | Promise<PromiseInterface>;
+if (f()) {
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[NoMisusedPromisesOptions](`{"checksConditionals":{"flagUnions":"strict"}}`),
+		},
+		{
+			Code: `
+type Recursive = Promise<Recursive>;
+declare const f: () => boolean | Recursive;
+if (f()) {
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[NoMisusedPromisesOptions](`{"checksConditionals":{"flagUnions":"strict"}}`),
+		},
+		{
+			Code: `
+declare const f: boolean | string;
+if (f()) {
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[NoMisusedPromisesOptions](`{"checksConditionals":{"flagUnions":"all"}}`),
+		},
+		{
+			Code: `
+const fn: () => Promise<boolean> | boolean = () => Promise.resolve(true);
+if (await fn()) {
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[NoMisusedPromisesOptions](`{"checksConditionals":{"flagUnions":"all"}}`),
+		},
+		{
+			Code: `
+type MyUnion = number | string;
+type PromiseUnion = string | number | undefined;
+declare const f: () => MyUnion | Promise<PromiseUnion>;
+if (f()) {
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[NoMisusedPromisesOptions](`{"checksConditionals":{"flagUnions":"strict"}}`),
+		},
 		{Code: `if (process.env.SKIP) { return x; }`},
 		{Code: `
 const sent: string[] = [];
@@ -1105,6 +1347,26 @@ function returned(): Promise<void> {
 }
 (sent.push('c'), pending);
     `},
+		{Code: `
+let pending: Promise<void> | undefined;
+pending = Promise.resolve();
+    `},
+		{Code: `
+declare function on(cb: () => void): void;
+declare function on(cb: () => void, label: string): void;
+declare function on(cb: () => Promise<void>, label: number): void;
+on(async () => {});
+    `},
+		{
+			Code: `
+const resource = {
+  async [Symbol.dispose]() {},
+};
+using handle = resource;
+const typed: Disposable = resource;
+      `,
+			Options: rule_tester.OptionsFromJSON[NoMisusedPromisesOptions](`{"checksVoidReturn": {"variables": false}}`),
+		},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
@@ -2723,6 +2985,272 @@ const obj: O = {
 		},
 		{
 			Code: `
+type A = { f: () => void } | undefined;
+const a: A = {
+  async f() {},
+};
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "voidReturnProperty",
+					Line:      4,
+					Column:    3,
+					EndLine:   4,
+					EndColumn: 10,
+				},
+			},
+		},
+		{
+			Code: `
+interface Disposable {
+  [Symbol.dispose](): void;
+}
+
+const a = {
+  async [Symbol.dispose]() {},
+};
+const b: Disposable = a;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "voidReturnVariable",
+					Line:      9,
+					Column:    23,
+					EndLine:   9,
+					EndColumn: 24,
+				},
+			},
+		},
+		{
+			Code: `
+using c = {
+  async [Symbol.dispose]() {},
+};
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "voidReturnVariable",
+					Line:      2,
+					Column:    11,
+					EndLine:   4,
+					EndColumn: 2,
+				},
+			},
+		},
+		{
+			Code: `
+const d = {
+  async [Symbol.dispose]() {},
+};
+using e = d;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "voidReturnVariable",
+					Line:      5,
+					Column:    11,
+					EndLine:   5,
+					EndColumn: 12,
+				},
+			},
+		},
+		{
+			Code: `
+declare const f: () => number | Promise<number>;
+if (f()) {
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[NoMisusedPromisesOptions](`{"checksConditionals":{"flagUnions":"strict"}}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "conditional",
+					Line:      3,
+					Column:    5,
+					EndLine:   3,
+					EndColumn: 8,
+				},
+			},
+		},
+		{
+			Code: `
+declare const f: () => number | string | Promise<number> | Promise<string>;
+if (f()) {
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[NoMisusedPromisesOptions](`{"checksConditionals":{"flagUnions":"strict"}}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "conditional",
+					Line:      3,
+					Column:    5,
+					EndLine:   3,
+					EndColumn: 8,
+				},
+			},
+		},
+		{
+			Code: `
+type MyUnion = number | string | undefined;
+declare const f: () => MyUnion | Promise<MyUnion>;
+if (f()) {
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[NoMisusedPromisesOptions](`{"checksConditionals":{"flagUnions":"strict"}}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "conditional",
+					Line:      4,
+					Column:    5,
+					EndLine:   4,
+					EndColumn: 8,
+				},
+			},
+		},
+		{
+			Code: `
+declare const f: () => string[] | Promise<string[]>;
+if (f()) {
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[NoMisusedPromisesOptions](`{"checksConditionals":{"flagUnions":"strict"}}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "conditional",
+					Line:      3,
+					Column:    5,
+					EndLine:   3,
+					EndColumn: 8,
+				},
+			},
+		},
+		{
+			Code: `
+declare const f: () => [number, string] | Promise<[number, string]>;
+if (f()) {
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[NoMisusedPromisesOptions](`{"checksConditionals":{"flagUnions":"strict"}}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "conditional",
+					Line:      3,
+					Column:    5,
+					EndLine:   3,
+					EndColumn: 8,
+				},
+			},
+		},
+		{
+			Code: `
+declare const f: () => (() => void) | Promise<() => void>;
+if (f()) {
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[NoMisusedPromisesOptions](`{"checksConditionals":{"flagUnions":"strict"}}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "conditional",
+					Line:      3,
+					Column:    5,
+					EndLine:   3,
+					EndColumn: 8,
+				},
+			},
+		},
+		{
+			Code: `
+interface MyInterface {
+  name: string;
+}
+declare const f: () => MyInterface | Promise<MyInterface>;
+if (f()) {
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[NoMisusedPromisesOptions](`{"checksConditionals":{"flagUnions":"strict"}}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "conditional",
+					Line:      6,
+					Column:    5,
+					EndLine:   6,
+					EndColumn: 8,
+				},
+			},
+		},
+		{
+			Code: `
+type MyType<T> = { value: T };
+declare const f: () => MyType<number> | Promise<MyType<number>>;
+if (f()) {
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[NoMisusedPromisesOptions](`{"checksConditionals":{"flagUnions":"strict"}}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "conditional",
+					Line:      4,
+					Column:    5,
+					EndLine:   4,
+					EndColumn: 8,
+				},
+			},
+		},
+		{
+			Code: `
+type T = number | string | undefined;
+declare const f: () => T | Promise<T>;
+if (f()) {
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[NoMisusedPromisesOptions](`{"checksConditionals":{"flagUnions":"strict"}}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "conditional",
+					Line:      4,
+					Column:    5,
+					EndLine:   4,
+					EndColumn: 8,
+				},
+			},
+		},
+		{
+			Code: `
+type MyType<T> = { value: T };
+type PromiseType<T> = { value: T };
+declare const f: () => MyType<number> | Promise<PromiseType<number>>;
+if (f()) {
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[NoMisusedPromisesOptions](`{"checksConditionals":{"flagUnions":"strict"}}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "conditional",
+					Line:      5,
+					Column:    5,
+					EndLine:   5,
+					EndColumn: 8,
+				},
+			},
+		},
+		{
+			Code: `
+declare const f: () => boolean | Promise<void>;
+if (f()) {
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[NoMisusedPromisesOptions](`{"checksConditionals":{"flagUnions":"all"}}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "conditional",
+					Line:      3,
+					Column:    5,
+					EndLine:   3,
+					EndColumn: 8,
+				},
+			},
+		},
+		{
+			Code: `
 declare function on(this: void, ...callbacks: Array<() => void>): void;
 on(async () => {}, async () => {});
       `,
@@ -2883,6 +3411,44 @@ if (sent.push('a'), pending) {}
 				{MessageId: "conditional", Line: 4},
 				{MessageId: "conditional", Line: 5},
 				{MessageId: "conditional", Line: 6},
+			},
+		},
+		{
+			Code: `
+function f<T extends Promise<number> | string>(x: T | undefined) {
+  if (x) {
+  }
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[NoMisusedPromisesOptions](`{"checksConditionals":{"flagUnions":"all"}}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "conditional",
+					Line:      3,
+					Column:    7,
+					EndLine:   3,
+					EndColumn: 8,
+				},
+			},
+		},
+		{
+			Code: `
+let pending: Promise<void> | undefined;
+if (pending = Promise.resolve()) {}
+while ((pending = Promise.resolve())) {}
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "conditional", Line: 3, Column: 5},
+				{MessageId: "conditional", Line: 4, Column: 9},
+			},
+		},
+		{
+			Code: `
+declare const x: { finally(cb: () => void): void };
+x.finally(async () => {});
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "voidReturnArgument", Line: 3},
 			},
 		},
 	})

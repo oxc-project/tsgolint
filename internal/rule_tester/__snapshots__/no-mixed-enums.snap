@@ -194,3 +194,39 @@ Message: Mixing number and string enums can be confusing.
      |           ~~~
   13 |     }
 ---
+
+[TestNoMixedEnumsRule/invalid-21 - 1]
+Diagnostic 1: mixed (7:7 - 7:9)
+Message: Mixing number and string enums can be confusing.
+   6 |   A = 1,
+   7 |   B = 'b',
+     |       ~~~
+   8 | }
+---
+
+[TestNoMixedEnumsRule/invalid-22 - 1]
+Diagnostic 1: mixed (5:9 - 5:11)
+Message: Mixing number and string enums can be confusing.
+   4 |     A = 0,
+   5 |     B = 'b',
+     |         ~~~
+   6 |   }
+---
+
+[TestNoMixedEnumsRule/invalid-23 - 1]
+Diagnostic 1: mixed (6:7 - 6:9)
+Message: Mixing number and string enums can be confusing.
+   5 |   B = n(),
+   6 |   C = 'c',
+     |       ~~~
+   7 | }
+---
+
+[TestNoMixedEnumsRule/invalid-24 - 1]
+Diagnostic 1: mixed (5:5 - 5:7)
+Message: Mixing number and string enums can be confusing.
+   4 |   B = (
+   5 |     'b'
+     |     ~~~
+   6 |   ),
+---

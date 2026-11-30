@@ -544,3 +544,13 @@ Help: Remove the `return` statement.
      |          ~~~~~~~~~~~~~
    9 | }
 ---
+
+[TestNoConfusingVoidExpression/invalid-57 - 1]
+Diagnostic 1: invalidVoidExprArrow (4:28 - 4:32)
+Message: Returning a void expression from an arrow function shorthand is forbidden.
+Help: Add braces to the arrow function.
+   3 | type Callback = (() => void) & ((x: number) => void);
+   4 | const cb: Callback = () => run();
+     |                            ~~~~~
+   5 |       
+---

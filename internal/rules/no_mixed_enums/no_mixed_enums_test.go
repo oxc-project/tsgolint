@@ -248,6 +248,35 @@ namespace Different {
   }
 }
     `},
+		{Code: `
+enum Foo {}
+enum Foo {
+  A = 1,
+}
+    `},
+		{
+			Code: `
+/// <reference path="./enum-global.ts" />
+enum MixedEnumsGlobal {
+  B = 'b',
+}
+      `,
+			Files: map[string]string{
+				"enum-global.ts": `
+enum MixedEnumsGlobal {
+  A = 0,
+}
+        `,
+			},
+		},
+		{Code: `
+export {};
+declare module './mixed-enums-decl' {
+  enum Enum {
+    Numeric = 0,
+  }
+}
+    `},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
@@ -651,6 +680,77 @@ namespace Outer {
 					Line:      12,
 					Column:    11,
 					EndColumn: 14,
+				},
+			},
+		},
+		{
+			Code: `
+namespace Bar {
+  export const x = 1;
+}
+enum Bar {
+  A = 1,
+  B = 'b',
+}
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "mixed",
+					Line:      7,
+					Column:    7,
+				},
+			},
+		},
+		{
+			Code: `
+with ({}) {
+  enum E {
+    A = 0,
+    B = 'b',
+  }
+}
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "mixed",
+					Line:      5,
+					Column:    9,
+				},
+			},
+		},
+		{
+			Code: `
+declare function n(): any;
+enum E {
+  A = 0,
+  B = n(),
+  C = 'c',
+}
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "mixed",
+					Line:      6,
+					Column:    7,
+				},
+			},
+		},
+		{
+			Code: `
+enum E {
+  A = 0,
+  B = (
+    'b'
+  ),
+}
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "mixed",
+					Line:      5,
+					Column:    5,
+					EndLine:   5,
+					EndColumn: 8,
 				},
 			},
 		},

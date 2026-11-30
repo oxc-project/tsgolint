@@ -1,4 +1,55 @@
 
+[TestNoMisusedPromisesGenericOverloads/invalid-0 - 1]
+Diagnostic 1: voidReturnArgument (27:22 - 27:23)
+Message: Promise returned in function argument where a void return was expected.
+  26 | declare const newOn: NewOn;
+  27 | on('start', async () => {});
+     |                      ~~
+  Label: This callback has type `() => Promise<void>`. (27:22 - 27:23)
+  26 | declare const newOn: NewOn;
+  27 | on('start', async () => {});
+     |                      ^^ This callback has type `() => Promise<void>`.
+  Label: This context accepts a `void`-returning callback through type `M`. (9:59 - 9:59)
+   8 |   (pattern: 'start', hook: () => void): void;
+   9 |   <P extends string, M extends Hook>(pattern: P, matcher: M, hook: NoInfer<M>): void;
+     |                                                           ^ This context accepts a `void`-returning callback through type `M`.
+  10 | }
+---
+
+[TestNoMisusedPromisesGenericOverloads/invalid-1 - 1]
+Diagnostic 1: voidReturnArgument (27:30 - 27:31)
+Message: Promise returned in function argument where a void return was expected.
+  26 | declare const newOn: NewOn;
+  27 | optionalOn('start', async () => {});
+     |                              ~~
+  Label: This callback has type `() => Promise<void>`. (27:30 - 27:31)
+  26 | declare const newOn: NewOn;
+  27 | optionalOn('start', async () => {});
+     |                              ^^ This callback has type `() => Promise<void>`.
+  Label: This context accepts a `void`-returning callback through type `M | undefined`. (14:59 - 14:71)
+  13 |   (pattern: 'start', hook: () => void): void;
+  14 |   <P extends string, M extends Hook>(pattern: P, matcher: M | undefined, hook: NoInfer<M>): void;
+     |                                                           ^^^^^^^^^^^^^ This context accepts a `void`-returning callback through type `M | undefined`.
+  15 | }
+---
+
+[TestNoMisusedPromisesGenericOverloads/invalid-2 - 1]
+Diagnostic 1: voidReturnArgument (27:29 - 27:30)
+Message: Promise returned in function argument where a void return was expected.
+  26 | declare const newOn: NewOn;
+  27 | new newOn('start', async () => {});
+     |                             ~~
+  Label: This callback has type `() => Promise<void>`. (27:29 - 27:30)
+  26 | declare const newOn: NewOn;
+  27 | new newOn('start', async () => {});
+     |                             ^^ This callback has type `() => Promise<void>`.
+  Label: This context accepts a `void`-returning callback through type `M`. (24:63 - 24:63)
+  23 |   new (pattern: 'start', hook: () => void): object;
+  24 |   new <P extends string, M extends Hook>(pattern: P, matcher: M, hook: NoInfer<M>): object;
+     |                                                               ^ This context accepts a `void`-returning callback through type `M`.
+  25 | }
+---
+
 [TestNoMisusedPromisesRule/invalid-0 - 1]
 Diagnostic 1: conditional (2:5 - 2:21)
 Message: Expected non-Promise value in a boolean conditional.
@@ -1811,6 +1862,234 @@ Message: Promise-returning function provided to property where a void return was
 ---
 
 [TestNoMisusedPromisesRule/invalid-90 - 1]
+Diagnostic 1: voidReturnProperty (4:3 - 4:9)
+Message: Promise-returning function provided to property where a void return was expected.
+   3 | const a: A = {
+   4 |   async f() {},
+     |   ~~~~~~~
+   5 | };
+  Label: This callback has type `() => Promise<void>`. (4:3 - 4:9)
+   3 | const a: A = {
+   4 |   async f() {},
+     |   ^^^^^^^ This callback has type `() => Promise<void>`.
+   5 | };
+  Label: This context accepts a `void`-returning callback through type `() => void`. (2:15 - 2:24)
+   1 | 
+   2 | type A = { f: () => void } | undefined;
+     |               ^^^^^^^^^^ This context accepts a `void`-returning callback through type `() => void`.
+   3 | const a: A = {
+---
+
+[TestNoMisusedPromisesRule/invalid-91 - 1]
+Diagnostic 1: voidReturnVariable (9:23 - 9:23)
+Message: Promise-returning function provided to variable where a void return was expected.
+   8 | };
+   9 | const b: Disposable = a;
+     |                       ~
+  10 |       
+  Label: This expression has type `{ [Symbol.dispose](): Promise<void>; }`. (9:23 - 9:23)
+   8 | };
+   9 | const b: Disposable = a;
+     |                       ^ This expression has type `{ [Symbol.dispose](): Promise<void>; }`.
+  10 |       
+  Label: This context accepts a `void`-returning callback through type `Disposable`. (9:10 - 9:19)
+   8 | };
+   9 | const b: Disposable = a;
+     |          ^^^^^^^^^^ This context accepts a `void`-returning callback through type `Disposable`.
+  10 |       
+---
+
+[TestNoMisusedPromisesRule/invalid-92 - 1]
+Diagnostic 1: voidReturnVariable (2:11 - 4:1)
+Message: Promise-returning function provided to variable where a void return was expected.
+   1 | 
+   2 | using c = {
+     |           ~
+   3 |   async [Symbol.dispose]() {},
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   4 | };
+     | ~
+   5 |       
+  Label: This expression has type `{ [Symbol.dispose](): Promise<void>; }`. (2:11 - 4:1)
+   1 | 
+   2 | using c = {
+     |           ^ This expression has type `{ [Symbol.dispose](): Promise<void>; }`.
+   3 |   async [Symbol.dispose]() {},
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ This expression has type `{ [Symbol.dispose](): Promise<void>; }`.
+   4 | };
+     | ^ This expression has type `{ [Symbol.dispose](): Promise<void>; }`.
+   5 |       
+---
+
+[TestNoMisusedPromisesRule/invalid-93 - 1]
+Diagnostic 1: voidReturnVariable (5:11 - 5:11)
+Message: Promise-returning function provided to variable where a void return was expected.
+   4 | };
+   5 | using e = d;
+     |           ~
+   6 |       
+  Label: This expression has type `{ [Symbol.dispose](): Promise<void>; }`. (5:11 - 5:11)
+   4 | };
+   5 | using e = d;
+     |           ^ This expression has type `{ [Symbol.dispose](): Promise<void>; }`.
+   6 |       
+---
+
+[TestNoMisusedPromisesRule/invalid-94 - 1]
+Diagnostic 1: conditional (3:5 - 3:7)
+Message: Expected non-Promise value in a boolean conditional.
+   2 | declare const f: () => number | Promise<number>;
+   3 | if (f()) {
+     |     ~~~
+   4 | }
+  Label: This expression has type `number | Promise<number>`. (3:5 - 3:7)
+   2 | declare const f: () => number | Promise<number>;
+   3 | if (f()) {
+     |     ^^^ This expression has type `number | Promise<number>`.
+   4 | }
+---
+
+[TestNoMisusedPromisesRule/invalid-95 - 1]
+Diagnostic 1: conditional (3:5 - 3:7)
+Message: Expected non-Promise value in a boolean conditional.
+   2 | declare const f: () => number | string | Promise<number> | Promise<string>;
+   3 | if (f()) {
+     |     ~~~
+   4 | }
+  Label: This expression has type `string | number | Promise<string> | Promise<number>`. (3:5 - 3:7)
+   2 | declare const f: () => number | string | Promise<number> | Promise<string>;
+   3 | if (f()) {
+     |     ^^^ This expression has type `string | number | Promise<string> | Promise<number>`.
+   4 | }
+---
+
+[TestNoMisusedPromisesRule/invalid-96 - 1]
+Diagnostic 1: conditional (4:5 - 4:7)
+Message: Expected non-Promise value in a boolean conditional.
+   3 | declare const f: () => MyUnion | Promise<MyUnion>;
+   4 | if (f()) {
+     |     ~~~
+   5 | }
+  Label: This expression has type `Promise<MyUnion> | MyUnion`. (4:5 - 4:7)
+   3 | declare const f: () => MyUnion | Promise<MyUnion>;
+   4 | if (f()) {
+     |     ^^^ This expression has type `Promise<MyUnion> | MyUnion`.
+   5 | }
+---
+
+[TestNoMisusedPromisesRule/invalid-97 - 1]
+Diagnostic 1: conditional (3:5 - 3:7)
+Message: Expected non-Promise value in a boolean conditional.
+   2 | declare const f: () => string[] | Promise<string[]>;
+   3 | if (f()) {
+     |     ~~~
+   4 | }
+  Label: This expression has type `string[] | Promise<string[]>`. (3:5 - 3:7)
+   2 | declare const f: () => string[] | Promise<string[]>;
+   3 | if (f()) {
+     |     ^^^ This expression has type `string[] | Promise<string[]>`.
+   4 | }
+---
+
+[TestNoMisusedPromisesRule/invalid-98 - 1]
+Diagnostic 1: conditional (3:5 - 3:7)
+Message: Expected non-Promise value in a boolean conditional.
+   2 | declare const f: () => [number, string] | Promise<[number, string]>;
+   3 | if (f()) {
+     |     ~~~
+   4 | }
+  Label: This expression has type `Promise<[number, string]> | [number, string]`. (3:5 - 3:7)
+   2 | declare const f: () => [number, string] | Promise<[number, string]>;
+   3 | if (f()) {
+     |     ^^^ This expression has type `Promise<[number, string]> | [number, string]`.
+   4 | }
+---
+
+[TestNoMisusedPromisesRule/invalid-99 - 1]
+Diagnostic 1: conditional (3:5 - 3:7)
+Message: Expected non-Promise value in a boolean conditional.
+   2 | declare const f: () => (() => void) | Promise<() => void>;
+   3 | if (f()) {
+     |     ~~~
+   4 | }
+  Label: This expression has type `Promise<() => void> | (() => void)`. (3:5 - 3:7)
+   2 | declare const f: () => (() => void) | Promise<() => void>;
+   3 | if (f()) {
+     |     ^^^ This expression has type `Promise<() => void> | (() => void)`.
+   4 | }
+---
+
+[TestNoMisusedPromisesRule/invalid-100 - 1]
+Diagnostic 1: conditional (6:5 - 6:7)
+Message: Expected non-Promise value in a boolean conditional.
+   5 | declare const f: () => MyInterface | Promise<MyInterface>;
+   6 | if (f()) {
+     |     ~~~
+   7 | }
+  Label: This expression has type `MyInterface | Promise<MyInterface>`. (6:5 - 6:7)
+   5 | declare const f: () => MyInterface | Promise<MyInterface>;
+   6 | if (f()) {
+     |     ^^^ This expression has type `MyInterface | Promise<MyInterface>`.
+   7 | }
+---
+
+[TestNoMisusedPromisesRule/invalid-101 - 1]
+Diagnostic 1: conditional (4:5 - 4:7)
+Message: Expected non-Promise value in a boolean conditional.
+   3 | declare const f: () => MyType<number> | Promise<MyType<number>>;
+   4 | if (f()) {
+     |     ~~~
+   5 | }
+  Label: This expression has type `MyType<number> | Promise<MyType<number>>`. (4:5 - 4:7)
+   3 | declare const f: () => MyType<number> | Promise<MyType<number>>;
+   4 | if (f()) {
+     |     ^^^ This expression has type `MyType<number> | Promise<MyType<number>>`.
+   5 | }
+---
+
+[TestNoMisusedPromisesRule/invalid-102 - 1]
+Diagnostic 1: conditional (4:5 - 4:7)
+Message: Expected non-Promise value in a boolean conditional.
+   3 | declare const f: () => T | Promise<T>;
+   4 | if (f()) {
+     |     ~~~
+   5 | }
+  Label: This expression has type `Promise<T> | T`. (4:5 - 4:7)
+   3 | declare const f: () => T | Promise<T>;
+   4 | if (f()) {
+     |     ^^^ This expression has type `Promise<T> | T`.
+   5 | }
+---
+
+[TestNoMisusedPromisesRule/invalid-103 - 1]
+Diagnostic 1: conditional (5:5 - 5:7)
+Message: Expected non-Promise value in a boolean conditional.
+   4 | declare const f: () => MyType<number> | Promise<PromiseType<number>>;
+   5 | if (f()) {
+     |     ~~~
+   6 | }
+  Label: This expression has type `MyType<number> | Promise<PromiseType<number>>`. (5:5 - 5:7)
+   4 | declare const f: () => MyType<number> | Promise<PromiseType<number>>;
+   5 | if (f()) {
+     |     ^^^ This expression has type `MyType<number> | Promise<PromiseType<number>>`.
+   6 | }
+---
+
+[TestNoMisusedPromisesRule/invalid-104 - 1]
+Diagnostic 1: conditional (3:5 - 3:7)
+Message: Expected non-Promise value in a boolean conditional.
+   2 | declare const f: () => boolean | Promise<void>;
+   3 | if (f()) {
+     |     ~~~
+   4 | }
+  Label: This expression has type `boolean | Promise<void>`. (3:5 - 3:7)
+   2 | declare const f: () => boolean | Promise<void>;
+   3 | if (f()) {
+     |     ^^^ This expression has type `boolean | Promise<void>`.
+   4 | }
+---
+
+[TestNoMisusedPromisesRule/invalid-105 - 1]
 Diagnostic 1: voidReturnArgument (3:13 - 3:14)
 Message: Promise returned in function argument where a void return was expected.
    2 | declare function on(this: void, ...callbacks: Array<() => void>): void;
@@ -1846,7 +2125,7 @@ Message: Promise returned in function argument where a void return was expected.
    3 | on(async () => {}, async () => {});
 ---
 
-[TestNoMisusedPromisesRule/invalid-91 - 1]
+[TestNoMisusedPromisesRule/invalid-106 - 1]
 Diagnostic 1: voidReturnReturnValue (10:12 - 10:24)
 Message: Promise-returning function provided to return value where a void return was expected.
    9 |   get handler() {
@@ -1860,7 +2139,7 @@ Message: Promise-returning function provided to return value where a void return
   11 |   }
 ---
 
-[TestNoMisusedPromisesRule/invalid-92 - 1]
+[TestNoMisusedPromisesRule/invalid-107 - 1]
 Diagnostic 1: voidReturnArgument (4:11 - 4:18)
 Message: Promise returned in function argument where a void return was expected.
    3 | function f<T extends () => Promise<void>>(t: T) {
@@ -1879,7 +2158,7 @@ Message: Promise returned in function argument where a void return was expected.
    3 | function f<T extends () => Promise<void>>(t: T) {
 ---
 
-[TestNoMisusedPromisesRule/invalid-93 - 1]
+[TestNoMisusedPromisesRule/invalid-108 - 1]
 Diagnostic 1: voidReturnVariable (3:26 - 3:33)
 Message: Promise-returning function provided to variable where a void return was expected.
    2 | function f<T extends () => Promise<void>>(t: T) {
@@ -1898,7 +2177,7 @@ Message: Promise-returning function provided to variable where a void return was
    4 | }
 ---
 
-[TestNoMisusedPromisesRule/invalid-94 - 1]
+[TestNoMisusedPromisesRule/invalid-109 - 1]
 Diagnostic 1: voidReturnArgument (6:9 - 6:17)
 Message: Promise returned in function argument where a void return was expected.
    5 | declare function takesCb(cb: () => void): void;
@@ -1951,7 +2230,7 @@ Message: Promise-returning function provided to variable where a void return was
    9 |       
 ---
 
-[TestNoMisusedPromisesRule/invalid-95 - 1]
+[TestNoMisusedPromisesRule/invalid-110 - 1]
 Diagnostic 1: voidReturnArgument (6:9 - 6:11)
 Message: Promise returned in function argument where a void return was expected.
    5 | declare function takesCb(cb: () => void): void;
@@ -1970,7 +2249,7 @@ Message: Promise returned in function argument where a void return was expected.
    6 | takesCb(123);
 ---
 
-[TestNoMisusedPromisesRule/invalid-96 - 1]
+[TestNoMisusedPromisesRule/invalid-111 - 1]
 Diagnostic 1: voidReturnArgument (6:9 - 6:14)
 Message: Promise returned in function argument where a void return was expected.
    5 | declare function takesCb(cb: () => void): void;
@@ -2006,7 +2285,7 @@ Message: Promise-returning function provided to variable where a void return was
    8 |       
 ---
 
-[TestNoMisusedPromisesRule/invalid-97 - 1]
+[TestNoMisusedPromisesRule/invalid-112 - 1]
 Diagnostic 1: conditional (4:2 - 4:24)
 Message: Expected non-Promise value in a boolean conditional.
    3 | declare const pending: Promise<void>;
@@ -2020,7 +2299,7 @@ Message: Expected non-Promise value in a boolean conditional.
    5 |       
 ---
 
-[TestNoMisusedPromisesRule/invalid-98 - 1]
+[TestNoMisusedPromisesRule/invalid-113 - 1]
 Diagnostic 1: conditional (4:2 - 4:24)
 Message: Expected non-Promise value in a boolean conditional.
    3 | declare const pending: Promise<void>;
@@ -2034,7 +2313,7 @@ Message: Expected non-Promise value in a boolean conditional.
    5 |       
 ---
 
-[TestNoMisusedPromisesRule/invalid-99 - 1]
+[TestNoMisusedPromisesRule/invalid-114 - 1]
 Diagnostic 1: conditional (4:5 - 4:27)
 Message: Expected non-Promise value in a boolean conditional.
    3 | declare const pending: Promise<void>;
@@ -2068,4 +2347,63 @@ Message: Expected non-Promise value in a boolean conditional.
    5 | !(sent.push('b'), pending);
    6 | (sent.push('c'), pending) && true;
      |  ^^^^^^^^^^^^^^^^^^^^^^^ This expression has type `Promise<void>`.
+---
+
+[TestNoMisusedPromisesRule/invalid-115 - 1]
+Diagnostic 1: conditional (3:7 - 3:7)
+Message: Expected non-Promise value in a boolean conditional.
+   2 | function f<T extends Promise<number> | string>(x: T | undefined) {
+   3 |   if (x) {
+     |       ~
+   4 |   }
+  Label: This expression has type `T | undefined`. (3:7 - 3:7)
+   2 | function f<T extends Promise<number> | string>(x: T | undefined) {
+   3 |   if (x) {
+     |       ^ This expression has type `T | undefined`.
+   4 |   }
+---
+
+[TestNoMisusedPromisesRule/invalid-116 - 1]
+Diagnostic 1: conditional (3:5 - 3:31)
+Message: Expected non-Promise value in a boolean conditional.
+   2 | let pending: Promise<void> | undefined;
+   3 | if (pending = Promise.resolve()) {}
+     |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   4 | while ((pending = Promise.resolve())) {}
+  Label: This expression has type `Promise<void>`. (3:5 - 3:31)
+   2 | let pending: Promise<void> | undefined;
+   3 | if (pending = Promise.resolve()) {}
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^ This expression has type `Promise<void>`.
+   4 | while ((pending = Promise.resolve())) {}
+
+Diagnostic 2: conditional (4:9 - 4:35)
+Message: Expected non-Promise value in a boolean conditional.
+   3 | if (pending = Promise.resolve()) {}
+   4 | while ((pending = Promise.resolve())) {}
+     |         ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   5 |       
+  Label: This expression has type `Promise<void>`. (4:9 - 4:35)
+   3 | if (pending = Promise.resolve()) {}
+   4 | while ((pending = Promise.resolve())) {}
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^ This expression has type `Promise<void>`.
+   5 |       
+---
+
+[TestNoMisusedPromisesRule/invalid-117 - 1]
+Diagnostic 1: voidReturnArgument (3:20 - 3:21)
+Message: Promise returned in function argument where a void return was expected.
+   2 | declare const x: { finally(cb: () => void): void };
+   3 | x.finally(async () => {});
+     |                    ~~
+   4 |       
+  Label: This callback has type `() => Promise<void>`. (3:20 - 3:21)
+   2 | declare const x: { finally(cb: () => void): void };
+   3 | x.finally(async () => {});
+     |                    ^^ This callback has type `() => Promise<void>`.
+   4 |       
+  Label: This context accepts a `void`-returning callback through type `() => void`. (2:32 - 2:41)
+   1 | 
+   2 | declare const x: { finally(cb: () => void): void };
+     |                                ^^^^^^^^^^ This context accepts a `void`-returning callback through type `() => void`.
+   3 | x.finally(async () => {});
 ---

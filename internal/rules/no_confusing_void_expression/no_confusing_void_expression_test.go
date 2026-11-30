@@ -406,6 +406,14 @@ test((() => {
       `,
 			Options: rule_tester.OptionsFromJSON[NoConfusingVoidExpressionOptions](`{"ignoreVoidReturningFunctions": true}`),
 		},
+		{
+			Code: `
+declare function run(): void;
+type Callback = (() => void) & { marker?: true };
+const cb: Callback = () => run();
+      `,
+			Options: rule_tester.OptionsFromJSON[NoConfusingVoidExpressionOptions](`{"ignoreVoidReturningFunctions": true}`),
+		},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
@@ -1387,6 +1395,27 @@ function test(arg?: string): any | void {
 					MessageId: "invalidVoidExprReturnLast",
 					Line:      8,
 					Column:    10,
+				},
+			},
+		},
+		{
+			Code: `
+declare function run(): void;
+type Callback = (() => void) & ((x: number) => void);
+const cb: Callback = () => run();
+      `,
+			Output: []string{`
+declare function run(): void;
+type Callback = (() => void) & ((x: number) => void);
+const cb: Callback = () =>{  run(); };
+      `,
+			},
+			Options: rule_tester.OptionsFromJSON[NoConfusingVoidExpressionOptions](`{"ignoreVoidReturningFunctions": true}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "invalidVoidExprArrow",
+					Line:      4,
+					Column:    28,
 				},
 			},
 		},

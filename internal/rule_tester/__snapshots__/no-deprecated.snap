@@ -1342,6 +1342,24 @@ Message: `normalVariable` is deprecated.
 ---
 
 [TestNoDeprecatedRule/invalid-151 - 1]
+Diagnostic 1: deprecatedWithReason (9:11 - 9:16)
+Message: `method` is deprecated. Use other.
+   8 | }
+   9 | new Sub().method();
+     |           ~~~~~~
+  10 |       
+---
+
+[TestNoDeprecatedRule/invalid-152 - 1]
+Diagnostic 1: deprecatedWithReason (10:10 - 10:14)
+Message: `value` is deprecated. Use other.
+   9 | declare const override: Override;
+  10 | override.value;
+     |          ~~~~~
+  11 |       
+---
+
+[TestNoDeprecatedRule/invalid-153 - 1]
 Diagnostic 1: deprecated (2:1 - 2:18)
 Message: `deprecatedVariable` is deprecated.
    1 | import { deprecatedVariable } from './deprecated';
@@ -1349,7 +1367,7 @@ Message: `deprecatedVariable` is deprecated.
      | ~~~~~~~~~~~~~~~~~~
 ---
 
-[TestNoDeprecatedRule/invalid-152 - 1]
+[TestNoDeprecatedRule/invalid-154 - 1]
 Diagnostic 1: deprecatedWithReason (7:1 - 7:8)
 Message: `oldConst` is deprecated. Use replacementConst instead.
    6 | var oldVar = 1;
@@ -1371,7 +1389,7 @@ Message: `oldVar` is deprecated. Use replacementVar instead.
      | ~~~~~~
 ---
 
-[TestNoDeprecatedRule/invalid-153 - 1]
+[TestNoDeprecatedRule/invalid-155 - 1]
 Diagnostic 1: deprecatedWithReason (2:1 - 2:6)
 Message: `constA` is deprecated. reason for constA
    1 | import { constA, constMultiline, constTyped, letA, constReexported, constInline } from './variable-reasons';
@@ -1414,7 +1432,7 @@ Message: `constInline` is deprecated. reason for constInline
      | ~~~~~~~~~~~
 ---
 
-[TestNoDeprecatedRule/invalid-154 - 1]
+[TestNoDeprecatedRule/invalid-156 - 1]
 Diagnostic 1: deprecatedWithReason (3:1 - 3:8)
 Message: `oldValue` is deprecated. Inline reason.
    2 | const /** @deprecated Inline reason. */ oldValue = 1;
@@ -1422,12 +1440,165 @@ Message: `oldValue` is deprecated. Inline reason.
      | ~~~~~~~~
 ---
 
-[TestNoDeprecatedRule/invalid-155 - 1]
+[TestNoDeprecatedRule/invalid-157 - 1]
 Diagnostic 1: deprecated (3:1 - 3:8)
 Message: `oldValue` is deprecated.
    2 | const /** @deprecated */ oldValue = 1;
    3 | oldValue;
      | ~~~~~~~~
+---
+
+[TestNoDeprecatedRule/invalid-158 - 1]
+Diagnostic 1: deprecated (2:16 - 2:20)
+Message: `value` is deprecated.
+   1 | import value from './circular-deprecated';
+   2 | export default value;
+     |                ~~~~~
+   3 | value;
+
+Diagnostic 2: deprecated (3:1 - 3:5)
+Message: `value` is deprecated.
+   2 | export default value;
+   3 | value;
+     | ~~~~~
+---
+
+[TestNoDeprecatedRule/invalid-159 - 1]
+Diagnostic 1: deprecated (6:12 - 6:17)
+Message: `Widget` is deprecated.
+   5 | const a = <Widget mode="new" />;
+   6 | const b = <Widget mode="old" />;
+     |            ~~~~~~
+   7 | const c = <Widget mode="new"></Widget>;
+
+Diagnostic 2: deprecated (8:12 - 8:17)
+Message: `Widget` is deprecated.
+   7 | const c = <Widget mode="new"></Widget>;
+   8 | const d = <Widget mode="old"></Widget>;
+     |            ~~~~~~
+   9 |       
+---
+
+[TestNoDeprecatedRule/invalid-160 - 1]
+Diagnostic 1: deprecatedWithReason (7:2 - 7:2)
+Message: `f` is deprecated. Use the new overload.
+   6 | (f)('new');
+   7 | (f)('old');
+     |  ~
+   8 | declare const obj: {
+
+Diagnostic 2: deprecated (14:6 - 14:6)
+Message: `m` is deprecated.
+  13 | (obj.m)('new');
+  14 | (obj.m)('old');
+     |      ~
+  15 |       
+---
+
+[TestNoDeprecatedRule/invalid-161 - 1]
+Diagnostic 1: deprecatedWithReason (8:12 - 8:12)
+Message: `a` is deprecated. Use `b` instead.
+   7 | declare function optional(options?: Options): void;
+   8 | optional({ a: 'x' });
+     |            ~
+   9 |       
+---
+
+[TestNoDeprecatedRule/invalid-162 - 1]
+Diagnostic 1: deprecatedWithReason (7:34 - 7:34)
+Message: `a` is deprecated. Use `b` instead.
+   6 | }
+   7 | const x: Options | undefined = { a: 'x' };
+     |                                  ~
+   8 |       
+---
+
+[TestNoDeprecatedRule/invalid-163 - 1]
+Diagnostic 1: deprecatedWithReason (7:38 - 7:38)
+Message: `a` is deprecated. Use `b` instead.
+   6 | }
+   7 | const x: Options | { c: string } = { a: 'x' };
+     |                                      ~
+   8 |       
+---
+
+[TestNoDeprecatedRule/invalid-164 - 1]
+Diagnostic 1: deprecatedWithReason (9:20 - 9:20)
+Message: `a` is deprecated. Use `b` instead.
+   8 | }
+   9 | const x: A | B = { a: 'x' };
+     |                    ~
+  10 |       
+---
+
+[TestNoDeprecatedRule/invalid-165 - 1]
+Diagnostic 1: deprecatedWithReason (10:20 - 10:20)
+Message: `a` is deprecated. Use `b` instead.
+   9 | }
+  10 | const x: A | B = { a: 'x' };
+     |                    ~
+  11 |       
+---
+
+[TestNoDeprecatedRule/invalid-166 - 1]
+Diagnostic 1: deprecatedWithReason (9:20 - 9:20)
+Message: `a` is deprecated. Use `b` instead.
+   8 | }
+   9 | const x: A & B = { a: 'x' };
+     |                    ~
+  10 |       
+---
+
+[TestNoDeprecatedRule/invalid-167 - 1]
+Diagnostic 1: deprecatedWithReason (10:20 - 10:20)
+Message: `a` is deprecated. Use `b` instead.
+   9 | }
+  10 | const x: A & B = { a: 'x' };
+     |                    ~
+  11 |       
+---
+
+[TestNoDeprecatedRule/invalid-168 - 1]
+Diagnostic 1: deprecated (7:5 - 7:7)
+Message: `a` is deprecated.
+   6 | declare const o: Options | undefined;
+   7 | o?.['a'];
+     |     ~~~
+   8 |       
+---
+
+[TestNoDeprecatedRule/invalid-169 - 1]
+Diagnostic 1: deprecatedWithReason (11:14 - 11:14)
+Message: `b` is deprecated. Use `c` instead.
+  10 | 
+  11 | const a = <A b="" />;
+     |              ~
+  12 |       
+---
+
+[TestNoDeprecatedRule/invalid-170 - 1]
+Diagnostic 1: deprecatedWithReason (4:16 - 4:18)
+Message: `old` is deprecated. Use replacement.
+   3 | const old = 1;
+   4 | function f(x = old) { return x; }
+     |                ~~~
+   5 | class C {
+
+Diagnostic 2: deprecatedWithReason (6:27 - 6:29)
+Message: `old` is deprecated. Use replacement.
+   5 | class C {
+   6 |   constructor(private y = old) {}
+     |                           ~~~
+   7 | }
+---
+
+[TestNoDeprecatedRule/invalid-171 - 1]
+Diagnostic 1: deprecated (8:5 - 8:7)
+Message: `x` is deprecated.
+   7 | };
+   8 | obj[key];
+     |     ~~~
+   9 |       
 ---
 
 [TestNoDeprecatedShorthandAllowanceSources/invalid-0 - 1]

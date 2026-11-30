@@ -640,6 +640,33 @@ void { normalVariable };`,
 				"release-port-normal.ts": "export const normalVariable = 1;",
 			},
 		},
+		// A circular alias chain must not make the alias walk loop forever.
+		// The cases that import './file' set FileName, so that './file' is the file under test.
+		{Code: `export { x } from './file';`, FileName: "file.ts"},
+		{
+			Code:     `export { default } from './circular-reexport';`,
+			FileName: "file.ts",
+			Files: map[string]string{
+				"circular-reexport.ts": "export { default } from './file';",
+			},
+		},
+		{
+			Code: `import value from './circular-import-a';
+void value;`,
+			Files: map[string]string{
+				"circular-import-a.ts": "import value from './circular-import-b';\nexport default value;",
+				"circular-import-b.ts": "import value from './circular-import-a';\nexport default value;",
+			},
+		},
+		{
+			Code: `
+/** @deprecated Use a literal key. */
+const key = 'x';
+const obj = { x: 1 };
+obj[key];
+obj[(key)];
+      `,
+		},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Tsx: true,
@@ -2891,6 +2918,49 @@ void { normalVariable };`,
 			},
 		},
 		{
+			Code: `
+class Base {
+  /** @deprecated Use other. */
+  method(): void {}
+}
+class Sub extends Base {
+  override method(): void {}
+}
+new Sub().method();
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "deprecatedWithReason",
+					Line:      9,
+					Column:    11,
+					EndLine:   9,
+					EndColumn: 17,
+				},
+			},
+		},
+		{
+			Code: `
+interface Base {
+  /** @deprecated Use other. */
+  value: number;
+}
+interface Override extends Base {
+  value: number;
+}
+declare const override: Override;
+override.value;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "deprecatedWithReason",
+					Line:      10,
+					Column:    10,
+					EndLine:   10,
+					EndColumn: 15,
+				},
+			},
+		},
+		{
 			Code: `import { deprecatedVariable } from './deprecated';
 deprecatedVariable;`,
 			Errors: []rule_tester.InvalidTestCaseError{
@@ -2959,6 +3029,217 @@ oldValue;`,
 const /** @deprecated */ oldValue = 1;
 oldValue;`,
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "deprecated", Line: 3}},
+		},
+		{
+			Code: `import value from './circular-deprecated';
+export default value;
+value;`,
+			FileName: "file.ts",
+			Files: map[string]string{
+				"circular-deprecated.ts": "import value from './file';\n/** @deprecated */\nexport default value;",
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 2},
+				{MessageId: "deprecated", Line: 3},
+			},
+		},
+		{
+			Tsx: true,
+			Code: `
+/** @deprecated */
+declare function Widget(props: { mode: 'old' }): JSX.Element;
+declare function Widget(props: { mode: 'new' }): JSX.Element;
+const a = <Widget mode="new" />;
+const b = <Widget mode="old" />;
+const c = <Widget mode="new"></Widget>;
+const d = <Widget mode="old"></Widget>;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 6, Column: 12},
+				{MessageId: "deprecated", Line: 8, Column: 12},
+			},
+		},
+		{
+			Code: `
+function f(value: 'new'): void;
+/** @deprecated Use the new overload. */
+function f(value: 'old'): void;
+function f(value: string): void {}
+(f)('new');
+(f)('old');
+declare const obj: {
+  m(value: 'new'): void;
+  /** @deprecated */
+  m(value: 'old'): void;
+};
+(obj.m)('new');
+(obj.m)('old');
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 7, Column: 2},
+				{MessageId: "deprecated", Line: 14, Column: 6},
+			},
+		},
+		{
+			Code: `
+interface Options {
+  /** @deprecated Use ` + "`b`" + ` instead. */
+  a?: string;
+  b?: string;
+}
+declare function optional(options?: Options): void;
+optional({ a: 'x' });
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 8, Column: 12, EndColumn: 13},
+			},
+		},
+		{
+			Code: `
+interface Options {
+  /** @deprecated Use ` + "`b`" + ` instead. */
+  a?: string;
+  b?: string;
+}
+const x: Options | undefined = { a: 'x' };
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 7, Column: 34, EndColumn: 35},
+			},
+		},
+		{
+			Code: `
+interface Options {
+  /** @deprecated Use ` + "`b`" + ` instead. */
+  a?: string;
+  b?: string;
+}
+const x: Options | { c: string } = { a: 'x' };
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 7, Column: 38, EndColumn: 39},
+			},
+		},
+		{
+			Code: `
+interface A {
+  a?: string;
+}
+interface B {
+  /** @deprecated Use ` + "`b`" + ` instead. */
+  a?: string;
+}
+const x: A | B = { a: 'x' };
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 9, Column: 20, EndColumn: 21},
+			},
+		},
+		{
+			Code: `
+interface A {
+  /** @deprecated Use ` + "`b`" + ` instead. */
+  a?: string;
+}
+interface B {
+  /** @deprecated Use ` + "`c`" + ` instead. */
+  a?: string;
+}
+const x: A | B = { a: 'x' };
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 10, Column: 20, EndColumn: 21},
+			},
+		},
+		{
+			Code: `
+interface A {
+  a?: string;
+}
+interface B {
+  /** @deprecated Use ` + "`b`" + ` instead. */
+  a?: string;
+}
+const x: A & B = { a: 'x' };
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 9, Column: 20, EndColumn: 21},
+			},
+		},
+		{
+			Code: `
+interface A {
+  /** @deprecated Use ` + "`b`" + ` instead. */
+  a?: string;
+}
+interface B {
+  /** @deprecated Use ` + "`c`" + ` instead. */
+  a?: string;
+}
+const x: A & B = { a: 'x' };
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 10, Column: 20, EndColumn: 21},
+			},
+		},
+		{
+			Code: `
+interface Options {
+  /** @deprecated */
+  a?: string;
+}
+declare const o: Options | undefined;
+o?.['a'];
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 7, Column: 5, EndColumn: 8},
+			},
+		},
+		{
+			Tsx: true,
+			Code: `
+interface AProps {
+  /** @deprecated Use ` + "`c`" + ` instead. */
+  b?: string;
+}
+
+function A(props: AProps | { c: string }) {
+  return <div />;
+}
+
+const a = <A b="" />;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 11, Column: 14, EndColumn: 15},
+			},
+		},
+		{
+			Code: `
+/** @deprecated Use replacement. */
+const old = 1;
+function f(x = old) { return x; }
+class C {
+  constructor(private y = old) {}
+}
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 4, Column: 16},
+				{MessageId: "deprecatedWithReason", Line: 6, Column: 27},
+			},
+		},
+		{
+			Code: `
+/** @deprecated Use a literal key. */
+const key = 'x';
+declare const obj: {
+  /** @deprecated */
+  x: number;
+};
+obj[key];
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 8, Column: 5},
+			},
 		},
 	})
 }

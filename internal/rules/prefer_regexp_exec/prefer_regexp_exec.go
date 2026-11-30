@@ -2,10 +2,11 @@ package prefer_regexp_exec
 
 import (
 	"strings"
+	"unicode/utf8"
 
-	"github.com/dlclark/regexp2/v2"
 	"github.com/microsoft/typescript-go/shim/ast"
 	"github.com/microsoft/typescript-go/shim/checker"
+	"github.com/microsoft/typescript-go/shim/scanner"
 	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
@@ -199,43 +200,42 @@ var PreferRegexpExecRule = rule.Rule{
 				visited[symbol] = struct{}{}
 				defer delete(visited, symbol)
 
-				if symbol.ValueDeclaration == nil || !ast.IsVariableDeclaration(symbol.ValueDeclaration) {
+				initializer := utils.GetConstantVariableInitializer(ctx.TypeChecker, node)
+				if initializer == nil {
 					return staticArgumentValue{kind: staticArgumentValueUnknown}
 				}
 
-				declaration := symbol.ValueDeclaration.AsVariableDeclaration()
-				if declaration.Initializer == nil {
-					return staticArgumentValue{kind: staticArgumentValueUnknown}
-				}
-
-				// Keep this conservative and match getStaticValue behavior for mutable bindings.
-				if !ast.IsVariableDeclarationList(symbol.ValueDeclaration.Parent) || symbol.ValueDeclaration.Parent.Flags&ast.NodeFlagsConst == 0 {
-					return staticArgumentValue{kind: staticArgumentValueUnknown}
-				}
-
-				return getStaticArgumentValue(declaration.Initializer, visited)
+				return getStaticArgumentValue(initializer, visited)
 			case ast.KindAsExpression, ast.KindTypeAssertionExpression, ast.KindNonNullExpression:
 				return getStaticArgumentValue(node.Expression(), visited)
 			}
 
 			if isRegExpConstructorCall(node) {
 				arguments := node.Arguments()
-				if len(arguments) > 0 && !isStringLiteral(arguments[0]) {
-					return staticArgumentValue{kind: staticArgumentValueUnknown}
-				}
-
+				pattern := ""
 				flags := ""
-				if len(arguments) > 1 {
-					if !isStringLiteral(arguments[1]) {
+				if len(arguments) > 0 {
+					patternNode := ast.SkipParentheses(arguments[0])
+					if isStringLiteral(patternNode) {
+						pattern = patternNode.AsStringLiteral().Text
+					} else if value := getStaticArgumentValue(patternNode, visited); value.kind == staticArgumentValueRegExp {
+						flags = value.regExpFlags
+					} else {
 						return staticArgumentValue{kind: staticArgumentValueUnknown}
 					}
-					flags = arguments[1].AsStringLiteral().Text
 				}
 
-				if len(arguments) > 0 {
-					if _, err := regexp2.Compile(arguments[0].AsStringLiteral().Text, regexp2.ECMAScript); err != nil {
+				if len(arguments) > 1 {
+					flagsNode := ast.SkipParentheses(arguments[1])
+					if isStringLiteral(flagsNode) {
+						flags = flagsNode.AsStringLiteral().Text
+					} else if !utils.IsUndefinedLiteral(flagsNode) {
 						return staticArgumentValue{kind: staticArgumentValueUnknown}
 					}
+				}
+
+				if !isValidRegExpLiteral(regExpLiteralFromPattern(pattern) + flags) {
+					return staticArgumentValue{kind: staticArgumentValueUnknown}
 				}
 
 				return staticArgumentValue{kind: staticArgumentValueRegExp, regExpFlags: flags}
@@ -256,10 +256,6 @@ var PreferRegexpExecRule = rule.Rule{
 				}
 			}
 			return result
-		}
-
-		buildStringToRegExpLiteral := func(pattern string) string {
-			return "/" + strings.ReplaceAll(pattern, "/", "\\/") + "/"
 		}
 
 		reportWithFix := func(
@@ -316,11 +312,10 @@ var PreferRegexpExecRule = rule.Rule{
 				}
 
 				if isStringLiteral(argumentNode) {
-					pattern := argumentNode.AsStringLiteral().Text
-					if _, err := regexp2.Compile(pattern, regexp2.ECMAScript); err != nil {
+					regExpLiteral := regExpLiteralFromPattern(argumentNode.AsStringLiteral().Text)
+					if !isValidRegExpLiteral(regExpLiteral) {
 						return
 					}
-					regExpLiteral := buildStringToRegExpLiteral(pattern)
 					reportWithFix(reportNode, node, objectNode, argumentNode, func(objectCode string, _ string) string {
 						return regExpLiteral + ".exec(" + objectCode + ")"
 					})
@@ -348,4 +343,74 @@ var PreferRegexpExecRule = rule.Rule{
 			},
 		}
 	},
+}
+
+// regExpLiteralFromPattern returns the literal that `RegExp(pattern).toString()`
+// produces, escaping slashes outside character classes and line terminators.
+func regExpLiteralFromPattern(pattern string) string {
+	if pattern == "" {
+		return "/(?:)/"
+	}
+
+	var builder strings.Builder
+	builder.WriteByte('/')
+	inCharacterClass := false
+	for i := 0; i < len(pattern); {
+		ch, size := utf8.DecodeRuneInString(pattern[i:])
+		switch {
+		case ch == '\\' && i+size < len(pattern):
+			next, nextSize := utf8.DecodeRuneInString(pattern[i+size:])
+			if !isLineTerminator(next) {
+				builder.WriteString(pattern[i : i+size+nextSize])
+				size += nextSize
+			}
+		case ch == '/' && !inCharacterClass:
+			builder.WriteString(`\/`)
+		case ch == '\n':
+			builder.WriteString(`\n`)
+		case ch == '\r':
+			builder.WriteString(`\r`)
+		case ch == '\u2028':
+			builder.WriteString(`\u2028`)
+		case ch == '\u2029':
+			builder.WriteString(`\u2029`)
+		default:
+			switch ch {
+			case '[':
+				inCharacterClass = true
+			case ']':
+				inCharacterClass = false
+			}
+			builder.WriteString(pattern[i : i+size])
+		}
+		i += size
+	}
+	builder.WriteByte('/')
+	return builder.String()
+}
+
+func isLineTerminator(ch rune) bool {
+	return ch == '\n' || ch == '\r' || ch == '\u2028' || ch == '\u2029'
+}
+
+// isValidRegExpLiteral reports whether TypeScript's regular expression scanner
+// accepts literal without errors.
+func isValidRegExpLiteral(literal string) bool {
+	valid := true
+	regExpScanner := scanner.NewScanner()
+	regExpScanner.SetOnError(errorCallback[scanner.ErrorCallback](func() { valid = false }))
+	regExpScanner.SetText(literal)
+	if token := regExpScanner.Scan(); token != ast.KindSlashToken && token != ast.KindSlashEqualsToken {
+		return false
+	}
+	if regExpScanner.ReScanSlashToken(true) != ast.KindRegularExpressionLiteral {
+		return false
+	}
+	return valid && regExpScanner.TokenFlags()&ast.TokenFlagsUnterminated == 0 && regExpScanner.TokenEnd() == len(literal)
+}
+
+// errorCallback builds a scanner error callback without naming the internal
+// diagnostic message type.
+func errorCallback[F ~func(M, int, int, ...any), M any](onError func()) F {
+	return F(func(M, int, int, ...any) { onError() })
 }

@@ -841,6 +841,33 @@ getPromise();
       `,
 			Options: rule_tester.OptionsFromJSON[NoFloatingPromisesOptions](`{"allowForKnownSafePromises": [{"from": "file", "name": "SafePromise"}]}`),
 		},
+		{
+			Code: `
+declare const flag: boolean;
+declare const p: Promise<void>;
+flag && (p.catch(() => {}));
+      `,
+		},
+		{
+			Code:    "((async () => 1)());",
+			Options: rule_tester.OptionsFromJSON[NoFloatingPromisesOptions](`{"ignoreIIFE": true}`),
+		},
+		{
+			Code: `
+declare const p: Promise<void>;
+(p.catch)(() => {});
+(p.then)(undefined, () => {});
+      `,
+		},
+		{
+			Code: `
+declare const p: { [key: string]: (handler: () => void) => Promise<void> };
+p[` + "`" + `cat${'ch'}` + "`" + `](() => {});
+      `,
+		},
+		{
+			Code: "const onClick = async () => void Promise.resolve(1);",
+		},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
@@ -5708,6 +5735,50 @@ await Promise.reject('foo').then(...[], () => {});
 			},
 		},
 		{
+			Code:     "document.addEventListener('click', () => void fetch('/api/click'));",
+			TSConfig: "tsconfig.lib-dom.json",
+			Options:  rule_tester.OptionsFromJSON[NoFloatingPromisesOptions](`{"ignoreVoid": false}`),
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "floating",
+				Line:      1,
+				Column:    47,
+				EndLine:   1,
+				EndColumn: 66,
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+					{
+						MessageId: "floatingFixAwait",
+						Output:    "document.addEventListener('click', () => await fetch('/api/click'));",
+					},
+				},
+			}},
+		},
+		{
+			Code: `
+document.addEventListener('click', () => {
+  void fetch('/api/click');
+});
+      `,
+			TSConfig: "tsconfig.lib-dom.json",
+			Options:  rule_tester.OptionsFromJSON[NoFloatingPromisesOptions](`{"ignoreVoid": false}`),
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "floating",
+				Line:      3,
+				Column:    8,
+				EndLine:   3,
+				EndColumn: 27,
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+					{
+						MessageId: "floatingFixAwait",
+						Output: `
+document.addEventListener('click', () => {
+  await fetch('/api/click');
+});
+      `,
+					},
+				},
+			}},
+		},
+		{
 			Code: `
 Promise.reject().catch(undefined).finally(() => {});
       `,
@@ -5729,6 +5800,175 @@ void Promise.reject().catch(undefined).finally(() => {});
 						Output: `
 await Promise.reject().catch(undefined).finally(() => {});
       `,
+					},
+				},
+			}},
+		},
+		{
+			Code: `
+declare const p: Promise<void>;
+void (p, 0);
+      `,
+			Options: rule_tester.OptionsFromJSON[NoFloatingPromisesOptions](`{"ignoreVoid": false}`),
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "floating",
+				Line:      3,
+				Column:    7,
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+					{
+						MessageId: "floatingFixAwait",
+						Output: `
+declare const p: Promise<void>;
+await (p, 0);
+      `,
+					},
+				},
+			}},
+		},
+		{
+			Code:    "(async () => 1)?.();",
+			Options: rule_tester.OptionsFromJSON[NoFloatingPromisesOptions](`{"ignoreIIFE": true}`),
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "floatingVoid",
+				Line:      1,
+				Column:    1,
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+					{
+						MessageId: "floatingFixVoid",
+						Output:    "void (async () => 1)?.();",
+					},
+					{
+						MessageId: "floatingFixAwait",
+						Output:    "await (async () => 1)?.();",
+					},
+				},
+			}},
+		},
+		{
+			Code: `
+declare const p: Promise<void> | undefined;
+declare const flag: boolean;
+flag ? p?.catch(() => {}) : 0;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "floatingVoid",
+				Line:      4,
+				Column:    8,
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+					{
+						MessageId: "floatingFixVoid",
+						Output: `
+declare const p: Promise<void> | undefined;
+declare const flag: boolean;
+void (flag ? p?.catch(() => {}) : 0);
+      `,
+					},
+					{
+						MessageId: "floatingFixAwait",
+						Output: `
+declare const p: Promise<void> | undefined;
+declare const flag: boolean;
+await (flag ? p?.catch(() => {}) : 0);
+      `,
+					},
+				},
+			}},
+		},
+		{
+			Code: `
+declare const p: Promise<void> | undefined;
+declare const flag: boolean;
+flag && p?.then(undefined, () => {});
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "floatingVoid",
+				Line:      4,
+				Column:    9,
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+					{
+						MessageId: "floatingFixVoid",
+						Output: `
+declare const p: Promise<void> | undefined;
+declare const flag: boolean;
+void (flag && p?.then(undefined, () => {}));
+      `,
+					},
+					{
+						MessageId: "floatingFixAwait",
+						Output: `
+declare const p: Promise<void> | undefined;
+declare const flag: boolean;
+await (flag && p?.then(undefined, () => {}));
+      `,
+					},
+				},
+			}},
+		},
+		{
+			Code: `
+declare const p: Promise<void>;
+(p?.catch)(() => {});
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "floatingVoid",
+				Line:      3,
+				Column:    1,
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+					{
+						MessageId: "floatingFixVoid",
+						Output: `
+declare const p: Promise<void>;
+void (p?.catch)(() => {});
+      `,
+					},
+					{
+						MessageId: "floatingFixAwait",
+						Output: `
+declare const p: Promise<void>;
+await (p?.catch)(() => {});
+      `,
+					},
+				},
+			}},
+		},
+		{
+			Code: `
+declare const p: { [key: string]: (handler: unknown) => Promise<void> };
+p[` + "`" + `cat${'ch'}` + "`" + `](1);
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "floatingUselessRejectionHandlerVoid",
+				Line:      3,
+				Column:    1,
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+					{
+						MessageId: "floatingFixVoid",
+						Output: `
+declare const p: { [key: string]: (handler: unknown) => Promise<void> };
+void p[` + "`" + `cat${'ch'}` + "`" + `](1);
+      `,
+					},
+					{
+						MessageId: "floatingFixAwait",
+						Output: `
+declare const p: { [key: string]: (handler: unknown) => Promise<void> };
+await p[` + "`" + `cat${'ch'}` + "`" + `](1);
+      `,
+					},
+				},
+			}},
+		},
+		{
+			Code:    "const onClick = () => (void Promise.resolve(1));",
+			Options: rule_tester.OptionsFromJSON[NoFloatingPromisesOptions](`{"ignoreVoid": false}`),
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "floating",
+				Line:      1,
+				Column:    29,
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+					{
+						MessageId: "floatingFixAwait",
+						Output:    "const onClick = () => (await Promise.resolve(1));",
 					},
 				},
 			}},

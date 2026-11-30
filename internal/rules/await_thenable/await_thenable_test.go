@@ -574,6 +574,141 @@ Promise.all([
   Promise.resolve(3),
 ]);
       `},
+		{
+			Code: `
+declare const maybePromises: (number | Promise<number>)[];
+Promise.all(maybePromises);
+      `,
+			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": true}`),
+		},
+		{
+			Code: `
+declare const maybePromises: [number, Promise<number>];
+Promise.all(maybePromises);
+      `,
+			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": true}`),
+		},
+		{
+			Code: `
+declare const maybePromises: number[] | Promise<number>[];
+Promise.all(maybePromises);
+      `,
+			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": true}`),
+		},
+		{
+			Code: `
+Promise.all([1, 2, Promise.resolve(3)]);
+      `,
+			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": true}`),
+		},
+		{
+			Code: `
+declare const maybePromise: number | Promise<number>;
+Promise.all([1, maybePromise]);
+      `,
+			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": true}`),
+		},
+		{
+			Code: `
+Promise.all([]);
+      `,
+			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": true}`),
+		},
+		{
+			Code: `
+Promise.all('abc');
+      `,
+			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": true}`),
+		},
+		{
+			Code: `
+Promise.all(1);
+      `,
+			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": true}`),
+		},
+		{
+			Code: `
+declare const input: unknown;
+Promise.all(input);
+      `,
+			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": true}`),
+		},
+		{
+			Code: `
+declare const input: any;
+Promise.all(input);
+      `,
+			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": true}`),
+		},
+		{
+			Code: `
+function test<T>(input: T) {
+  Promise.all(input);
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": true}`),
+		},
+		{
+			Code: `
+function test<T extends Iterable<number | Promise<number>>>(maybePromises: T) {
+  Promise.all(maybePromises);
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": true}`),
+		},
+		{
+			Code: `
+declare const maybePromises: ReadonlyArray<number | PromiseLike<number>>;
+Promise.all(maybePromises);
+      `,
+			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": true}`),
+		},
+		{
+			Code: `
+declare const maybePromises: Set<number | Promise<number>>;
+Promise.all(maybePromises);
+      `,
+			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": true}`),
+		},
+		{
+			Code: `
+declare const value: unknown;
+Promise.all([1, value]);
+      `,
+			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": true}`),
+		},
+		{
+			Code: `
+declare const value: any;
+Promise.all([1, value]);
+      `,
+			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": true}`),
+		},
+		{
+			Code: `
+declare const promises: Promise<number>[];
+Promise.all([1, ...promises]);
+      `,
+			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": true}`),
+		},
+		{Code: `
+declare const method: 'all';
+Promise[method]([1]);
+enum Method {
+  All = 'all',
+}
+Promise[Method.All]([2]);
+let mutable = 'all';
+mutable = 'race';
+Promise[mutable]([3]);
+      `},
+		{Code: `
+interface Indexed<T> extends Iterable<T> {
+  readonly [n: number]: number;
+}
+declare const input: Indexed<Promise<number>>;
+Promise.all(input);
+      `},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: "await 0;",
@@ -1332,6 +1467,204 @@ Promise.all([...[1, 2, 3]]);
 					Column:    14,
 					EndColumn: 26,
 				},
+			},
+		},
+		{
+			Code: `
+declare const numbers: number[];
+Promise.all(numbers);
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "invalidPromiseAggregatorInput",
+					Line:      3,
+					Column:    13,
+					EndLine:   3,
+					EndColumn: 20,
+				},
+			},
+			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": true}`),
+		},
+		{
+			Code: `
+declare const numbers: [number, string];
+Promise.all(numbers);
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "invalidPromiseAggregatorInput",
+					Line:      3,
+					Column:    13,
+					EndLine:   3,
+					EndColumn: 20,
+				},
+			},
+			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": true}`),
+		},
+		{
+			Code: `
+Promise.all([1, 2]);
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "invalidPromiseAggregatorInput",
+					Line:      2,
+					Column:    14,
+					EndLine:   2,
+					EndColumn: 15,
+				},
+				{
+					MessageId: "invalidPromiseAggregatorInput",
+					Line:      2,
+					Column:    17,
+					EndLine:   2,
+					EndColumn: 18,
+				},
+			},
+			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": true}`),
+		},
+		{
+			Code: `
+declare const numbers: Set<number>;
+Promise.all(numbers);
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "invalidPromiseAggregatorInput",
+				},
+			},
+			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": true}`),
+		},
+		{
+			Code: `
+function test<T extends Iterable<number>>(numbers: T) {
+  Promise.all(numbers);
+}
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "invalidPromiseAggregatorInput",
+				},
+			},
+			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": true}`),
+		},
+		{
+			Code: `
+Promise.all([1, Promise.resolve(2)]);
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "invalidPromiseAggregatorInput",
+				},
+			},
+			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{}`),
+		},
+		{
+			Code: `
+Promise.all([1, Promise.resolve(2)]);
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "invalidPromiseAggregatorInput",
+				},
+			},
+			Options: rule_tester.OptionsFromJSON[AwaitThenableOptions](`{"allowMixedPromiseArrays": false}`),
+		},
+		{
+			Code: `
+async function f() {
+  let x: number;
+  ({ [await 1]: x } = { 1: 0 });
+}
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "await",
+					Line:      4,
+					Column:    7,
+					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+						{
+							MessageId: "removeAwait",
+							Output: `
+async function f() {
+  let x: number;
+  ({ [1]: x } = { 1: 0 });
+}
+      `,
+						},
+					},
+				},
+			},
+		},
+		{
+			Code: `
+Promise.all(([
+  1,
+  2,
+]));
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "invalidPromiseAggregatorInput",
+					Line:      3,
+					Column:    3,
+					EndLine:   3,
+					EndColumn: 4,
+				},
+				{
+					MessageId: "invalidPromiseAggregatorInput",
+					Line:      4,
+					Column:    3,
+					EndLine:   4,
+					EndColumn: 4,
+				},
+			},
+		},
+		{
+			Code: `
+declare const value: Disposable;
+async function f() {
+  await using d = (
+    value
+  );
+}
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "awaitUsingOfNonAsyncDisposable",
+					Line:      5,
+					Column:    5,
+					EndLine:   5,
+					EndColumn: 10,
+					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+						{
+							MessageId: "removeAwait",
+							Output: `
+declare const value: Disposable;
+async function f() {
+  using d = (
+    value
+  );
+}
+      `,
+						},
+					},
+				},
+			},
+		},
+		{
+			Code: `
+Promise[('all')]([1]);
+const method = 'al';
+Promise[method + 'l']([2]);
+Promise[` + "`${method}l`" + `]([3]);
+Promise['all' as const]([4]);
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "invalidPromiseAggregatorInput", Line: 2, Column: 19},
+				{MessageId: "invalidPromiseAggregatorInput", Line: 4, Column: 24},
+				{MessageId: "invalidPromiseAggregatorInput", Line: 5, Column: 24},
+				{MessageId: "invalidPromiseAggregatorInput", Line: 6, Column: 26},
 			},
 		},
 	})

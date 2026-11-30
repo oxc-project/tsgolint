@@ -32,22 +32,25 @@ func formatPropertyNameForReport(name string) string {
 }
 
 func isNodeCalleeOfParent(node *ast.Node) bool {
-	if node.Parent == nil {
+	parent := ast.WalkUpParenthesizedExpressions(node.Parent)
+	if parent == nil {
 		return false
 	}
-	switch node.Parent.Kind {
+	switch parent.Kind {
 	case ast.KindNewExpression:
-		newExpr := node.Parent.AsNewExpression()
-		return newExpr.Expression == node
+		newExpr := parent.AsNewExpression()
+		return ast.SkipParentheses(newExpr.Expression) == node
 	case ast.KindCallExpression:
-		callExpr := node.Parent.AsCallExpression()
-		return callExpr.Expression == node
+		callExpr := parent.AsCallExpression()
+		return ast.SkipParentheses(callExpr.Expression) == node
 	case ast.KindTaggedTemplateExpression:
-		taggedTemplate := node.Parent.AsTaggedTemplateExpression()
-		return taggedTemplate.Tag == node
+		taggedTemplate := parent.AsTaggedTemplateExpression()
+		return ast.SkipParentheses(taggedTemplate.Tag) == node
 	case ast.KindJsxOpeningElement:
-		jsxOpening := node.Parent.AsJsxOpeningElement()
+		jsxOpening := parent.AsJsxOpeningElement()
 		return jsxOpening.TagName == node
+	case ast.KindJsxSelfClosingElement:
+		return parent.AsJsxSelfClosingElement().TagName == node
 	default:
 		return false
 	}
@@ -131,19 +134,145 @@ var NoDeprecatedRule = rule.Rule{
 			return ""
 		}
 
+		type deprecationInfo struct {
+			hasTags    bool
+			deprecated bool
+			reason     string
+		}
+		type accessorKey struct {
+			symbol *ast.Symbol
+			kind   ast.Kind
+		}
+
+		var getDeclarationsDeprecation func(declarations []*ast.Node) deprecationInfo
+
+		symbolDeprecations := map[*ast.Symbol]deprecationInfo{}
+		getSymbolDeprecation := func(symbol *ast.Symbol) deprecationInfo {
+			if info, ok := symbolDeprecations[symbol]; ok {
+				return info
+			}
+			symbolDeprecations[symbol] = deprecationInfo{}
+			info := getDeclarationsDeprecation(symbol.Declarations)
+			symbolDeprecations[symbol] = info
+			return info
+		}
+
+		accessorDeprecations := map[accessorKey]deprecationInfo{}
+		getAccessorDeprecation := func(symbol *ast.Symbol, kind ast.Kind) deprecationInfo {
+			key := accessorKey{symbol, kind}
+			if info, ok := accessorDeprecations[key]; ok {
+				return info
+			}
+			accessorDeprecations[key] = deprecationInfo{}
+			info := getDeclarationsDeprecation(utils.Filter(symbol.Declarations, func(declaration *ast.Node) bool {
+				return declaration.Kind == kind
+			}))
+			accessorDeprecations[key] = info
+			return info
+		}
+
+		// getBaseDeprecation ports the tag lookup of TypeScript's findBaseOfDeclaration. It returns
+		// false when no base type has a member that declaration can inherit tags from.
+		getBaseDeprecation := func(declaration *ast.Node, seen *[]*ast.Symbol) (deprecationInfo, bool) {
+			container := declaration.Parent
+			if container != nil && ast.IsConstructorDeclaration(container) {
+				container = container.Parent
+			}
+			if container == nil || declaration.Symbol() == nil {
+				return deprecationInfo{}, false
+			}
+
+			var superTypeNodes []*ast.Node
+			if ast.IsInterfaceDeclaration(container) {
+				superTypeNodes = ast.GetHeritageElements(container, ast.KindExtendsKeyword)
+			} else if ast.IsClassLike(container) {
+				if extends := ast.GetClassExtendsHeritageElement(container); extends != nil {
+					superTypeNodes = append(superTypeNodes, extends)
+				}
+				superTypeNodes = append(superTypeNodes, ast.GetImplementsTypeNodes(container)...)
+			}
+
+			isStatic := ast.HasStaticModifier(declaration)
+			for _, superTypeNode := range superTypeNodes {
+				baseType := ctx.TypeChecker.GetTypeAtLocation(superTypeNode)
+				// A class's extends type carries the derived `this` type, and resolving its members
+				// instantiates the whole base chain again.
+				if checker.Type_objectFlags(baseType)&checker.ObjectFlagsReference != 0 {
+					baseType = baseType.Target()
+				}
+				if isStatic && baseType.Symbol() != nil {
+					baseType = ctx.TypeChecker.GetTypeOfSymbol(baseType.Symbol())
+				}
+				property := checker.Checker_getPropertyOfType(ctx.TypeChecker, baseType, declaration.Symbol().Name)
+				if property == nil || slices.Contains(*seen, property) {
+					continue
+				}
+				*seen = append(*seen, property)
+
+				if ast.IsAccessor(declaration) {
+					if info := getAccessorDeprecation(property, declaration.Kind); info.hasTags {
+						return info, true
+					}
+				} else if len(property.Declarations) != 1 {
+					continue
+				}
+				return getSymbolDeprecation(property), true
+			}
+			return deprecationInfo{}, false
+		}
+
+		// getDeclarationsDeprecation ports the deprecation lookup of TypeScript's
+		// getJsDocTagsOfDeclarations. Declarations without JSDoc tags, or with @inheritDoc, also
+		// inherit the tags of the member they override or implement. hasTags reports whether any tag
+		// was found, which decides whether accessors fall back to the tags of the whole property.
+		getDeclarationsDeprecation = func(declarations []*ast.Node) deprecationInfo {
+			own := deprecationInfo{}
+			inheritDoc := false
+			for _, declaration := range declarations {
+				if !own.deprecated && checker.Checker_IsDeprecatedDeclaration(ctx.TypeChecker, declaration) {
+					own = deprecationInfo{hasTags: true, deprecated: true, reason: getJsDocDeprecationFromNode(declaration)}
+				}
+				for _, jsdoc := range declaration.JSDoc(nil) {
+					tags := jsdoc.AsJSDoc().Tags
+					if tags == nil {
+						continue
+					}
+					for _, tag := range tags.Nodes {
+						own.hasTags = true
+						if name := tag.TagName().Text(); name == "inheritDoc" || name == "inheritdoc" {
+							inheritDoc = true
+						}
+					}
+				}
+			}
+			if own.hasTags && !inheritDoc {
+				return own
+			}
+
+			var seen []*ast.Symbol
+			var inherited *deprecationInfo
+			for _, declaration := range declarations {
+				info, found := getBaseDeprecation(declaration, &seen)
+				if !found {
+					continue
+				}
+				own.hasTags = own.hasTags || info.hasTags
+				if info.deprecated {
+					inherited = &info
+				}
+			}
+			if inherited != nil {
+				return deprecationInfo{hasTags: true, deprecated: true, reason: inherited.reason}
+			}
+			return own
+		}
+
 		getJsDocDeprecation := func(symbol *ast.Symbol) (bool, string) {
 			if symbol == nil {
 				return false, ""
 			}
-
-			for _, decl := range symbol.Declarations {
-				if checker.Checker_IsDeprecatedDeclaration(ctx.TypeChecker, decl) {
-					reason := getJsDocDeprecationFromNode(decl)
-					return true, reason
-				}
-			}
-
-			return false, ""
+			info := getSymbolDeprecation(symbol)
+			return info.deprecated, info.reason
 		}
 
 		searchForDeprecationInAliasesChain := func(
@@ -163,7 +292,12 @@ var NoDeprecatedRule = rule.Rule{
 
 			targetSymbol := ctx.TypeChecker.GetAliasedSymbol(symbol)
 
-			for utils.IsSymbolFlagSet(symbol, ast.SymbolFlagsAlias) {
+			// A circular alias chain (for example `export { x } from './a'` in a.ts) never reaches nil or
+			// targetSymbol, so stop at the first alias that has been visited.
+			visited := map[*ast.Symbol]bool{}
+			for utils.IsSymbolFlagSet(symbol, ast.SymbolFlagsAlias) && !visited[symbol] {
+				visited[symbol] = true
+
 				isDeprecated, reason := getJsDocDeprecation(symbol)
 				if isDeprecated {
 					return true, reason
@@ -194,7 +328,7 @@ var NoDeprecatedRule = rule.Rule{
 				return false, ""
 			}
 
-			tsNode := node.Parent
+			tsNode := ast.WalkUpParenthesizedExpressions(node.Parent)
 			// Get the resolved signature for the call
 			signature := checker.Checker_getResolvedSignature(ctx.TypeChecker, tsNode, nil, 0)
 			if signature == nil {
@@ -203,9 +337,8 @@ var NoDeprecatedRule = rule.Rule{
 
 			signatureDecl := signature.Declaration()
 			if signatureDecl != nil {
-				if checker.Checker_IsDeprecatedDeclaration(ctx.TypeChecker, signatureDecl) {
-					reason := getJsDocDeprecationFromNode(signatureDecl)
-					return true, reason
+				if info := getDeclarationsDeprecation([]*ast.Node{signatureDecl}); info.deprecated {
+					return true, info.reason
 				}
 			}
 
@@ -252,6 +385,15 @@ var NoDeprecatedRule = rule.Rule{
 			return false, ""
 		}
 
+		getPropertyDeprecation := func(constituents []*checker.Type, propertyName string) (*checker.Type, bool, string) {
+			for _, constituent := range constituents {
+				if isDeprecated, reason := getJsDocDeprecation(checker.Checker_getPropertyOfType(ctx.TypeChecker, constituent, propertyName)); isDeprecated {
+					return constituent, true, reason
+				}
+			}
+			return nil, false, ""
+		}
+
 		// Helper to get deprecation for JSX attributes
 		getJSXAttributeDeprecation := func(elementNode *ast.Node, propertyName string) (bool, string) {
 			if elementNode == nil {
@@ -277,10 +419,8 @@ var NoDeprecatedRule = rule.Rule{
 				return false, ""
 			}
 
-			// Get the property symbol
-			symbol := checker.Checker_getPropertyOfType(ctx.TypeChecker, contextualType, propertyName)
-
-			return getJsDocDeprecation(symbol)
+			_, isDeprecated, reason := getPropertyDeprecation(utils.UnionTypeParts(contextualType), propertyName)
+			return isDeprecated, reason
 		}
 
 		getObjectLiteralPropertyName := func(name *ast.Node) (string, bool) {
@@ -334,17 +474,22 @@ var NoDeprecatedRule = rule.Rule{
 				return "", nil, nil, false, ""
 			}
 
-			contextualType := checker.Checker_getApparentTypeOfContextualType(ctx.TypeChecker, propertyNode.Parent, checker.ContextFlagsNone)
+			contextualType := checker.Checker_getContextualType(ctx.TypeChecker, propertyNode.Parent, checker.ContextFlagsNone)
 			if contextualType == nil {
 				return "", nil, nil, false, ""
 			}
 
-			property := checker.Checker_getPropertyOfType(ctx.TypeChecker, contextualType, propertyName)
-			if property == nil || !checker.Checker_isDeprecatedSymbol(ctx.TypeChecker, property) {
-				return propertyName, contextualType, property, false, ""
+			// An object literal can't satisfy a primitive constituent, whose apparent type can have
+			// unrelated deprecated members such as `String#link`.
+			constituents := utils.Filter(utils.UnionTypeParts(contextualType), func(t *checker.Type) bool {
+				return !utils.IsTypeFlagSet(t, checker.TypeFlagsPrimitive)
+			})
+			constituent, isDeprecated, reason := getPropertyDeprecation(constituents, propertyName)
+			if !isDeprecated {
+				return propertyName, nil, nil, false, ""
 			}
-			isDeprecated, reason := getJsDocDeprecation(property)
-			return propertyName, contextualType, property, isDeprecated, reason
+			property := checker.Checker_getPropertyOfType(ctx.TypeChecker, constituent, propertyName)
+			return propertyName, constituent, property, true, reason
 		}
 
 		checkObjectLiteralPropertyDeprecation := func(propertyNode *ast.Node, name *ast.Node) {
@@ -657,9 +802,9 @@ var NoDeprecatedRule = rule.Rule{
 			case ast.KindTypeAliasDeclaration:
 				fallthrough
 			case ast.KindTypeParameter:
-				fallthrough
-			case ast.KindParameter:
 				return true
+			case ast.KindParameter:
+				fallthrough
 			case ast.KindImportEqualsDeclaration:
 				return parent.Name() == node
 			default:
@@ -771,14 +916,12 @@ var NoDeprecatedRule = rule.Rule{
 				propertyName = literalType.String()
 			}
 
-			property := checker.Checker_getPropertyOfType(ctx.TypeChecker, objectType, propertyName)
-
-			isDeprecated, reason := getJsDocDeprecation(property)
+			constituent, isDeprecated, reason := getPropertyDeprecation(utils.UnionTypeParts(objectType), propertyName)
 			if !isDeprecated {
 				return
 			}
 
-			if utils.TypeMatchesSomeSpecifier(objectType, opts.Allow, ctx.Program) {
+			if utils.TypeMatchesSomeSpecifier(constituent, opts.Allow, ctx.Program) {
 				return
 			}
 
@@ -809,6 +952,11 @@ var NoDeprecatedRule = rule.Rule{
 				// Skip namespace exports like: export * as ns from 'module'
 				// The identifier 'ns' is the export name, not a usage
 				if node.Parent.Kind == ast.KindNamespaceExport {
+					return
+				}
+
+				if parent := ast.WalkUpParenthesizedExpressions(node.Parent); ast.IsElementAccessExpression(parent) &&
+					ast.SkipParentheses(parent.AsElementAccessExpression().ArgumentExpression) == node {
 					return
 				}
 

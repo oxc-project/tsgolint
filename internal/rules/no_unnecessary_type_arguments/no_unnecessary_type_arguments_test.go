@@ -475,6 +475,16 @@ const context = new RequestContext<unknown>([
 
 acceptsUntypedContext(context);
     `},
+		{Code: `
+class Box<T = string> {
+  constructor(readonly value: T) {}
+}
+export const StringBox = Box<string>;
+    `},
+		{Code: `
+declare const Box: { new <T = string>(size: number, value?: T): { value?: T } };
+const box = new Box<string>(1, 'a');
+    `},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
@@ -1029,6 +1039,92 @@ new C<string>('value');
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					Line:      5,
+					MessageId: "unnecessaryTypeParameter",
+				},
+			},
+		},
+		{
+			Code: `
+interface Base<T = string> {
+  value: T;
+}
+declare var Base: { new <T = number>(): { value: T } };
+interface Child extends Base<number> {}
+interface Child2 extends Base<string> {}
+      `,
+			Output: []string{`
+interface Base<T = string> {
+  value: T;
+}
+declare var Base: { new <T = number>(): { value: T } };
+interface Child extends Base<number> {}
+interface Child2 extends Base {}
+      `,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					Line:      7,
+					Column:    31,
+					MessageId: "unnecessaryTypeParameter",
+				},
+			},
+		},
+		{
+			Code: `
+interface Box {}
+interface Box<T = string> {
+  value?: T;
+}
+type StringBox = Box<string>;
+      `,
+			Output: []string{`
+interface Box {}
+interface Box<T = string> {
+  value?: T;
+}
+type StringBox = Box;
+      `,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					Line:      6,
+					Column:    22,
+					MessageId: "unnecessaryTypeParameter",
+				},
+			},
+		},
+		{
+			Code: `
+declare const Box: { new <T = string>(size: number, value?: T): { value?: T } };
+const box = new Box<string>(1);
+      `,
+			Output: []string{`
+declare const Box: { new <T = string>(size: number, value?: T): { value?: T } };
+const box = new Box(1);
+      `,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					Line:      3,
+					Column:    21,
+					MessageId: "unnecessaryTypeParameter",
+				},
+			},
+		},
+		{
+			Code: `
+declare const Box: { new <T = string>(size: number, ...values: T[]): { value?: T } };
+const box = new Box<string>(1);
+      `,
+			Output: []string{`
+declare const Box: { new <T = string>(size: number, ...values: T[]): { value?: T } };
+const box = new Box(1);
+      `,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					Line:      3,
+					Column:    21,
 					MessageId: "unnecessaryTypeParameter",
 				},
 			},
