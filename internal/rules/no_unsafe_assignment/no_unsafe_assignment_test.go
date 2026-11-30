@@ -218,6 +218,11 @@ let tail: any[];
 for ([...tail] of [[1, 2]]) {
 }
 `},
+		{Code: `
+declare const source: { row: [any, number] };
+let kept = 0;
+({ row: [, kept] } = source);
+`},
 	}, slices.Concat([]rule_tester.InvalidTestCase{
 		{
 			Code: "const x = 1 as any;",
