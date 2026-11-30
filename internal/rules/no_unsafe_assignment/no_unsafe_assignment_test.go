@@ -779,5 +779,15 @@ class Example {
 					{MessageId: "anyAssignment", Line: 4, Column: 22, EndLine: 5, EndColumn: 19},
 				},
 			},
+			{
+				Code: `
+declare const input: any;
+let counter = 0;
+const output = { first: (counter = 1), second: input };
+`,
+				Errors: []rule_tester.InvalidTestCaseError{
+					{MessageId: "anyAssignment", Line: 4, Column: 40, EndColumn: 53},
+				},
+			},
 		}))
 }

@@ -591,19 +591,12 @@ var NoUnsafeAssignmentRule = rule.Rule{
 					}
 
 					if init == nil {
-						return
-					}
-					init = ast.SkipParentheses(init)
-
-					if ast.IsAssignmentExpression(init, false) {
-						// node.value.type === AST_NODE_TYPES.TSEmptyBodyFunctionExpression
-						// handled by other selector
-						return
+						continue
 					}
 
 					checkAssignment(
 						node.Name(),
-						init,
+						ast.SkipParentheses(init),
 						utils.TrimNodeTextRange(ctx.SourceFile, node),
 						comparisonTypeContextual,
 					)

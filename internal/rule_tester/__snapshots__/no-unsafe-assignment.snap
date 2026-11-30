@@ -695,3 +695,13 @@ Help: Assigned value has type `any`; the target has type `number`. Use a safely 
      | ~~~~~~~~~~~~~~~~~~
    6 | }
 ---
+
+[TestNoUnsafeAssignmentRule/invalid-72 - 1]
+Diagnostic 1: anyAssignment (4:40 - 4:52)
+Message: Unsafe assignment of an any value.
+Help: Assigned value has type `any`; the target has type `any`. Use a safely typed value or `unknown`, and narrow it before use.
+   3 | let counter = 0;
+   4 | const output = { first: (counter = 1), second: input };
+     |                                        ~~~~~~~~~~~~~
+   5 | 
+---
