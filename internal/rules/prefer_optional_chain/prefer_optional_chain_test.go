@@ -4639,5 +4639,49 @@ x?.s && x.s.t && x.s.t.length;`},
 		},
 	)
 
+	// https://github.com/oxc-project/oxc/issues/29385
+	// A plain tail of an OR chain is true for any truthy value, but inside an optional chain
+	// it is falsy when the base is nullish, so it has to stay outside the replacement.
+	declaration := "declare const foo: { bar?: { baz?: string } } | undefined;\n"
+	unsafeFixes := PreferOptionalChainOptions{AllowPotentiallyUnsafeFixesThatModifyTheReturnTypeIKnowWhatImDoing: true}
+	for _, options := range []PreferOptionalChainOptions{{}, unsafeFixes} {
+		for _, expression := range []string{
+			"foo == null || foo.bar;",
+			"foo === undefined || foo.bar;",
+			"foo == null || foo.bar.baz;",
+			"foo.bar == null || foo.bar.baz;",
+			"!foo.bar || foo.bar.baz;",
+		} {
+			validCases = append(validCases, rule_tester.ValidTestCase{Code: declaration + expression, Options: options})
+		}
+	}
+	invalidCases = append(invalidCases, rule_tester.InvalidTestCase{
+		Code:    declaration + "!foo || !foo.bar || foo.bar.baz;",
+		Output:  []string{declaration + "!foo?.bar || foo.bar.baz;"},
+		Options: unsafeFixes,
+		Errors:  []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+	})
+	for _, c := range [][2]string{
+		{"foo == null || foo.bar == null || foo.bar.baz;", "foo?.bar == null || foo.bar.baz;"},
+		{"foo == null || foo.bar == null || foo.bar;", "foo?.bar == null || foo.bar;"},
+	} {
+		code, output := c[0], c[1]
+		invalidCases = append(invalidCases, rule_tester.InvalidTestCase{
+			Code: declaration + code,
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "preferOptionalChain",
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{{
+					MessageId: "optionalChainSuggest",
+					Output:    declaration + output,
+				}},
+			}},
+		}, rule_tester.InvalidTestCase{
+			Code:    declaration + code,
+			Output:  []string{declaration + output},
+			Options: unsafeFixes,
+			Errors:  []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		})
+	}
+
 	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.json", t, &PreferOptionalChainRule, validCases, invalidCases)
 }
