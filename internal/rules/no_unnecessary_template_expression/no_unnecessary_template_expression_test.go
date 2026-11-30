@@ -266,6 +266,9 @@ function foo<T extends string>() {
 		{Code: "declare const b: string;\nconst out = `x${`a${/* comment */ b}`}`;"},
 		{Code: "const out = `${String({ /* comment */ })}`;"},
 		{Code: "type Out = `${'a' | /* comment */ 'b'}`;"},
+		{Code: "declare const s: string;\nconst out = `\\\n${s}`;"},
+		{Code: "declare const s: string;\nconst out = `${s}\\\n`;"},
+		{Code: "type Out = `\\\n${string}`;"},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code:   "`${1}`;",
