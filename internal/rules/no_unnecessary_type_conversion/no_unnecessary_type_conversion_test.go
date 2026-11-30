@@ -737,5 +737,111 @@ func TestNoUnnecessaryTypeConversion(t *testing.T) {
 				},
 			},
 		},
+		{
+			Code: "declare const value: string;\nconst result = (\n  value\n) + '';",
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryTypeConversion",
+					Line:      3,
+					Column:    8,
+					EndLine:   4,
+					EndColumn: 7,
+					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+						{
+							MessageId: "suggestRemove",
+							Output:    "declare const value: string;\nconst result = value;",
+						},
+						{
+							MessageId: "suggestSatisfies",
+							Output:    "declare const value: string;\nconst result = value satisfies string;",
+						},
+					},
+				},
+			},
+		},
+		{
+			Code: "((Number))(1);",
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryTypeConversion",
+					Line:      1,
+					Column:    3,
+					EndColumn: 9,
+					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+						{
+							MessageId: "suggestRemove",
+							Output:    "1;",
+						},
+						{
+							MessageId: "suggestSatisfies",
+							Output:    "1 satisfies number;",
+						},
+					},
+				},
+			},
+		},
+		{
+			Code: "!(!true);",
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryTypeConversion",
+					Line:      1,
+					Column:    1,
+					EndColumn: 4,
+					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+						{
+							MessageId: "suggestRemove",
+							Output:    "true;",
+						},
+						{
+							MessageId: "suggestSatisfies",
+							Output:    "true satisfies boolean;",
+						},
+					},
+				},
+			},
+		},
+		{
+			Code: "~(~1);",
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryTypeConversion",
+					Line:      1,
+					Column:    1,
+					EndColumn: 4,
+					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+						{
+							MessageId: "suggestRemove",
+							Output:    "1;",
+						},
+						{
+							MessageId: "suggestSatisfies",
+							Output:    "1 satisfies number;",
+						},
+					},
+				},
+			},
+		},
+		{
+			Code: "'x' + ('');",
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryTypeConversion",
+					Line:      1,
+					Column:    4,
+					EndColumn: 11,
+					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+						{
+							MessageId: "suggestRemove",
+							Output:    "'x';",
+						},
+						{
+							MessageId: "suggestSatisfies",
+							Output:    "'x' satisfies string;",
+						},
+					},
+				},
+			},
+		},
 	})
 }
