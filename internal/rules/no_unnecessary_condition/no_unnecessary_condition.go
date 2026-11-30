@@ -732,6 +732,46 @@ var NoUnnecessaryConditionRule = rule.Rule{
 			return isOwnNullable && isNullishType(nodeType)
 		}
 
+		var optionChainContainsOptionArrayIndex func(*ast.Node) bool
+		optionChainContainsOptionArrayIndex = func(node *ast.Node) bool {
+			if node == nil {
+				return false
+			}
+
+			node = ast.SkipParentheses(node)
+
+			var lhsNode *ast.Node
+			var isOptional bool
+
+			switch node.Kind {
+			case ast.KindCallExpression:
+				callExpr := node.AsCallExpression()
+				lhsNode = callExpr.Expression
+				isOptional = callExpr.QuestionDotToken != nil
+			case ast.KindPropertyAccessExpression:
+				propAccess := node.AsPropertyAccessExpression()
+				lhsNode = propAccess.Expression
+				isOptional = propAccess.QuestionDotToken != nil
+			case ast.KindElementAccessExpression:
+				elemAccess := node.AsElementAccessExpression()
+				lhsNode = elemAccess.Expression
+				isOptional = elemAccess.QuestionDotToken != nil
+			default:
+				return false
+			}
+
+			if isOptional && isArrayIndexExpression(lhsNode) {
+				return true
+			}
+
+			switch lhsNode.Kind {
+			case ast.KindCallExpression, ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:
+				return optionChainContainsOptionArrayIndex(lhsNode)
+			default:
+				return false
+			}
+		}
+
 		// checkOptionalChain validates optional chaining (?.) to detect unnecessary usage.
 		//
 		// Optional chaining is unnecessary when the expression being accessed is never nullish.
@@ -771,96 +811,8 @@ var NoUnnecessaryConditionRule = rule.Rule{
 				return
 			}
 
-			// Check if we should skip the check due to unguarded element access
-			// Rules:
-			// 1. If expression itself is unguarded element access - skip (arr[0]?.foo)
-			// 2. If expression uses optional chaining AND contains unguarded element access - skip (arr[0]?.foo?.bar)
-			// 3. If expression doesn't use optional chaining - don't skip (arr[0].foo?.bar)
-
-			// Helper: Check if expression uses optional chaining
-			var usesOptionalChaining func(*ast.Node) bool
-			usesOptionalChaining = func(expr *ast.Node) bool {
-				if expr == nil {
-					return false
-				}
-				expr = ast.SkipParentheses(expr)
-
-				if isPropertyAccess(expr) && expr.AsPropertyAccessExpression().QuestionDotToken != nil {
-					return true
-				}
-				if isElementAccess(expr) && expr.AsElementAccessExpression().QuestionDotToken != nil {
-					return true
-				}
-				if isCallExpr(expr) && expr.AsCallExpression().QuestionDotToken != nil {
-					return true
-				}
-				return false
-			}
-
-			// Helper: Check if element access is a safe tuple access with literal index
-			isSafeTupleAccess := func(elemAccess *ast.ElementAccessExpression) bool {
-				if elemAccess == nil || elemAccess.ArgumentExpression == nil {
-					return false
-				}
-				arg := ast.SkipParentheses(elemAccess.ArgumentExpression)
-				// Check if argument is a numeric literal
-				if arg.Kind == ast.KindNumericLiteral || arg.Kind == ast.KindFirstLiteralToken {
-					// Check if base type is a tuple
-					baseType := getResolvedType(elemAccess.Expression)
-					if baseType != nil && checker.IsTupleType(baseType) {
-						return true
-					}
-				}
-				return false
-			}
-
-			expressionSkipped := ast.SkipParentheses(expression)
-
-			// Rule 1: Expression itself is unguarded element access (but not safe tuple access)
-			if isElementAccess(expressionSkipped) && !ctx.Program.Options().NoUncheckedIndexedAccess.IsTrue() {
-				elemAccess := expressionSkipped.AsElementAccessExpression()
-				if elemAccess.QuestionDotToken == nil {
-					// Check if this is a safe tuple access with literal index
-					if !isSafeTupleAccess(elemAccess) {
-						return
-					}
-				}
-			}
-
-			// Rule 2: Expression uses optional chaining AND contains unguarded element access (but not safe tuple access)
-			if usesOptionalChaining(expression) {
-				// Check if contains unguarded element access that's not a safe tuple access
-				var hasUnsafeElementAccess func(*ast.Node) bool
-				hasUnsafeElementAccess = func(expr *ast.Node) bool {
-					if expr == nil {
-						return false
-					}
-					expr = ast.SkipParentheses(expr)
-
-					if isElementAccess(expr) {
-						elemAccess := expr.AsElementAccessExpression()
-						if elemAccess.QuestionDotToken == nil && !ctx.Program.Options().NoUncheckedIndexedAccess.IsTrue() {
-							// Check if this is safe tuple access
-							if !isSafeTupleAccess(elemAccess) {
-								return true
-							}
-						}
-						return hasUnsafeElementAccess(elemAccess.Expression)
-					}
-
-					if isPropertyAccess(expr) {
-						return hasUnsafeElementAccess(expr.AsPropertyAccessExpression().Expression)
-					}
-					if isCallExpr(expr) {
-						return hasUnsafeElementAccess(expr.AsCallExpression().Expression)
-					}
-
-					return false
-				}
-
-				if hasUnsafeElementAccess(expression) {
-					return
-				}
+			if !noUncheckedIndexedAccess && optionChainContainsOptionArrayIndex(node) {
+				return
 			}
 
 			if isOptionableExpression(expression) {
@@ -931,46 +883,6 @@ var NoUnnecessaryConditionRule = rule.Rule{
 			}
 
 			return false
-		}
-
-		var optionChainContainsOptionArrayIndex func(*ast.Node) bool
-		optionChainContainsOptionArrayIndex = func(node *ast.Node) bool {
-			if node == nil {
-				return false
-			}
-
-			node = ast.SkipParentheses(node)
-
-			var lhsNode *ast.Node
-			var isOptional bool
-
-			switch node.Kind {
-			case ast.KindCallExpression:
-				callExpr := node.AsCallExpression()
-				lhsNode = callExpr.Expression
-				isOptional = callExpr.QuestionDotToken != nil
-			case ast.KindPropertyAccessExpression:
-				propAccess := node.AsPropertyAccessExpression()
-				lhsNode = propAccess.Expression
-				isOptional = propAccess.QuestionDotToken != nil
-			case ast.KindElementAccessExpression:
-				elemAccess := node.AsElementAccessExpression()
-				lhsNode = elemAccess.Expression
-				isOptional = elemAccess.QuestionDotToken != nil
-			default:
-				return false
-			}
-
-			if isOptional && isArrayIndexExpression(lhsNode) {
-				return true
-			}
-
-			switch lhsNode.Kind {
-			case ast.KindCallExpression, ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:
-				return optionChainContainsOptionArrayIndex(lhsNode)
-			default:
-				return false
-			}
 		}
 
 		isAssertionArgument := func(argument *ast.Node) bool {
