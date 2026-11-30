@@ -26,12 +26,12 @@ Help: Assigned value has type `any`; the target has type `any`. Use a safely typ
 ---
 
 [TestNoUnsafeAssignmentRule/invalid-3 - 1]
-Diagnostic 1: anyAssignment (3:15 - 3:34)
+Diagnostic 1: anyAssignment (3:23 - 3:34)
 Message: Unsafe assignment of an any value.
 Help: Assigned value has type `any`; the target has type `any`. Use a safely typed value or `unknown`, and narrow it before use.
    2 | class Foo {
    3 |   constructor(private a = 1 as any) {}
-     |               ~~~~~~~~~~~~~~~~~~~~
+     |                       ~~~~~~~~~~~~
    4 | }
 ---
 
@@ -488,12 +488,12 @@ Help: Assigned value has type `any`; the target has type `number`. Use a safely 
 ---
 
 [TestNoUnsafeAssignmentRule/invalid-56 - 1]
-Diagnostic 1: anyAssignment (9:5 - 9:53)
+Diagnostic 1: anyAssignment (9:22 - 9:53)
 Message: Unsafe assignment of an any value.
 Help: Assigned value has type `any`; the target has type `Bar`. Use a safely typed value or `unknown`, and narrow it before use.
    8 |   constructor(
    9 |     private readonly param: Bar = Object.create(null)
-     |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     |                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
   10 |   ) {}
 ---
 
@@ -672,4 +672,26 @@ Help: The spread value has type `any`. Use a safely typed array or narrow the va
    4 | for ([...tail] of [[...unsafe]]) {
      |                     ~~~~~~~~~
    5 | }
+---
+
+[TestNoUnsafeAssignmentRule/invalid-70 - 1]
+Diagnostic 1: anyAssignment (4:3 - 4:15)
+Message: Unsafe assignment of an any value.
+Help: Assigned value has type `any`; the target has type `any`. Use a safely typed value or `unknown`, and narrow it before use.
+   3 | const { source:
+   4 |   alias = input } = {} as { source?: number };
+     |   ~~~~~~~~~~~~~
+   5 | 
+---
+
+[TestNoUnsafeAssignmentRule/invalid-71 - 1]
+Diagnostic 1: anyAssignment (4:22 - 5:18)
+Message: Unsafe assignment of an any value.
+Help: Assigned value has type `any`; the target has type `number`. Use a safely typed value or `unknown`, and narrow it before use.
+   3 | class Example {
+   4 |   constructor(public value:
+     |                      ~~~~~~
+   5 |     number = input) {}
+     | ~~~~~~~~~~~~~~~~~~
+   6 | }
 ---

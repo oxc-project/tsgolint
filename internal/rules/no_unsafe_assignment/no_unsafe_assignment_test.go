@@ -262,6 +262,10 @@ class Foo {
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "anyAssignment",
+					Line:      3,
+					Column:    23,
+					EndLine:   3,
+					EndColumn: 35,
 				},
 			},
 		},
@@ -578,7 +582,7 @@ class Foo {
 					{
 						MessageId: "anyAssignment",
 						Line:      9,
-						Column:    5,
+						Column:    22,
 						EndColumn: 54,
 					},
 				},
@@ -751,6 +755,28 @@ for ([...tail] of [[...unsafe]]) {
 `,
 				Errors: []rule_tester.InvalidTestCaseError{
 					{MessageId: "unsafeArraySpread", Line: 4, Column: 21, EndColumn: 30},
+				},
+			},
+			{
+				Code: `
+declare const input: any;
+const { source:
+  alias = input } = {} as { source?: number };
+`,
+				Errors: []rule_tester.InvalidTestCaseError{
+					{MessageId: "anyAssignment", Line: 4, Column: 3, EndLine: 4, EndColumn: 16},
+				},
+			},
+			{
+				Code: `
+declare const input: any;
+class Example {
+  constructor(public value:
+    number = input) {}
+}
+`,
+				Errors: []rule_tester.InvalidTestCaseError{
+					{MessageId: "anyAssignment", Line: 4, Column: 22, EndLine: 5, EndColumn: 19},
 				},
 			},
 		}))
