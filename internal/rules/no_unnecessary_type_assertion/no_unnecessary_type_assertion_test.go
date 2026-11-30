@@ -4949,6 +4949,52 @@ const x: { kind: 'a'; p: string | number } | { kind: 'b'; p: string | number } =
 `},
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "contextuallyUnnecessary", Line: 4}},
 		},
+		{
+			Code: `
+declare function register<T>(x: T): void;
+declare function consume(x: number): void;
+register({
+  run() {
+    consume(1 as any);
+  },
+});
+`,
+			Output: []string{`
+declare function register<T>(x: T): void;
+declare function consume(x: number): void;
+register({
+  run() {
+    consume(1);
+  },
+});
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "contextuallyUnnecessary", Line: 6}},
+		},
+		{
+			Code: `
+declare function register<T>(x: T): void;
+declare function consume(x: number): void;
+register(
+  class {
+    constructor() {
+      consume(1 as any);
+    }
+  },
+);
+`,
+			Output: []string{`
+declare function register<T>(x: T): void;
+declare function consume(x: number): void;
+register(
+  class {
+    constructor() {
+      consume(1);
+    }
+  },
+);
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "contextuallyUnnecessary", Line: 7}},
+		},
 	})
 }
 

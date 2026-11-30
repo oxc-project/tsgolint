@@ -850,6 +850,9 @@ var NoUnnecessaryTypeAssertionRule = rule.Rule{
 				if current.Kind == ast.KindFunctionDeclaration {
 					return false
 				}
+				if (ast.IsMethodDeclaration(current) || ast.IsAccessor(current) || ast.IsConstructorDeclaration(current)) && current.Body() != nil {
+					return false
+				}
 				if ast.IsFunctionExpression(current) || ast.IsArrowFunction(current) {
 					if current.Body() != nil && current.Body().Kind == ast.KindBlock {
 						return false
