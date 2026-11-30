@@ -117,6 +117,10 @@ this code has trailing whitespace: ${` + "`" + `    ` + "`" + `}
     ` + "`" + `;
     `},
 		{Code: "`this code has trailing whitespace with a windows \\\r new line: ${' '}\r\n`;"},
+		{Code: "`this code has trailing whitespace with a CR new line: ${' '}\r`;"},
+		{Code: "`this code has trailing whitespace with a LF new line: ${' '}\n`;"},
+		{Code: "`this code has trailing whitespace with a LS new line: ${' '}\u2028`;"},
+		{Code: "`this code has trailing whitespace with a PS new line: ${' '}\u2029`;"},
 		{Code: `
 ` + "`" + `trailing position interpolated empty string also makes whitespace clear    ${''}
 ` + "`" + `;
@@ -182,6 +186,10 @@ type Foo =
 ` + "`" + `;
     `},
 		{Code: "type Foo = `this code has trailing whitespace with a windows \\\r new line: ${` `}\r\n`;"},
+		{Code: "type Foo = `this code has trailing whitespace with a CR new line: ${` `}\r`;"},
+		{Code: "type Foo = `this code has trailing whitespace with a LF new line: ${` `}\n`;"},
+		{Code: "type Foo = `this code has trailing whitespace with a LS new line: ${` `}\u2028`;"},
+		{Code: "type Foo = `this code has trailing whitespace with a PS new line: ${` `}\u2029`;"},
 		{Code: "type Foo = `${'foo' | 'bar' | null}`;"},
 		{Code: `
 type StringOrNumber = string | number;
