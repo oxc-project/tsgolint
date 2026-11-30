@@ -38,6 +38,16 @@ function foo<T extends boolean>(a: T) {
   return a as T | number;
 }
       `},
+		{
+			Code: `
+/** @param {unknown} value */
+function f(value) {
+  return /** @type {string} */ (value);
+}
+`,
+			FileName: "repro.js",
+			TSConfig: "./tsconfig.checkJs.json",
+		},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
