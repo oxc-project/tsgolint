@@ -1537,6 +1537,15 @@ function test<T>(x: T | { second: number }) {
 }
       `,
 		},
+		{
+			Code: `
+function test(obj: { value: unknown }) {
+  if (typeof obj['value'] === 'string') {
+    return obj['value'] ?? 'fallback';
+  }
+}
+      `,
+		},
 	}, []rule_tester.InvalidTestCase{
 		// Basic always truthy/falsy cases
 		{
