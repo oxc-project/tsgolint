@@ -322,8 +322,8 @@ var NoUnsafeAssignmentRule = rule.Rule{
 			didReport := false
 			if ast.IsArrayLiteralExpression(receiverNode) {
 				for receiverIndex, receiverElement := range receiverNode.AsArrayLiteralExpression().Elements.Nodes {
-					if ast.IsSpreadElement(receiverElement) {
-						// don't handle rests as they're not a 1:1 assignment
+					if ast.IsSpreadElement(receiverElement) || ast.IsOmittedExpression(receiverElement) {
+						// rests aren't a 1:1 assignment, and holes don't assign anything
 						continue
 					}
 
