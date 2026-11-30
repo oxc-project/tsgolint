@@ -171,8 +171,14 @@ var NoUnnecessaryTemplateExpressionRule = rule.Rule{
 					raw = nextQuasiLiteral.AsTemplateTail().RawText
 				}
 
+				value := expression.Text()
+				if expression.Kind == ast.KindNoSubstitutionTemplateLiteral {
+					textRange := utils.TrimNodeTextRange(ctx.SourceFile, expression)
+					value = sourceText[textRange.Pos()+1 : textRange.End()-1]
+				}
+
 				// allow trailing whitespace literal
-				return !startsWithNewline(raw) || !isWhitespace(expression.Text())
+				return !startsWithNewline(raw) || !isWhitespace(value)
 			}
 
 			return isAnyLiteral(expression) || ast.IsTemplateExpression(expression)

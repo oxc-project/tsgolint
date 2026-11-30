@@ -1780,5 +1780,15 @@ export {};
 				},
 			},
 		},
+		{
+			Code:   "const out = `x${`\\t`}\n`;",
+			Output: []string{"const out = `x\\t\n`;"},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noUnnecessaryTemplateExpression"}},
+		},
+		{
+			Code:   "type Out = `x${`\\t`}\n`;",
+			Output: []string{"type Out = `x\\t\n`;"},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noUnnecessaryTemplateExpression"}},
+		},
 	})
 }
