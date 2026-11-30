@@ -481,6 +481,10 @@ class Box<T = string> {
 }
 export const StringBox = Box<string>;
     `},
+		{Code: `
+declare const Box: { new <T = string>(size: number, value?: T): { value?: T } };
+const box = new Box<string>(1, 'a');
+    `},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
@@ -1085,6 +1089,42 @@ type StringBox = Box;
 				{
 					Line:      6,
 					Column:    22,
+					MessageId: "unnecessaryTypeParameter",
+				},
+			},
+		},
+		{
+			Code: `
+declare const Box: { new <T = string>(size: number, value?: T): { value?: T } };
+const box = new Box<string>(1);
+      `,
+			Output: []string{`
+declare const Box: { new <T = string>(size: number, value?: T): { value?: T } };
+const box = new Box(1);
+      `,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					Line:      3,
+					Column:    21,
+					MessageId: "unnecessaryTypeParameter",
+				},
+			},
+		},
+		{
+			Code: `
+declare const Box: { new <T = string>(size: number, ...values: T[]): { value?: T } };
+const box = new Box<string>(1);
+      `,
+			Output: []string{`
+declare const Box: { new <T = string>(size: number, ...values: T[]): { value?: T } };
+const box = new Box(1);
+      `,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					Line:      3,
+					Column:    21,
 					MessageId: "unnecessaryTypeParameter",
 				},
 			},

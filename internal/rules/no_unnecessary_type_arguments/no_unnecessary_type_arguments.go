@@ -180,7 +180,11 @@ var NoUnnecessaryTypeArgumentsRule = rule.Rule{
 				return false
 			}
 
-			for _, parameter := range declaration.Parameters() {
+			formalParameters := declaration.Parameters()
+			if !slices.ContainsFunc(node.Arguments(), ast.IsSpreadElement) {
+				formalParameters = formalParameters[:min(len(node.Arguments()), len(formalParameters))]
+			}
+			for _, parameter := range formalParameters {
 				if typeNode := parameter.Type(); typeNode != nil && typeNodeReferencesTypeParameter(typeNode, typeParameterSymbols) {
 					return true
 				}
