@@ -2719,5 +2719,11 @@ enum Fruit { Apple }
 declare const map: Record<Fruit, string>;
 map[0];
 `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "unsafeEnumAccess"}}},
+		{Code: `
+enum Fruit { Apple }
+const { fruit:
+  picked = 0
+}: { fruit?: Fruit } = {};
+`, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "unsafeEnumAssignment", Line: 4, Column: 3, EndLine: 4, EndColumn: 13}}},
 	})
 }

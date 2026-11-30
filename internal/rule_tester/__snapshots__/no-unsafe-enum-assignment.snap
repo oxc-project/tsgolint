@@ -1351,3 +1351,12 @@ Message: The computed key used here does not have a shared enum type with the ex
      |     ~
    5 | 
 ---
+
+[TestNoUnsafeEnumAssignmentRule/invalid-148 - 1]
+Diagnostic 1: unsafeEnumAssignment (4:3 - 4:12)
+Message: The value assigned here does not have a shared enum type with the expected enum 'Fruit'.
+   3 | const { fruit:
+   4 |   picked = 0
+     |   ~~~~~~~~~~
+   5 | }: { fruit?: Fruit } = {};
+---
