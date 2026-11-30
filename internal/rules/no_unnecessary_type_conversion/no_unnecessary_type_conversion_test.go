@@ -849,5 +849,27 @@ func TestNoUnnecessaryTypeConversion(t *testing.T) {
 				},
 			},
 		},
+		{
+			Code: "declare const s: string;\ns.\n  toString();",
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryTypeConversion",
+					Line:      3,
+					Column:    3,
+					EndLine:   3,
+					EndColumn: 13,
+					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+						{
+							MessageId: "suggestRemove",
+							Output:    "declare const s: string;\ns;",
+						},
+						{
+							MessageId: "suggestSatisfies",
+							Output:    "declare const s: string;\ns satisfies string;",
+						},
+					},
+				},
+			},
+		},
 	})
 }
