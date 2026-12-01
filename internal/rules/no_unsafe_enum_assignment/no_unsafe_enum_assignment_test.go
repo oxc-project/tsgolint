@@ -1341,6 +1341,14 @@ declare const numberMap: Record<number, string>;
 stringMap[0];
 numberMap[0];
 `},
+		{Code: `
+enum Fruit { Apple }
+declare const memberName: 'fruit';
+interface Basket { fruit: Fruit }
+class Shelf implements Basket {
+  [memberName] = 0;
+}
+`},
 	}, []rule_tester.InvalidTestCase{
 		{Code: `
 enum Fruit {

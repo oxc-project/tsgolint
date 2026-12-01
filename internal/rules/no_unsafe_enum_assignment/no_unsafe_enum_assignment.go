@@ -187,11 +187,7 @@ var NoUnsafeEnumAssignmentRule = rule.Rule{
 				memberName := ""
 				nameKnown := false
 				if ast.IsComputedPropertyName(name) {
-					t := ctx.TypeChecker.GetTypeAtLocation(name.Expression())
-					if utils.IsTypeFlagSet(t, checker.TypeFlagsStringLiteral|checker.TypeFlagsNumberLiteral) {
-						memberName = fmt.Sprint(t.AsLiteralType().Value())
-						nameKnown = true
-					}
+					memberName, nameKnown = utils.GetStaticStringValue(ctx.TypeChecker, name.Expression())
 				} else if ast.IsIdentifier(name) || ast.IsStringLiteral(name) || ast.IsNumericLiteral(name) {
 					memberName = name.Text()
 					nameKnown = true
