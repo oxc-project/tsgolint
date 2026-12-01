@@ -2209,8 +2209,8 @@ func (processor *chainProcessor) validateAndChainForReporting(chain []Operand) [
 		}
 	}
 
-	if processor.hasStrictNullishCheckBeforeTrailingComparison(chain) {
-		return nil
+	if processor.hasStrictNullCheckBeforeTrailingComparison(chain) {
+		return processor.validateChainForReporting(chain[:len(chain)-2], ast.KindAmpersandAmpersandToken)
 	}
 
 	for i, op := range chain {
@@ -2246,14 +2246,13 @@ func (processor *chainProcessor) validateAndChainForReporting(chain []Operand) [
 	return chain
 }
 
-// hasStrictNullishCheckBeforeTrailingComparison reports whether the operand right before a
-// trailing comparison is a lone strict nullish check, e.g. `x !== null && x.kind === "a"`.
+// hasStrictNullCheckBeforeTrailingComparison reports whether the operand right before a
+// trailing comparison is a lone `!== null` check, e.g. `x !== null && x.kind === "a"`.
 //
 // typescript-eslint gathers the trailing comparison separately from the chain, and only keeps a
-// `!== null` / `!== undefined` operand when another chain operand follows it, so it does not
-// report these chains. A complementary pair (`x !== null && x !== undefined && x.y === 1`) is
-// still allowed.
-func (processor *chainProcessor) hasStrictNullishCheckBeforeTrailingComparison(chain []Operand) bool {
+// `!== null` operand when another chain operand follows it, so the chain ends before that check.
+// A complementary pair (`x !== undefined && x !== null && x.y === 1`) is still allowed.
+func (processor *chainProcessor) hasStrictNullCheckBeforeTrailingComparison(chain []Operand) bool {
 	if len(chain) < 2 {
 		return false
 	}
@@ -2262,12 +2261,12 @@ func (processor *chainProcessor) hasStrictNullishCheckBeforeTrailingComparison(c
 		return false
 	}
 	prevOp := chain[len(chain)-2]
-	if !prevOp.typ.IsStrictNullishCheck() {
+	if prevOp.typ != OperandTypeNotStrictEqualNull {
 		return false
 	}
 	if len(chain) >= 3 {
 		pairOp := chain[len(chain)-3]
-		if pairOp.typ.IsStrictNullishCheck() && pairOp.typ != prevOp.typ &&
+		if pairOp.typ == OperandTypeNotStrictEqualUndef &&
 			pairOp.comparedExpr != nil && prevOp.comparedExpr != nil &&
 			processor.compareNodes(pairOp.comparedExpr, prevOp.comparedExpr) == NodeEqual {
 			return false
