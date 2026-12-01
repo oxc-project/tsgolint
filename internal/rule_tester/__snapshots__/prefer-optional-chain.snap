@@ -5530,3 +5530,219 @@ Message: Prefer using an optional chain expression instead, as it's more concise
    1 | declare const t: { translations?: { name: string }[] } | undefined; t && t.translations?.[0]?.name;
      |                                                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ---
+
+[TestPreferOptionalChainRule/invalid-618 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:45)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { id?: number } | null;
+   2 | foo === null || typeof foo.id === 'undefined';
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-619 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:45)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { id?: number } | null;
+   2 | foo === null || 'undefined' === typeof foo.id;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-620 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:44)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { id?: number } | null;
+   2 | foo === null || typeof foo.id == 'undefined';
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-621 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:44)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { id?: number } | null;
+   2 | foo === null || 'undefined' == typeof foo.id;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-622 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:44)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { id?: number } | null;
+   2 | foo == null || typeof foo.id === 'undefined';
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-623 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:44)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { id?: number } | null;
+   2 | foo == null || 'undefined' === typeof foo.id;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-624 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:43)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { id?: number } | null;
+   2 | foo == null || typeof foo.id == 'undefined';
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-625 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:43)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { id?: number } | null;
+   2 | foo == null || 'undefined' == typeof foo.id;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-626 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:37)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { id?: number } | undefined;
+   2 | !foo || typeof foo.id === 'undefined';
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-627 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:37)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { id?: number } | undefined;
+   2 | !foo || 'undefined' === typeof foo.id;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-628 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:36)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { id?: number } | undefined;
+   2 | !foo || typeof foo.id == 'undefined';
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-629 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:36)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { id?: number } | undefined;
+   2 | !foo || 'undefined' == typeof foo.id;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-630 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:50)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { id?: number } | undefined;
+   2 | foo === undefined || typeof foo.id === 'undefined';
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-631 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:50)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { id?: number } | undefined;
+   2 | foo === undefined || 'undefined' === typeof foo.id;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-632 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:49)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { id?: number } | undefined;
+   2 | foo === undefined || typeof foo.id == 'undefined';
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-633 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:49)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { id?: number } | undefined;
+   2 | foo === undefined || 'undefined' == typeof foo.id;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-634 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:44)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { id?: number } | null | undefined;
+   2 | foo == null || typeof foo.id === 'undefined';
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-635 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:44)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { id?: number } | null | undefined;
+   2 | foo == null || 'undefined' === typeof foo.id;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-636 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:43)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { id?: number } | null | undefined;
+   2 | foo == null || typeof foo.id == 'undefined';
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-637 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:43)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { id?: number } | null | undefined;
+   2 | foo == null || 'undefined' == typeof foo.id;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-638 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:47)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { id?: number } | null;
+   2 | foo === null || (typeof foo.id) === 'undefined';
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-639 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:47)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { id?: number } | null;
+   2 | foo === null || (typeof foo.id === 'undefined');
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-640 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:56)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { id?: number } | null;
+   2 | foo === null || typeof /* keep */ foo.id === 'undefined';
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-641 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:47)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { id?: number } | null;
+   2 | foo === null || 'undefined' === (typeof foo.id);
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-642 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:48)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { id?: number } | null;
+   2 | foo === null || typeof foo['id'] === 'undefined';
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-643 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:44)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: (() => number | undefined) | null;
+   2 | foo === null || typeof foo() === 'undefined';
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-644 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:71)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { child?: { id?: number } } | null;
+   2 | foo == null || foo.child == null || typeof foo.child.id === 'undefined';
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
