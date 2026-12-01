@@ -109,6 +109,25 @@ func IsFalseLiteralType(t *checker.Type) bool {
 	return IsBooleanLiteralType(t) && IsIntrinsicType(t) && t.AsIntrinsicType().IntrinsicName() == "false"
 }
 
+// VisitFunctionTypeParts visits the union members of t's reduced apparent type,
+// so a type parameter constrained to a union of function types is visited one
+// member at a time. Asking for the signatures of the union itself would combine
+// its members' signatures, which intersects their callback parameters and can
+// create exponentially many types. Returning false from visit stops iteration
+// and makes this function return false.
+func VisitFunctionTypeParts(typeChecker *checker.Checker, t *checker.Type, visit func(*checker.Type) bool) bool {
+	t = checker.Checker_getReducedApparentType(typeChecker, t)
+	if IsUnionType(t) {
+		for _, part := range t.Types() {
+			if !VisitFunctionTypeParts(typeChecker, part, visit) {
+				return false
+			}
+		}
+		return true
+	}
+	return visit(t)
+}
+
 func GetCallSignatures(typeChecker *checker.Checker, t *checker.Type) []*checker.Signature {
 	return checker.Checker_getSignaturesOfType(typeChecker, t, checker.SignatureKindCall)
 }

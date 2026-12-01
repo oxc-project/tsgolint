@@ -439,27 +439,12 @@ var NoMisusedPromisesRule = rule.Rule{
 			return checker.Checker_getPropertyOfType(ctx.TypeChecker, t, memberName)
 		}
 
-		// Synthesizing signatures for a union constraint can cause exponential intersections of callback parameters.
-		var visitFunctionTypeParts func(*checker.Type, func(*checker.Type) bool) bool
-		visitFunctionTypeParts = func(t *checker.Type, visit func(*checker.Type) bool) bool {
-			t = checker.Checker_getReducedApparentType(ctx.TypeChecker, t)
-			if utils.IsUnionType(t) {
-				for _, part := range t.Types() {
-					if !visitFunctionTypeParts(part, visit) {
-						return false
-					}
-				}
-				return true
-			}
-			return visit(t)
-		}
-
 		isVoidReturningFunctionType := func(
 			node *ast.Node,
 			t *checker.Type,
 		) bool {
 			hadVoidReturn := false
-			if !visitFunctionTypeParts(t, func(part *checker.Type) bool {
+			if !utils.VisitFunctionTypeParts(ctx.TypeChecker, t, func(part *checker.Type) bool {
 				for _, sig := range utils.GetCallSignatures(ctx.TypeChecker, part) {
 					returnType := checker.Checker_getReturnTypeOfSignature(ctx.TypeChecker, sig)
 					// If a certain positional argument accepts both thenable and void returns,
@@ -546,7 +531,7 @@ var NoMisusedPromisesRule = rule.Rule{
 			node *ast.Node,
 			t *checker.Type,
 		) bool {
-			return !visitFunctionTypeParts(t, func(t *checker.Type) bool {
+			return !utils.VisitFunctionTypeParts(ctx.TypeChecker, t, func(t *checker.Type) bool {
 				return !anySignatureIsThenableType(node, t)
 			})
 		}

@@ -173,7 +173,7 @@ var StrictVoidReturnRule = rule.Rule{
 						continue
 					}
 					paramType := ctx.TypeChecker.GetTypeOfSymbolAtLocation(parameters[argIdx], callNode.Expression())
-					utils.VisitUnionTypeParts(paramType, func(paramTypePart *checker.Type) bool {
+					utils.VisitFunctionTypeParts(ctx.TypeChecker, paramType, func(paramTypePart *checker.Type) bool {
 						for _, paramSignature := range utils.GetCallSignatures(ctx.TypeChecker, paramTypePart) {
 							argExpectedReturnTypes = append(argExpectedReturnTypes, checker.Checker_getReturnTypeOfSignature(ctx.TypeChecker, paramSignature))
 						}
