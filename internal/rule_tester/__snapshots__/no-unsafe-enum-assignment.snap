@@ -1396,3 +1396,39 @@ Message: The value assigned here does not have a shared enum type with the expec
      |                           ~
    4 | 
 ---
+
+[TestNoUnsafeEnumAssignmentRule/invalid-153 - 1]
+Diagnostic 1: unsafeEnumAssignment (17:7 - 17:41)
+Message: The value assigned here does not have a shared enum type with the expected enum 'Fruit'.
+  16 | declare const swapped: SwappedPair<Fruit, number>;
+  17 | const pair: Pair<Fruit, number> = swapped;
+     |       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  18 | 
+---
+
+[TestNoUnsafeEnumAssignmentRule/invalid-154 - 1]
+Diagnostic 1: unsafeEnumAssignment (7:7 - 7:42)
+Message: The value assigned here does not have a shared enum type with the expected enum 'Fruit'.
+   6 | declare const numbers: Set<number>;
+   7 | const fruits: ReadonlySet<Fruit> = numbers;
+     |       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   8 | 
+---
+
+[TestNoUnsafeEnumAssignmentRule/invalid-155 - 1]
+Diagnostic 1: unsafeEnumAssignment (7:7 - 7:40)
+Message: The value assigned here does not have a shared enum type with the expected enum 'Fruit'.
+   6 | declare const number: Promise<number>;
+   7 | const fruit: PromiseLike<Fruit> = number;
+     |       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   8 | 
+---
+
+[TestNoUnsafeEnumAssignmentRule/invalid-156 - 1]
+Diagnostic 1: unsafeEnumAssignment (15:7 - 15:38)
+Message: The value assigned here does not have a shared enum type with the expected enum 'Fruit'.
+  14 | declare const from: Sender<Fruit, number>;
+  15 | const to: Target<Fruit, number> = from;
+     |       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  16 | 
+---

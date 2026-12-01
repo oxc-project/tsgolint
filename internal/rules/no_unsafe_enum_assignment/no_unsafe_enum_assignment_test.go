@@ -1372,6 +1372,82 @@ class Shelf implements Basket {
 declare const lookup: { [K in string]: number };
 lookup[0];
 `},
+		{Code: `
+enum Kind {
+  A = 'A',
+  B = 'B',
+}
+
+interface Target<O, I> {
+  out: O;
+  in: I;
+}
+
+interface Holder<S extends { type: string; parsed: unknown }, I> {
+  out: S['parsed'];
+  in: I;
+}
+
+type Schema = { type: 'object'; parsed: { type: Kind } };
+type SchemaKindKey = { type: 'object'; parsed: { kind: Kind } };
+
+declare const holder: Holder<Schema, number>;
+declare const holderKindKey: Holder<SchemaKindKey, number>;
+
+export const flagged: Target<{ type: Kind }, number> = holder;
+export const notFlagged: Target<{ kind: Kind }, number> = holderKindKey;
+`},
+		{Code: `
+enum Fruit {
+  Apple,
+}
+
+interface Pair<A, B> {
+  first: A;
+  second: B;
+}
+
+interface SwappedPair<B, A> {
+  first: A;
+  second: B;
+}
+
+declare const swapped: SwappedPair<number, Fruit>;
+const pair: Pair<Fruit, number> = swapped;
+`},
+		{Code: `
+enum Fruit {
+  Apple,
+  Orange,
+}
+
+interface Sender<A, B> {
+  data: ReadonlyArray<B>;
+}
+
+interface Target<A, B> {
+  data: ReadonlyArray<A>;
+}
+
+declare const from: Sender<number, Fruit>;
+const to: Target<Fruit, number> = from;
+`},
+		{Code: `
+enum Fruit {
+  Apple,
+}
+
+interface Sender<A, B> {
+  get(): B;
+}
+
+interface Target<A, B> {
+  get(): A;
+}
+
+declare const from: Sender<number, Fruit>;
+const to: Target<Fruit, number> = from;
+`},
 	}, []rule_tester.InvalidTestCase{
 		{Code: `
 enum Fruit {
@@ -2776,5 +2852,55 @@ const getFruit = (): Fruit => (0);
 enum Fruit { Apple }
 const fruits: Fruit[] = [(0)];
 `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "unsafeEnumAssignment", Line: 3, Column: 27, EndLine: 3, EndColumn: 28}}},
+		{Code: `
+enum Fruit {
+  Apple,
+}
+
+interface Pair<A, B> {
+  first: A;
+  second: B;
+}
+
+interface SwappedPair<B, A> {
+  first: A;
+  second: B;
+}
+
+declare const swapped: SwappedPair<Fruit, number>;
+const pair: Pair<Fruit, number> = swapped;
+`, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "unsafeEnumAssignment", Line: 17}}},
+		{Code: `
+enum Fruit {
+  Apple,
+}
+
+declare const numbers: Set<number>;
+const fruits: ReadonlySet<Fruit> = numbers;
+`, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "unsafeEnumAssignment", Line: 7}}},
+		{Code: `
+enum Fruit {
+  Apple,
+}
+
+declare const number: Promise<number>;
+const fruit: PromiseLike<Fruit> = number;
+`, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "unsafeEnumAssignment", Line: 7}}},
+		{Code: `
+enum Fruit {
+  Apple,
+}
+
+interface Sender<A, B> {
+  data: ReadonlyArray<B>;
+}
+
+interface Target<A, B> {
+  data: ReadonlyArray<A>;
+}
+
+declare const from: Sender<Fruit, number>;
+const to: Target<Fruit, number> = from;
+`, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "unsafeEnumAssignment", Line: 15}}},
 	})
 }
