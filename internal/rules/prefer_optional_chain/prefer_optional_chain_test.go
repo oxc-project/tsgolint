@@ -4642,7 +4642,7 @@ x?.s && x.s.t && x.s.t.length;`},
 	// An OR chain is true wherever it short-circuits, and the optional chain
 	// replacing it yields `undefined` there. `undefined === null` is false, so
 	// these rewrites change behavior and must be suggestions rather than
-	// `--fix` output. A loose nullish guard used to reach the autofixer.
+	// `--fix` output.
 	invalidCases = append(invalidCases, rule_tester.InvalidTestCase{
 		Code: `
 declare const item: { value: string | null } | undefined;

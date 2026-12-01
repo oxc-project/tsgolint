@@ -2390,28 +2390,22 @@ func (processor *chainProcessor) isUnsafeOrChainTrailingComparison(chain []Opera
 		!processor.opts.AllowPotentiallyUnsafeFixesThatModifyTheReturnTypeIKnowWhatImDoing
 }
 
-// Reports whether `undefined <operator> value` evaluates to true.
+// Reports whether `undefined <operator> value` is always true, which for an
+// equality operator is when the negated comparison is always false.
 func (processor *chainProcessor) isSafeOrChainTrailingComparisonValue(operator ast.Kind, value *ast.Node) bool {
-	if value == nil {
-		return false
-	}
-
-	info := processor.getTypeInfo(value)
-
 	switch operator {
 	case ast.KindEqualsEqualsToken:
-		return info.IsAlwaysNullishLike()
+		return processor.isSafeTrailingComparisonValue(ast.KindExclamationEqualsToken, value)
 	case ast.KindEqualsEqualsEqualsToken:
-		return info.IsAlwaysUndefinedLike()
+		return processor.isSafeTrailingComparisonValue(ast.KindExclamationEqualsEqualsToken, value)
 	case ast.KindExclamationEqualsToken:
-		return !info.CanBeNullishLike()
+		return processor.isSafeTrailingComparisonValue(ast.KindEqualsEqualsToken, value)
 	case ast.KindExclamationEqualsEqualsToken:
-		return !info.CanBeUndefinedLike()
+		return processor.isSafeTrailingComparisonValue(ast.KindEqualsEqualsEqualsToken, value)
 	case ast.KindLessThanToken,
 		ast.KindGreaterThanToken,
 		ast.KindLessThanEqualsToken,
 		ast.KindGreaterThanEqualsToken:
-		// Every relational comparison against `undefined` is false.
 		return false
 	default:
 		return true
