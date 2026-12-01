@@ -39,38 +39,20 @@ func (c *enumTypeChecker) typeArguments(t *checker.Type) []*checker.Type {
 	return nil
 }
 
-// numberIndexType is the type t holds at a numeric index.
-//
-// For a union or an intersection it is read from the parts that are arrays or
-// tuples only. Asking the checker for the index type of the whole union
-// resolves its members (resolveUnionTypeMembers -> getUnionSignatures), which
-// compares every signature of every member. On large generated types (an ORM
-// client, say) that comparison exhausts the checker's instantiation budget,
-// which only checkSourceElement and checkExpression reset, so every later
-// instantiation returns the error type and the checker caches it: unrelated
-// nodes linted afterwards read as `error`, and which ones depends on how files
-// were spread across checkers. The other parts of a union are compared one by
-// one in directMismatch, so nothing the rule reports is lost.
+// numberIndexType computes a union's number index type from its parts like the
+// checker does, without resolving the union's members: that compares every
+// signature of every member and can exhaust the checker's instantiation budget.
 func (c *enumTypeChecker) numberIndexType(t *checker.Type) *checker.Type {
-	if !utils.IsTypeFlagSet(t, checker.TypeFlagsUnionOrIntersection) {
+	if !utils.IsTypeFlagSet(t, checker.TypeFlagsUnion) {
 		return c.checker.GetNumberIndexType(t)
 	}
-	var elements []*checker.Type
+	elements := make([]*checker.Type, 0, len(t.Types()))
 	for _, part := range t.Types() {
-		if !checker.Checker_isArrayOrTupleType(c.checker, part) {
-			continue
+		element := c.checker.GetNumberIndexType(part)
+		if element == nil {
+			return nil
 		}
-		if element := c.checker.GetNumberIndexType(part); element != nil {
-			elements = append(elements, element)
-		}
-	}
-	switch {
-	case len(elements) == 0:
-		return nil
-	case len(elements) == 1:
-		return elements[0]
-	case utils.IsTypeFlagSet(t, checker.TypeFlagsIntersection):
-		return nil
+		elements = append(elements, element)
 	}
 	return checker.Checker_getUnionTypeEx(c.checker, elements, checker.UnionReductionLiteral, nil, nil)
 }

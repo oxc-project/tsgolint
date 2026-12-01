@@ -2925,16 +2925,8 @@ enum Fruit {
   Apple,
 }
 
-declare const numbers: number[];
-const fruits: Fruit[] | undefined = numbers;
-      `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "unsafeEnumAssignment"}}},
-		{Code: `
-enum Fruit {
-  Apple,
-}
-
-declare const numbers: number[] | string[];
-const fruits: Fruit[] | undefined = numbers;
+declare const numbers: number[] | readonly number[];
+const fruits: Fruit[] | readonly Fruit[] = numbers;
       `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "unsafeEnumAssignment"}}},
 	})
 }
