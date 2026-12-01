@@ -1057,7 +1057,7 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     },
     "range": {
       "end": 264,
-      "pos": 261,
+      "pos": 262,
     },
     "rule": "require-await",
     "suggestions": [
@@ -3746,7 +3746,7 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     },
     "range": {
       "end": 216,
-      "pos": 213,
+      "pos": 214,
     },
     "rule": "require-await",
     "suggestions": [
@@ -4520,7 +4520,7 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     },
     "range": {
       "end": 264,
-      "pos": 261,
+      "pos": 262,
     },
     "rule": "require-await",
     "suggestions": [
@@ -4879,7 +4879,7 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     },
     "range": {
       "end": 264,
-      "pos": 261,
+      "pos": 262,
     },
     "rule": "require-await",
     "suggestions": [
@@ -5238,7 +5238,7 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     },
     "range": {
       "end": 264,
-      "pos": 261,
+      "pos": 262,
     },
     "rule": "require-await",
     "suggestions": [
@@ -5597,7 +5597,7 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     },
     "range": {
       "end": 264,
-      "pos": 261,
+      "pos": 262,
     },
     "rule": "require-await",
     "suggestions": [
