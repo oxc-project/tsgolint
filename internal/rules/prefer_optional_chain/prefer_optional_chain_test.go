@@ -11,15 +11,6 @@ import (
 func TestPreferOptionalChainRule(t *testing.T) {
 	t.Parallel()
 	validCases := []rule_tester.ValidTestCase{
-		{Code: `declare const a: { p: string }; declare const p: string; a.p !== p || a.p.length === 0;`},
-		{Code: `declare const a: { p: string | null }; declare const p: string; a.p !== p || a.p.length === 0;`},
-		{Code: `declare const a: { p: { q: number } | null }; a.p !== a || a.p.q === 0;`},
-		{Code: `declare const a: { p: string }; declare const p: string; a.p != p || a.p.length === 0;`},
-		{Code: `declare const a: { p: string | null }; declare const p: string; a.p != p || a.p.length === 0;`},
-		{Code: `declare const a: { p: { q: number } | null }; a.p != a || a.p.q === 0;`},
-		{Code: `declare const a: { p: string }; declare const p: string; a.p == p || a.p.length === 0;`},
-		{Code: `declare const a: { p: string | null }; declare const p: string; a.p == p || a.p.length === 0;`},
-		{Code: `declare const a: { p: { q: number } | null }; a.p == a || a.p.q === 0;`},
 		{Code: `foo || {};`},
 		{Code: `foo || ({} as any);`},
 		{Code: `(foo || {})?.bar;`},
@@ -1194,6 +1185,18 @@ if (!a || b === a || b.indexOf('input, button, a')) {
 			Code:    `declare const thing: true; thing && thing.toString();`,
 			Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"checkBoolean": false}`),
 		},
+		{Code: `declare const a: { p: string }; declare const p: string; a.p !== p || a.p.length === 0;`},
+		{Code: `declare const a: { p: string | null }; declare const p: string; a.p !== p || a.p.length === 0;`},
+		{Code: `declare const a: { p: { q: number } | null }; a.p !== a || a.p.q === 0;`},
+		{Code: `declare const a: { p: string }; declare const p: string; a.p != p || a.p.length === 0;`},
+		{Code: `declare const a: { p: string | null }; declare const p: string; a.p != p || a.p.length === 0;`},
+		{Code: `declare const a: { p: { q: number } | null }; a.p != a || a.p.q === 0;`},
+		{Code: `declare const a: { p: string }; declare const p: string; a.p == p || a.p.length === 0;`},
+		{Code: `declare const a: { p: string | null }; declare const p: string; a.p == p || a.p.length === 0;`},
+		{Code: `declare const a: { p: { q: number } | null }; a.p == a || a.p.q === 0;`},
+		{Code: `declare const a: { p: string | undefined }; a.p !== undefined || a.p.length === 0;`},
+		{Code: `declare const a: { p: { q: number } | null }; a.p !== null || a.p.q === 0;`},
+		{Code: `declare const a: { p: { q: number } | null }; a.p != null || a.p.q === 0;`},
 	}
 
 	invalidCases := []rule_tester.InvalidTestCase{
