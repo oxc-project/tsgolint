@@ -247,6 +247,15 @@ const [first, second = 'fallback'] = x;`,
 			Code: `declare const x: [...string[], number | undefined, boolean];
 const [first = 'fallback'] = x;`,
 		},
+		{
+			Code: `
+declare const data: { x: number };
+let x: number | undefined;
+x = undefined;
+({ x = 1 } = data);
+[x = 1] = [2];
+      `,
+		},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: "\n        function Bar({ foo = '' }: { foo: string }) {\n          return foo;\n        }\n      ",
@@ -678,6 +687,65 @@ const [head, first = 'fallback'] = x;`,
 const [head, first] = x;`,
 				}},
 			}},
+		},
+		{
+			Code: `
+declare const data: { x?: number; y?: number };
+let x: number | undefined;
+({ x = undefined } = data);
+({ y: x = undefined } = data);
+[x = undefined] = [undefined];
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "uselessUndefined",
+					Line:      4,
+					Column:    8,
+					EndColumn: 17,
+					Suggestions: []rule_tester.InvalidTestCaseSuggestion{{
+						MessageId: "removeDefaultAssignment",
+						Output: `
+declare const data: { x?: number; y?: number };
+let x: number | undefined;
+({ x } = data);
+({ y: x = undefined } = data);
+[x = undefined] = [undefined];
+      `,
+					}},
+				},
+				{
+					MessageId: "uselessUndefined",
+					Line:      5,
+					Column:    11,
+					EndColumn: 20,
+					Suggestions: []rule_tester.InvalidTestCaseSuggestion{{
+						MessageId: "removeDefaultAssignment",
+						Output: `
+declare const data: { x?: number; y?: number };
+let x: number | undefined;
+({ x = undefined } = data);
+({ y: x } = data);
+[x = undefined] = [undefined];
+      `,
+					}},
+				},
+				{
+					MessageId: "uselessUndefined",
+					Line:      6,
+					Column:    6,
+					EndColumn: 15,
+					Suggestions: []rule_tester.InvalidTestCaseSuggestion{{
+						MessageId: "removeDefaultAssignment",
+						Output: `
+declare const data: { x?: number; y?: number };
+let x: number | undefined;
+({ x = undefined } = data);
+({ y: x = undefined } = data);
+[x] = [undefined];
+      `,
+					}},
+				},
+			},
 		},
 	})
 }

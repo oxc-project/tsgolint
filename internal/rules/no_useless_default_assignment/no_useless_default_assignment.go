@@ -137,8 +137,27 @@ func getDefaultAssignmentStart(node *ast.Node) int {
 			return name.End()
 		}
 	}
+	if ast.IsShorthandPropertyAssignment(node) {
+		return node.Name().End()
+	}
+	if ast.IsBinaryExpression(node) {
+		return node.AsBinaryExpression().Left.End()
+	}
 
 	return node.Pos()
+}
+
+func getDefaultInitializer(node *ast.Node) *ast.Node {
+	switch node.Kind {
+	case ast.KindShorthandPropertyAssignment:
+		return node.AsShorthandPropertyAssignment().ObjectAssignmentInitializer
+	case ast.KindBinaryExpression:
+		if ast.IsAssignmentExpression(node, true) {
+			return node.AsBinaryExpression().Right
+		}
+		return nil
+	}
+	return node.Initializer()
 }
 
 func isSimpleTypeForMessage(t *checker.Type) bool {
@@ -392,7 +411,7 @@ var NoUselessDefaultAssignmentRule = rule.Rule{
 		}
 
 		reportUselessUndefined := func(node *ast.Node, assignmentType string) {
-			initializer := node.Initializer()
+			initializer := getDefaultInitializer(node)
 			if initializer == nil {
 				return
 			}
@@ -482,7 +501,7 @@ var NoUselessDefaultAssignmentRule = rule.Rule{
 		}
 
 		checkAssignmentPattern := func(node *ast.Node) {
-			initializer := node.Initializer()
+			initializer := getDefaultInitializer(node)
 			if initializer == nil {
 				return
 			}
@@ -562,6 +581,8 @@ var NoUselessDefaultAssignmentRule = rule.Rule{
 		return rule.RuleListeners{
 			ast.KindBindingElement: checkAssignmentPattern,
 			ast.KindParameter:      checkAssignmentPattern,
+			rule.ListenerOnAllowPattern(ast.KindShorthandPropertyAssignment): checkAssignmentPattern,
+			rule.ListenerOnAllowPattern(ast.KindBinaryExpression):            checkAssignmentPattern,
 		}
 	},
 }

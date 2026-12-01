@@ -406,3 +406,32 @@ Help: Remove the default assignment
      |                      ^^^^^^^^^^ Default value
   Suggestion 1: [removeDefaultAssignment] Remove the default value.
 ---
+
+[TestNoUselessDefaultAssignmentRule/invalid-25 - 1]
+Diagnostic 1: uselessUndefined (4:8 - 4:16)
+Message: Default value is useless because it is undefined. Optional properties are already undefined by default.
+Help: Remove the default assignment
+   3 | let x: number | undefined;
+   4 | ({ x = undefined } = data);
+     |        ~~~~~~~~~
+   5 | ({ y: x = undefined } = data);
+  Suggestion 1: [removeDefaultAssignment] Remove the default value.
+
+Diagnostic 2: uselessUndefined (5:11 - 5:19)
+Message: Default value is useless because it is undefined. Optional properties are already undefined by default.
+Help: Remove the default assignment
+   4 | ({ x = undefined } = data);
+   5 | ({ y: x = undefined } = data);
+     |           ~~~~~~~~~
+   6 | [x = undefined] = [undefined];
+  Suggestion 1: [removeDefaultAssignment] Remove the default value.
+
+Diagnostic 3: uselessUndefined (6:6 - 6:14)
+Message: Default value is useless because it is undefined. Optional properties are already undefined by default.
+Help: Remove the default assignment
+   5 | ({ y: x = undefined } = data);
+   6 | [x = undefined] = [undefined];
+     |      ~~~~~~~~~
+   7 |       
+  Suggestion 1: [removeDefaultAssignment] Remove the default value.
+---
