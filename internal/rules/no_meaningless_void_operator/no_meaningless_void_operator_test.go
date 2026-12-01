@@ -55,7 +55,7 @@ void bar(); // discarding a number
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code:   "void (() => {})();",
-			Output: []string{" (() => {})();"},
+			Output: []string{"(() => {})();"},
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "meaninglessVoidOperator",
@@ -71,7 +71,7 @@ void foo();
       `,
 			Output: []string{`
 function foo() {}
- foo();
+foo();
       `,
 			},
 			Errors: []rule_tester.InvalidTestCaseError{
@@ -95,7 +95,7 @@ void fail();`,
 						{
 							MessageId: "removeVoid",
 							Output: `declare function fail(): never;
- fail();`,
+fail();`,
 						},
 					},
 				},
@@ -108,7 +108,7 @@ void foo?.();
       `,
 			Output: []string{`
 const foo = (() => {}) as (() => void) | undefined;
- foo?.();
+foo?.();
       `,
 			},
 			Errors: []rule_tester.InvalidTestCaseError{
@@ -121,28 +121,28 @@ const foo = (() => {}) as (() => void) | undefined;
 		},
 		{
 			Code:   `declare let x: undefined; declare function fn(): void; void ((x = undefined), fn());`,
-			Output: []string{`declare let x: undefined; declare function fn(): void;  ((x = undefined), fn());`},
+			Output: []string{`declare let x: undefined; declare function fn(): void; ((x = undefined), fn());`},
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "meaninglessVoidOperator"}},
 		},
 		{
 			Code:   `function handler(): void {} void handler; export {};`,
-			Output: []string{`function handler(): void {}  handler; export {};`},
+			Output: []string{`function handler(): void {} handler; export {};`},
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "meaninglessVoidOnNonCall"}},
 		},
 		{
 			Code:   `function bar(x: number) { void x; }`,
-			Output: []string{`function bar(x: number) {  x; }`},
+			Output: []string{`function bar(x: number) { x; }`},
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "meaninglessVoidOnNonCall"}},
 		},
 		{
 			Code:    `function bar(x: never) { void x; }`,
 			Options: rule_tester.OptionsFromJSON[NoMeaninglessVoidOperatorOptions](`{"checkNever": true}`),
-			Output:  []string{`function bar(x: never) {  x; }`},
+			Output:  []string{`function bar(x: never) { x; }`},
 			Errors:  []rule_tester.InvalidTestCaseError{{MessageId: "meaninglessVoidOnNonCall"}},
 		},
 		{
 			Code:   `declare const obj: { value: number } | undefined; (void (0, obj?.value)!);`,
-			Output: []string{`declare const obj: { value: number } | undefined; ( (0, obj?.value)!);`},
+			Output: []string{`declare const obj: { value: number } | undefined; ((0, obj?.value)!);`},
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "meaninglessVoidOnNonCall"}},
 		},
 		{
@@ -155,27 +155,27 @@ const foo = (() => {}) as (() => void) | undefined;
 		},
 		{
 			Code:   `void function() {};`,
-			Output: []string{`( function() {});`},
+			Output: []string{`(function() {});`},
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "meaninglessVoidOnNonCall"}},
 		},
 		{
 			Code:   `void { a: 1, b: 2 };`,
-			Output: []string{`( { a: 1, b: 2 });`},
+			Output: []string{`({ a: 1, b: 2 });`},
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "meaninglessVoidOnNonCall"}},
 		},
 		{
 			Code:   `if (true) void /* keep */ async function() {};`,
-			Output: []string{`if (true) ( /* keep */ async function() {});`},
+			Output: []string{`if (true) (/* keep */ async function() {});`},
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "meaninglessVoidOnNonCall"}},
 		},
 		{
 			Code:   `void class {}.name;`,
-			Output: []string{`( class {}.name);`},
+			Output: []string{`(class {}.name);`},
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "meaninglessVoidOnNonCall"}},
 		},
 		{
 			Code:   `void "use strict";`,
-			Output: []string{`( "use strict");`},
+			Output: []string{`("use strict");`},
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "meaninglessVoidOnNonCall"}},
 		},
 		{
@@ -184,9 +184,9 @@ void { a: 1 };
 run()
 void [1, 2];`,
 			Output: []string{`run()
-;( { a: 1 });
+;({ a: 1 });
 run()
-; [1, 2];`},
+;[1, 2];`},
 			Errors: []rule_tester.InvalidTestCaseError{
 				{MessageId: "meaninglessVoidOnNonCall"},
 				{MessageId: "meaninglessVoidOnNonCall"},
@@ -199,11 +199,52 @@ function run() {}
 `,
 			FileName: "repro.js",
 			TSConfig: "./tsconfig.checkJs.json",
-			Output: []string{` /** @type {unknown} */ (run());
+			Output: []string{`/** @type {unknown} */ (run());
 /** @returns {void} */
 function run() {}
 `},
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "meaninglessVoidOperator", Line: 1, Column: 1}},
+		},
+		{
+			Code: `
+declare function foo(): void;
+function f(): void {
+  return void
+    foo();
+}
+`,
+			Output: []string{`
+declare function foo(): void;
+function f(): void {
+  return foo();
+}
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "meaninglessVoidOperator", Line: 4, Column: 10}},
+		},
+		{
+			Code: `
+declare function foo(): void;
+function f(): void {
+  return void /* a */ foo();
+}
+function g(): void {
+  return void // b
+    foo();
+}
+`,
+			Output: []string{`
+declare function foo(): void;
+function f(): void {
+  return /* a */ foo();
+}
+function g(): void {
+  return foo();
+}
+`},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "meaninglessVoidOperator", Line: 4, Column: 10},
+				{MessageId: "meaninglessVoidOperator", Line: 7, Column: 10},
+			},
 		},
 	})
 }
