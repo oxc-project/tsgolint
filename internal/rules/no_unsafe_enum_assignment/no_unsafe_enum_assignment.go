@@ -325,7 +325,9 @@ var NoUnsafeEnumAssignmentRule = rule.Rule{
 				for _, declaration := range symbol.Declarations {
 					receivers = append(receivers, mappedKeyConstraintTypes(ctx.TypeChecker, declaration)...)
 				}
-				if len(receivers) == 0 {
+				if !utils.Some(receivers, func(receiver *checker.Type) bool {
+					return len(utils.GetEnumTypes(ctx.TypeChecker, receiver)) > 0
+				}) {
 					return
 				}
 				sender := ctx.TypeChecker.GetTypeAtLocation(expr.ArgumentExpression)

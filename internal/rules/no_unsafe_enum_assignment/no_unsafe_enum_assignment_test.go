@@ -218,6 +218,25 @@ enum Fruit {
   Apple,
 }
 
+declare const foo: { [Fruit.Apple]: string; ['a']: string };
+
+foo['a'];
+    `},
+		{Code: `
+function get(foo: { ['a']: string; ['b']: string }, key: 'a' | 'b') {
+  return foo[key];
+}
+    `},
+		{Code: `
+declare const foo: { [key in 'a' | 'b']: string };
+
+foo[0];
+    `},
+		{Code: `
+enum Fruit {
+  Apple,
+}
+
 declare const something: any;
 
 const fruit: Fruit = something;
@@ -1348,6 +1367,10 @@ interface Basket { fruit: Fruit }
 class Shelf implements Basket {
   [memberName] = 0;
 }
+`},
+		{Code: `
+declare const lookup: { [K in string]: number };
+lookup[0];
 `},
 	}, []rule_tester.InvalidTestCase{
 		{Code: `
