@@ -96,6 +96,19 @@ Over 50 TypeScript-specific type-aware rules are available. For detailed setup a
 > [!NOTE]
 > Non-type-aware TypeScript rules can be found in [Oxlint's TypeScript rules](https://oxc.rs/docs/guide/usage/linter/rules.html) under the TypeScript source.
 
+### Checker count
+
+Each TypeScript program is checked by a pool of type checkers, four by default. Each checker builds its own copy of the types it needs, so fewer checkers use less memory but can lower linting parallelism. A tsconfig can set the count with `compilerOptions.checkers`. To change it for a single run without editing a tsconfig that other tools also read, set `OXLINT_TSGOLINT_CHECKERS`:
+
+```bash
+OXLINT_TSGOLINT_CHECKERS=1 oxlint --type-aware
+```
+
+- A positive integer takes precedence over `compilerOptions.checkers` in every tsconfig, and also applies to the program tsgolint creates for files that no tsconfig includes.
+- Unset or empty keeps `compilerOptions.checkers`, or the default of four.
+- Any other value, such as `0`, a negative number or `two`, is ignored with a message on standard error, and the tsconfig or default count is used.
+- The count is still capped at the program's file count and at 256.
+
 ## How it fits into Oxlint
 
 Oxlint separates linting into two layers:
