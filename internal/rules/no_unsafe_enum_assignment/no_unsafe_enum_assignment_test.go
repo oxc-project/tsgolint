@@ -2725,5 +2725,25 @@ const { fruit:
   picked = 0
 }: { fruit?: Fruit } = {};
 `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "unsafeEnumAssignment", Line: 4, Column: 3, EndLine: 4, EndColumn: 13}}},
+		{Code: `
+enum Fruit { Apple }
+declare function take(fruit: Fruit): void;
+take((
+  0
+));
+`, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "unsafeEnumArgument", Line: 5, Column: 3, EndLine: 5, EndColumn: 4}}},
+		{Code: `
+enum Fruit { Apple }
+declare function tag(strings: TemplateStringsArray, fruit: Fruit): void;
+tag` + "`" + `${(0)}` + "`" + `;
+`, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "unsafeEnumArgument", Line: 4, Column: 8, EndLine: 4, EndColumn: 9}}},
+		{Code: `
+enum Fruit { Apple }
+const getFruit = (): Fruit => (0);
+`, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "unsafeEnumReturn", Line: 3, Column: 32, EndLine: 3, EndColumn: 33}}},
+		{Code: `
+enum Fruit { Apple }
+const fruits: Fruit[] = [(0)];
+`, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "unsafeEnumAssignment", Line: 3, Column: 27, EndLine: 3, EndColumn: 28}}},
 	})
 }
