@@ -1526,7 +1526,7 @@ interface Target<T> {
 declare const source: Source<any>;
 const result = source as Target<any>;
     `},
-		// Matching type arguments and property names ensure this pair reaches mutual assignability.
+		// Matching type arguments and property names ensure this pair reaches the type identity check.
 		// The nested callable layers make recursive type inspection nontrivial.
 		{Code: `
 type Layer0<T> = T;
@@ -1616,6 +1616,88 @@ function narrow(value: string | number | undefined, fallback: string) {
   return value.length;
 }
 `},
+		// https://github.com/oxc-project/tsgolint/issues/1212
+		// A zero-parameter function and an optional-parameter signature are mutually assignable,
+		// but removing the assertion makes the call below a TS2554.
+		{Code: `
+type ActionReturn<P, R> = P extends void ? () => Promise<R> : (payload: P) => Promise<R>;
+declare function memberAction<P = void, R = object>(options: { path: string }): ActionReturn<P, R>;
+
+class Model {
+  start = memberAction({ path: 'start' }) as (payload?: { flag?: boolean }) => Promise<object>;
+}
+function callIt(m: Model) {
+  return m.start({ flag: true });
+}
+    `},
+		{Code: `
+declare function makeAction(options: { path: string }): () => Promise<object>;
+
+class Model {
+  start = makeAction({ path: 'start' }) as (payload?: { flag?: boolean }) => Promise<object>;
+}
+function callIt(m: Model) {
+  return m.start({ flag: true });
+}
+    `},
+		{Code: `
+interface WidgetMetrics {
+  fetch(): void;
+}
+declare function requestsFor(): object | null;
+
+const requests = requestsFor() as { widgetMetrics?: WidgetMetrics } | null;
+requests?.widgetMetrics?.fetch();
+    `},
+		// Widening to extra optional properties inside a nullable union.
+		{Code: `
+type Stored = { default?: string; stateOverrides?: Record<string, string> };
+declare const stored: Stored | null;
+declare const key: 'ir' | 'footage';
+
+const templates = stored as {
+  default?: string;
+  stateOverrides?: Record<string, string>;
+  ir?: { default?: string };
+  footage?: { default?: string };
+} | null;
+const nested = templates?.[key];
+    `},
+		// A nested property type that differs only by an empty object union member.
+		{Code: `
+declare const data: { byStatus: Record<string, number> | {} } | undefined;
+
+const stats = data as { byStatus: Record<string, number> } | undefined;
+Object.entries(stats?.byStatus ?? {}).filter(([, count]) => count > 0);
+    `},
+		// Conservative: an intersection and its flattened object type are mutually assignable
+		// but not identical, so this assertion is kept even though removing it is harmless.
+		{Code: `
+declare const parts: { a: string } & { b: number };
+const flattened = parts as { a: string; b: number };
+    `},
+		// https://github.com/oxc-project/tsgolint/issues/1283
+		{Code: `
+export function fields(error: unknown): string {
+  const structured = typeof error === 'object' && error !== null ? error : null;
+  const typed = structured as { code?: unknown; name?: unknown } | null;
+  return typeof typed?.code === 'string' ? typed.code : '';
+}
+    `},
+		{Code: `
+interface Init { method?: string }
+export function f(inits: (Init | undefined)[]): unknown {
+  const init = inits[0] as (Init & { timeout?: unknown }) | undefined;
+  return init?.timeout;
+}
+    `},
+		{Code: `
+type A = { kind: 'a'; x?: number } | { kind: 'b' } | null;
+type B = { kind: 'a' } | { kind: 'b'; x?: number } | null;
+declare const a: A;
+const b = a as B;
+if (b?.kind === 'b') console.log(b.x);
+    `},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code:   "const foo = <3>3;",
@@ -4994,6 +5076,25 @@ register(
 );
 `},
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "contextuallyUnnecessary", Line: 7}},
+		},
+		// Separately written but identical types are still unnecessary.
+		{
+			Code: `
+declare const stored: { a?: string; b?: number } | null;
+const same = stored as { a?: string; b?: number } | null;`,
+			Output: []string{`
+declare const stored: { a?: string; b?: number } | null;
+const same = stored;`,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryAssertion",
+					Line:      3,
+					Column:    14,
+					EndLine:   3,
+					EndColumn: 57,
+				},
+			},
 		},
 	})
 }
