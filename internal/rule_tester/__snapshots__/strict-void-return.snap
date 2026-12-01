@@ -1,4 +1,28 @@
 
+[TestStrictVoidReturnGenericOverloads/invalid-0 - 1]
+Diagnostic 1: nonVoidReturn (16:19 - 16:19)
+Message: Value returned in a context where a void return is expected.
+  15 | declare const newOn: NewOn;
+  16 | on('start', () => 1);
+     |                   ~
+---
+
+[TestStrictVoidReturnGenericOverloads/invalid-1 - 1]
+Diagnostic 1: asyncFunc (16:23 - 16:36)
+Message: Async function used in a context where a void function is expected.
+  15 | declare const newOn: NewOn;
+  16 | on('start', () => {}, async () => {});
+     |                       ~~~~~~~~~~~~~~
+---
+
+[TestStrictVoidReturnGenericOverloads/invalid-2 - 1]
+Diagnostic 1: asyncFunc (16:30 - 16:43)
+Message: Async function used in a context where a void function is expected.
+  15 | declare const newOn: NewOn;
+  16 | new newOn('start', () => {}, async () => {});
+     |                              ~~~~~~~~~~~~~~
+---
+
 [TestStrictVoidReturnRule/invalid-0 - 1]
 Diagnostic 1: nonVoidReturn (3:11 - 3:14)
 Message: Value returned in a context where a void return is expected.
