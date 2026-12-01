@@ -92,7 +92,7 @@ var NoUnsafeMemberAccessRule = rule.Rule{
 			parent := node.Parent
 			for !ast.IsSourceFile(parent) {
 				// ignore MemberExpressions with ancestors of type `TSClassImplements` or `TSInterfaceHeritage`
-				if ast.IsHeritageClause(parent) {
+				if ast.IsHeritageClause(parent) && (parent.AsHeritageClause().Token == ast.KindImplementsKeyword || ast.IsInterfaceDeclaration(parent.Parent)) {
 					return stateSafe
 				}
 				parent = parent.Parent
