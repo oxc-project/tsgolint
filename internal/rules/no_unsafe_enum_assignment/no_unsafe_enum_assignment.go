@@ -32,7 +32,7 @@ var NoUnsafeEnumAssignmentRule = rule.Rule{
 				description = "The value returned here does not have a shared enum type with the expected enum %s."
 			}
 			reportRange := utils.TrimNodeTextRange(ctx.SourceFile, node)
-			if ast.IsParameterDeclaration(node) {
+			if ast.IsParameterDeclaration(node) || ast.IsBindingElement(node) {
 				reportRange = reportRange.WithPos(utils.TrimNodeTextRange(ctx.SourceFile, node.Name()).Pos())
 			}
 			ctx.ReportRange(reportRange, rule.RuleMessage{Id: messageID, Description: fmt.Sprintf(description, names)})
