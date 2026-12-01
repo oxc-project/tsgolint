@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "target": "es2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "importHelpers": true
+  },
+  "include": ["test"],
+  "references": [{ "path": "./tsconfig.lib.json" }]
+}
