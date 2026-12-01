@@ -4639,14 +4639,7 @@ x?.s && x.s.t && x.s.t.length;`},
 		},
 	)
 
-	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.json", t, &PreferOptionalChainRule, validCases, invalidCases)
-}
-
-func TestPreferOptionalChainRuleOrTypeof(t *testing.T) {
-	t.Parallel()
-
 	// https://github.com/oxc-project/oxc/issues/29545
-	var invalidCases []rule_tester.InvalidTestCase
 	for _, guard := range []struct {
 		typ        string
 		expression string
@@ -4694,5 +4687,5 @@ func TestPreferOptionalChainRuleOrTypeof(t *testing.T) {
 		})
 	}
 
-	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.json", t, &PreferOptionalChainRule, nil, invalidCases)
+	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.json", t, &PreferOptionalChainRule, validCases, invalidCases)
 }
