@@ -5530,3 +5530,18 @@ Message: Prefer using an optional chain expression instead, as it's more concise
    1 | declare const t: { translations?: { name: string }[] } | undefined; t && t.translations?.[0]?.name;
      |                                                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ---
+
+[TestPreferOptionalChainRule/invalid-618 - 1]
+Diagnostic 1: preferOptionalChain (1:64 - 1:103)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const a: { p: { q: number | undefined } | undefined }; a.p === undefined || a.p.q === undefined;
+     |                                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  Suggestion 1: [optionalChainSuggest] Change to an optional chain.
+---
+
+[TestPreferOptionalChainRule/invalid-619 - 1]
+Diagnostic 1: preferOptionalChain (1:54 - 1:81)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const a: { p: { q: number | null } | null }; a.p == null || a.p.q == null;
+     |                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
