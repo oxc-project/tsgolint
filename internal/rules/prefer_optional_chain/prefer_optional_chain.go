@@ -2175,7 +2175,7 @@ func (processor *chainProcessor) validateAndChainForReporting(chain []Operand) [
 								break
 							}
 						}
-						if hasOptionalInExtension {
+						if hasOptionalInExtension && secondOp.typ != OperandTypePlain {
 							return nil
 						}
 					}

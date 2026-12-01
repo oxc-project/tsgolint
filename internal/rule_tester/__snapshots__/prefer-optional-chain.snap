@@ -5509,3 +5509,24 @@ Message: Prefer using an optional chain expression instead, as it's more concise
    2 | x && x.s && x.s.t && x.s.t.length;
      | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ---
+
+[TestPreferOptionalChainRule/invalid-615 - 1]
+Diagnostic 1: preferOptionalChain (1:54 - 1:64)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const g: { a?: { b?: string } } | undefined; g && g.a?.b;
+     |                                                      ~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-616 - 1]
+Diagnostic 1: preferOptionalChain (1:61 - 1:74)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const g: { a?: { c?: { d: number } } } | undefined; g && g.a?.c?.d;
+     |                                                             ~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-617 - 1]
+Diagnostic 1: preferOptionalChain (1:69 - 1:98)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const t: { translations?: { name: string }[] } | undefined; t && t.translations?.[0]?.name;
+     |                                                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
