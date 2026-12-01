@@ -4621,5 +4621,23 @@ x?.s && x.s.t && x.s.t.length;`},
 		Errors:  []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
 	})
 
+	invalidCases = append(invalidCases,
+		rule_tester.InvalidTestCase{
+			Code:   `declare const g: { a?: { b?: string } } | undefined; g && g.a?.b;`,
+			Output: []string{`declare const g: { a?: { b?: string } } | undefined; g?.a?.b;`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		},
+		rule_tester.InvalidTestCase{
+			Code:   `declare const g: { a?: { c?: { d: number } } } | undefined; g && g.a?.c?.d;`,
+			Output: []string{`declare const g: { a?: { c?: { d: number } } } | undefined; g?.a?.c?.d;`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		},
+		rule_tester.InvalidTestCase{
+			Code:   `declare const t: { translations?: { name: string }[] } | undefined; t && t.translations?.[0]?.name;`,
+			Output: []string{`declare const t: { translations?: { name: string }[] } | undefined; t?.translations?.[0]?.name;`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		},
+	)
+
 	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.json", t, &PreferOptionalChainRule, validCases, invalidCases)
 }
