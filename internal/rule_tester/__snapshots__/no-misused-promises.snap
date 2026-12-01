@@ -2407,3 +2407,26 @@ Message: Promise returned in function argument where a void return was expected.
      |                                ^^^^^^^^^^ This context accepts a `void`-returning callback through type `() => void`.
    3 | x.finally(async () => {});
 ---
+
+[TestNoMisusedPromisesRule/invalid-118 - 1]
+Diagnostic 1: voidReturnProperty (3:3 - 4:19)
+Message: Promise-returning function provided to property where a void return was expected.
+   2 | const handlers: { run: () => void } = {
+   3 |   run:
+     |   ~~~~
+   4 |     async function () {
+     | ~~~~~~~~~~~~~~~~~~~
+   5 |       return 1;
+  Label: This callback has type `() => Promise<number>`. (3:3 - 4:19)
+   2 | const handlers: { run: () => void } = {
+   3 |   run:
+     |   ^^^^ This callback has type `() => Promise<number>`.
+   4 |     async function () {
+     | ^^^^^^^^^^^^^^^^^^^ This callback has type `() => Promise<number>`.
+   5 |       return 1;
+  Label: This context accepts a `void`-returning callback through type `() => void`. (2:24 - 2:33)
+   1 | 
+   2 | const handlers: { run: () => void } = {
+     |                        ^^^^^^^^^^ This context accepts a `void`-returning callback through type `() => void`.
+   3 |   run:
+---

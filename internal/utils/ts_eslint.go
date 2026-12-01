@@ -184,42 +184,67 @@ func GetForStatementHeadLoc(
  *              ^^^^^^^^^
  * - `() => {}`
  *       ^^
+ * - `({ foo: async () => {} })`
+ *       ^^^^^^^^^^^
  *
- * For arrow functions this returns the `=>` token's range. For other function-
- * like declarations (function/method/constructor/accessor/function expression)
- * the range spans from the first non-decorator modifier (or the first keyword)
- * up to the `(` that opens the parameter list.
+ * A function that is the value of a property assignment or of a class property
+ * without `accessor` is reported from the property up to the `(` that opens its parameter list, or
+ * up to the parameter of an arrow function written without parentheses. Other
+ * arrow functions report the `=>` token. Other function-like declarations span
+ * from the first modifier other than a decorator, `export` or `default` (or the
+ * first keyword) up to the `(`.
  */
 func GetFunctionHeadLoc(
 	sourceFile *ast.SourceFile,
 	node *ast.Node,
 ) core.TextRange {
-	if ast.IsArrowFunction(node) {
-		if arrow := node.AsArrowFunction().EqualsGreaterThanToken; arrow != nil {
-			return arrow.Loc
+	head := node
+	if ast.IsArrowFunction(node) || ast.IsFunctionExpression(node) {
+		parent := ast.WalkUpParenthesizedExpressions(node.Parent)
+		if (ast.IsPropertyAssignment(parent) || (ast.IsPropertyDeclaration(parent) && !ast.HasAccessorModifier(parent))) &&
+			parent.Initializer() != nil && ast.SkipParentheses(parent.Initializer()) == node {
+			head = parent
+		} else if ast.IsArrowFunction(node) && node.AsArrowFunction().EqualsGreaterThanToken != nil {
+			return TrimNodeTextRange(sourceFile, node.AsArrowFunction().EqualsGreaterThanToken)
 		}
 	}
 	params := node.ParameterList()
 	if params == nil {
 		return TrimNodeTextRange(sourceFile, node)
 	}
-	// The parameter list's range starts right after `(`, so `Pos() - 1` is the `(`.
-	end := params.Loc.Pos() - 1
+	end := getParamsStart(sourceFile, node)
 
-	// Skip leading decorators; keep modifiers such as `export`, `public`, `async`.
-	start := scanner.GetTokenPosOfNode(node, sourceFile, false)
-	if mods := node.Modifiers(); mods != nil {
+	// ESTree keeps decorators and `export default` outside the function node; keep modifiers such as `public` and `async`.
+	start := scanner.GetTokenPosOfNode(head, sourceFile, false)
+	if mods := head.Modifiers(); mods != nil {
 		for _, m := range mods.Nodes {
-			if m.Kind != ast.KindDecorator {
-				start = scanner.GetTokenPosOfNode(m, sourceFile, false)
+			if m.Kind != ast.KindDecorator && m.Kind != ast.KindExportKeyword && m.Kind != ast.KindDefaultKeyword {
 				break
 			}
+			start = scanner.SkipTrivia(sourceFile.Text(), m.End())
 		}
 	}
 	if end < start {
 		return TrimNodeTextRange(sourceFile, node)
 	}
 	return core.NewTextRange(start, end)
+}
+
+// getParamsStart returns the start of the `(` that opens the parameter
+// list, or of the only parameter of an arrow function written without parentheses.
+func getParamsStart(sourceFile *ast.SourceFile, node *ast.Node) int {
+	params := node.ParameterList()
+	if ast.IsArrowFunction(node) && len(params.Nodes) == 1 && node.TypeParameterList() == nil {
+		s := scanner.GetScannerForSourceFile(sourceFile, node.Pos())
+		if node.Modifiers() != nil {
+			s.Scan()
+		}
+		if s.Token() != ast.KindOpenParenToken {
+			return s.TokenStart()
+		}
+	}
+	// The parameter list's range starts right after `(`, so `Pos() - 1` is the `(`.
+	return params.Loc.Pos() - 1
 }
 
 var arrayPredicateFunctions = []string{"every", "filter", "find", "findIndex", "findLast", "findLastIndex", "some"}
