@@ -4655,32 +4655,19 @@ x?.s && x.s.t && x.s.t.length;`},
 			validCases = append(validCases, rule_tester.ValidTestCase{Code: declaration + expression, Options: options})
 		}
 	}
-	invalidCases = append(invalidCases, rule_tester.InvalidTestCase{
-		Code:    declaration + "!foo || !foo.bar || foo.bar.baz;",
-		Output:  []string{declaration + "!foo?.bar || foo.bar.baz;"},
-		Options: unsafeFixes,
-		Errors:  []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
-	})
-	for _, c := range [][2]string{
-		{"foo == null || foo.bar == null || foo.bar.baz;", "foo?.bar == null || foo.bar.baz;"},
-		{"foo == null || foo.bar == null || foo.bar;", "foo?.bar == null || foo.bar;"},
-	} {
-		code, output := c[0], c[1]
-		invalidCases = append(invalidCases, rule_tester.InvalidTestCase{
-			Code: declaration + code,
-			Errors: []rule_tester.InvalidTestCaseError{{
-				MessageId: "preferOptionalChain",
-				Suggestions: []rule_tester.InvalidTestCaseSuggestion{{
-					MessageId: "optionalChainSuggest",
-					Output:    declaration + output,
-				}},
-			}},
-		}, rule_tester.InvalidTestCase{
-			Code:    declaration + code,
-			Output:  []string{declaration + output},
-			Options: unsafeFixes,
-			Errors:  []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
-		})
+	for _, options := range []PreferOptionalChainOptions{{}, unsafeFixes} {
+		for _, c := range [][2]string{
+			{"foo == null || foo.bar == null || foo.bar.baz;", "foo?.bar == null || foo.bar.baz;"},
+			{"foo == null || foo.bar == null || foo.bar;", "foo?.bar == null || foo.bar;"},
+			{"!foo || !foo.bar || foo.bar.baz;", "!foo?.bar || foo.bar.baz;"},
+		} {
+			invalidCases = append(invalidCases, rule_tester.InvalidTestCase{
+				Code:    declaration + c[0],
+				Output:  []string{declaration + c[1]},
+				Options: options,
+				Errors:  []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+			})
+		}
 	}
 
 	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.json", t, &PreferOptionalChainRule, validCases, invalidCases)

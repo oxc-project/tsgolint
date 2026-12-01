@@ -5530,3 +5530,51 @@ Message: Prefer using an optional chain expression instead, as it's more concise
    1 | declare const t: { translations?: { name: string }[] } | undefined; t && t.translations?.[0]?.name;
      |                                                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ---
+
+[TestPreferOptionalChainRule/invalid-618 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:45)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { bar?: { baz?: string } } | undefined;
+   2 | foo == null || foo.bar == null || foo.bar.baz;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-619 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:41)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { bar?: { baz?: string } } | undefined;
+   2 | foo == null || foo.bar == null || foo.bar;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-620 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:31)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { bar?: { baz?: string } } | undefined;
+   2 | !foo || !foo.bar || foo.bar.baz;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-621 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:45)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { bar?: { baz?: string } } | undefined;
+   2 | foo == null || foo.bar == null || foo.bar.baz;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-622 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:41)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { bar?: { baz?: string } } | undefined;
+   2 | foo == null || foo.bar == null || foo.bar;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-623 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:31)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { bar?: { baz?: string } } | undefined;
+   2 | !foo || !foo.bar || foo.bar.baz;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
