@@ -253,6 +253,23 @@ func TestNoMisusedSpreadRule(t *testing.T) {
       `,
 			Options: rule_tester.OptionsFromJSON[NoMisusedSpreadOptions](`{"allow": [{"from": "file", "name": "A"}]}`),
 		},
+		{
+			Code: `
+        interface Variance<A> {
+          readonly _A: A;
+        }
+        interface Schema<A> {
+          readonly Type: A;
+          new (_: never): Variance<A>;
+        }
+        interface JsonObject {
+          readonly [x: string]: unknown;
+        }
+        declare const JsonObject: Schema<JsonObject>;
+        declare const fields: JsonObject;
+        const o = { a: 1, ...fields };
+      `,
+		},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: "const a = [...'test'];",
@@ -1902,6 +1919,42 @@ const element = <Component {...map} />;`,
 					Line:      3,
 					Column:    28,
 					EndColumn: 36,
+				},
+			},
+		},
+		{
+			Code: `
+        interface Point {
+          x: number;
+        }
+        declare const Point: { new (x: number): Point };
+        declare const point: Point;
+        const o = { ...point };
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "noClassInstanceSpreadInObject",
+					Line:      7,
+					Column:    21,
+					EndColumn: 29,
+				},
+			},
+		},
+		{
+			Code: `
+        interface Box<T> {
+          value: T;
+        }
+        declare const Box: { new <T>(value: T): Box<T> };
+        declare const box: Box<string>;
+        const o = { ...box };
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "noClassInstanceSpreadInObject",
+					Line:      7,
+					Column:    21,
+					EndColumn: 27,
 				},
 			},
 		},

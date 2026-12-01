@@ -914,3 +914,21 @@ Help: Did you mean to use `Object.fromEntries(map)` instead?
    3 | const element = <Component {...map} />;
      |                            ~~~~~~~~
 ---
+
+[TestNoMisusedSpreadRule/invalid-94 - 1]
+Diagnostic 1: noClassInstanceSpreadInObject (7:21 - 7:28)
+Message: Using the spread operator on class instances will lose their class prototype.
+   6 |         declare const point: Point;
+   7 |         const o = { ...point };
+     |                     ~~~~~~~~
+   8 |       
+---
+
+[TestNoMisusedSpreadRule/invalid-95 - 1]
+Diagnostic 1: noClassInstanceSpreadInObject (7:21 - 7:26)
+Message: Using the spread operator on class instances will lose their class prototype.
+   6 |         declare const box: Box<string>;
+   7 |         const o = { ...box };
+     |                     ~~~~~~
+   8 |       
+---
