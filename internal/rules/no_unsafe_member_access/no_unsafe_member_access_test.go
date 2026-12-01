@@ -463,5 +463,41 @@ class Derived extends bases.Base {}
 				},
 			},
 		},
+		{
+			Code: `
+declare const x: any;
+(x.first)
+  .second;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unsafeMemberExpression",
+					Line:      3,
+					Column:    4,
+					EndColumn: 9,
+				},
+			},
+		},
+		{
+			Code: `
+declare const x: any;
+(x?.first)
+  .second;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unsafeMemberExpression",
+					Line:      4,
+					Column:    4,
+					EndColumn: 10,
+				},
+				{
+					MessageId: "unsafeMemberExpression",
+					Line:      3,
+					Column:    5,
+					EndColumn: 10,
+				},
+			},
+		},
 	})
 }
