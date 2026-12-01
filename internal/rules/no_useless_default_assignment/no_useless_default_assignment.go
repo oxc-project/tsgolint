@@ -480,8 +480,11 @@ var NoUselessDefaultAssignmentRule = rule.Rule{
 					return true
 				}
 
-				if paramSymbol.ValueDeclaration != nil && ast.IsParameterDeclaration(paramSymbol.ValueDeclaration) && paramSymbol.ValueDeclaration.AsParameterDeclaration().DotDotDotToken != nil {
-					return true
+				if paramSymbol.ValueDeclaration != nil && ast.IsParameterDeclaration(paramSymbol.ValueDeclaration) {
+					parameter := paramSymbol.ValueDeclaration.AsParameterDeclaration()
+					if parameter.DotDotDotToken != nil || parameter.Initializer != nil {
+						return true
+					}
 				}
 
 				if utils.IsSymbolFlagSet(paramSymbol, ast.SymbolFlagsOptional) {

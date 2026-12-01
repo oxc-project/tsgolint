@@ -256,6 +256,20 @@ x = undefined;
 [x = 1] = [2];
       `,
 		},
+		{
+			Code: `
+const measure = (text: string, letterSpacing = 0): number => text.length + letterSpacing;
+const byInitializer: { readonly measure: typeof measure } = {
+  measure: (text, letterSpacing = 0) => text.length + letterSpacing,
+};
+      `,
+		},
+		{
+			Code: `
+const measure = (letterSpacing = 0, text: string): number => text.length + letterSpacing;
+const byInitializer: typeof measure = (letterSpacing = 0, text) => text.length + letterSpacing;
+      `,
+		},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: "\n        function Bar({ foo = '' }: { foo: string }) {\n          return foo;\n        }\n      ",
