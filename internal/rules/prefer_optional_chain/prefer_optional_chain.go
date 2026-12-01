@@ -2322,7 +2322,10 @@ func (processor *chainProcessor) hasIncompleteNullishCheck(chain []Operand) bool
 	return false
 }
 
-func (processor *chainProcessor) isUnsafeTrailingComparison(chain []Operand, lastOp Operand) bool {
+// trailingComparison returns the operator and the compared-against value of
+// the chain's trailing comparison, or a nil value when the chain doesn't end
+// in one.
+func (processor *chainProcessor) trailingComparison(chain []Operand, lastOp Operand) (ast.Kind, *ast.Node) {
 	isTrailingComparison := lastOp.typ == OperandTypeComparison
 	if !isTrailingComparison && len(chain) >= 2 &&
 		(lastOp.typ == OperandTypeNotStrictEqualNull ||
@@ -2338,35 +2341,75 @@ func (processor *chainProcessor) isUnsafeTrailingComparison(chain []Operand, las
 		}
 	}
 
-	if isTrailingComparison && lastOp.node != nil {
-		unwrappedNode := ast.SkipParentheses(lastOp.node)
-		if ast.IsBinaryExpression(unwrappedNode) {
-			binExpr := unwrappedNode.AsBinaryExpression()
-			op := binExpr.OperatorToken.Kind
-			left := ast.SkipParentheses(binExpr.Left)
-			right := ast.SkipParentheses(binExpr.Right)
-
-			var value *ast.Node
-			switch {
-			case lastOp.comparedExpr != nil && areNodesStructurallyEqual(lastOp.comparedExpr, left):
-				value = right
-			case lastOp.comparedExpr != nil && areNodesStructurallyEqual(lastOp.comparedExpr, right):
-				value = left
-			case utils.IsAccessExpression(left):
-				value = right
-			case utils.IsAccessExpression(right):
-				value = left
-			}
-
-			if value != nil &&
-				!processor.isSafeTrailingComparisonValue(op, value) &&
-				!processor.opts.AllowPotentiallyUnsafeFixesThatModifyTheReturnTypeIKnowWhatImDoing {
-				return true
-			}
-		}
+	if !isTrailingComparison || lastOp.node == nil {
+		return ast.KindUnknown, nil
 	}
 
-	return false
+	unwrappedNode := ast.SkipParentheses(lastOp.node)
+	if !ast.IsBinaryExpression(unwrappedNode) {
+		return ast.KindUnknown, nil
+	}
+
+	binExpr := unwrappedNode.AsBinaryExpression()
+	left := ast.SkipParentheses(binExpr.Left)
+	right := ast.SkipParentheses(binExpr.Right)
+
+	var value *ast.Node
+	switch {
+	case lastOp.comparedExpr != nil && areNodesStructurallyEqual(lastOp.comparedExpr, left):
+		value = right
+	case lastOp.comparedExpr != nil && areNodesStructurallyEqual(lastOp.comparedExpr, right):
+		value = left
+	case utils.IsAccessExpression(left):
+		value = right
+	case utils.IsAccessExpression(right):
+		value = left
+	}
+
+	return binExpr.OperatorToken.Kind, value
+}
+
+func (processor *chainProcessor) isUnsafeTrailingComparison(chain []Operand, lastOp Operand) bool {
+	op, value := processor.trailingComparison(chain, lastOp)
+	return value != nil &&
+		!processor.isSafeTrailingComparisonValue(op, value) &&
+		!processor.opts.AllowPotentiallyUnsafeFixesThatModifyTheReturnTypeIKnowWhatImDoing
+}
+
+// An OR chain is true wherever it short-circuits, and the optional chain that
+// replaces it yields `undefined` there. So the trailing comparison has to be
+// true for `undefined` as well: replacing `a == null || a.b == null` with
+// `a?.b == null` keeps its meaning, but replacing `a == null || a.b === null`
+// with `a?.b === null` turns the short-circuit branch from true into false.
+// This mirrors isUnsafeTrailingComparison, which asks the opposite question
+// for AND chains.
+func (processor *chainProcessor) isUnsafeOrChainTrailingComparison(chain []Operand, lastOp Operand) bool {
+	op, value := processor.trailingComparison(chain, lastOp)
+	return value != nil &&
+		!processor.isSafeOrChainTrailingComparisonValue(op, value) &&
+		!processor.opts.AllowPotentiallyUnsafeFixesThatModifyTheReturnTypeIKnowWhatImDoing
+}
+
+// Reports whether `undefined <operator> value` is always true, which for an
+// equality operator is when the negated comparison is always false.
+func (processor *chainProcessor) isSafeOrChainTrailingComparisonValue(operator ast.Kind, value *ast.Node) bool {
+	switch operator {
+	case ast.KindEqualsEqualsToken:
+		return processor.isSafeTrailingComparisonValue(ast.KindExclamationEqualsToken, value)
+	case ast.KindEqualsEqualsEqualsToken:
+		return processor.isSafeTrailingComparisonValue(ast.KindExclamationEqualsEqualsToken, value)
+	case ast.KindExclamationEqualsToken:
+		return processor.isSafeTrailingComparisonValue(ast.KindEqualsEqualsToken, value)
+	case ast.KindExclamationEqualsEqualsToken:
+		return processor.isSafeTrailingComparisonValue(ast.KindEqualsEqualsEqualsToken, value)
+	case ast.KindLessThanToken,
+		ast.KindGreaterThanToken,
+		ast.KindLessThanEqualsToken,
+		ast.KindGreaterThanEqualsToken:
+		return false
+	default:
+		return true
+	}
 }
 
 func (processor *chainProcessor) isSafeTrailingComparisonValue(operator ast.Kind, value *ast.Node) bool {
@@ -3562,8 +3605,9 @@ func (processor *chainProcessor) generateOrChainFixAndReport(node *ast.Node, cha
 
 	// For strict null/undefined checks on types that only have one of them,
 	// use suggestion because optional chaining checks for BOTH.
+	incompleteStrictCheck := false
+	unsafeRewrite := false
 	if useSuggestion && hasTrailingComparison {
-		strictCheckRequiresSuggestion := false
 		if len(chain) > 0 && !processor.opts.AllowPotentiallyUnsafeFixesThatModifyTheReturnTypeIKnowWhatImDoing {
 			analysis := analyzeNullishChecks(chain, true)
 
@@ -3597,19 +3641,22 @@ func (processor *chainProcessor) generateOrChainFixAndReport(node *ast.Node, cha
 					}
 				}
 				if hasAnyNullableType && allTypesMatchCheck {
-					strictCheckRequiresSuggestion = true
+					incompleteStrictCheck = true
 				}
 			}
 		}
-		if !strictCheckRequiresSuggestion {
-			strictCheckRequiresSuggestion = processor.hasShorterUndefinedCheckBeforeStrictNullComparison(chain)
-		}
-		if !strictCheckRequiresSuggestion {
+		unsafeRewrite = processor.hasShorterUndefinedCheckBeforeStrictNullComparison(chain) ||
+			processor.isUnsafeOrChainTrailingComparison(chain, chain[len(chain)-1])
+		if !incompleteStrictCheck && !unsafeRewrite {
 			useSuggestion = false
 		}
 	}
 
-	if useSuggestion && len(chain) > 0 {
+	// A compared type that already includes both null and undefined (or is
+	// any/unknown) is narrowed identically by the optional chain, which answers
+	// the incomplete-check concern above but says nothing about rewrites that
+	// change behavior for other reasons.
+	if useSuggestion && !unsafeRewrite && len(chain) > 0 {
 		for _, op := range chain {
 			if op.comparedExpr != nil {
 				info := processor.getTypeInfo(op.comparedExpr)
