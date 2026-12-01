@@ -1174,6 +1174,18 @@ if (!a || b === a || b.indexOf('input, button, a')) {
       `,
 			Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"checkString": false}`),
 		},
+		{Code: `declare const a: { p: string }; declare const p: string; a.p !== p || a.p.length === 0;`},
+		{Code: `declare const a: { p: string | null }; declare const p: string; a.p !== p || a.p.length === 0;`},
+		{Code: `declare const a: { p: { q: number } | null }; a.p !== a || a.p.q === 0;`},
+		{Code: `declare const a: { p: string }; declare const p: string; a.p != p || a.p.length === 0;`},
+		{Code: `declare const a: { p: string | null }; declare const p: string; a.p != p || a.p.length === 0;`},
+		{Code: `declare const a: { p: { q: number } | null }; a.p != a || a.p.q === 0;`},
+		{Code: `declare const a: { p: string }; declare const p: string; a.p == p || a.p.length === 0;`},
+		{Code: `declare const a: { p: string | null }; declare const p: string; a.p == p || a.p.length === 0;`},
+		{Code: `declare const a: { p: { q: number } | null }; a.p == a || a.p.q === 0;`},
+		{Code: `declare const a: { p: string | undefined }; a.p !== undefined || a.p.length === 0;`},
+		{Code: `declare const a: { p: { q: number } | null }; a.p !== null || a.p.q === 0;`},
+		{Code: `declare const a: { p: { q: number } | null }; a.p != null || a.p.q === 0;`},
 	}
 
 	invalidCases := []rule_tester.InvalidTestCase{
@@ -4638,6 +4650,14 @@ x?.s && x.s.t && x.s.t.length;`},
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
 		},
 	)
+	invalidCases = append(invalidCases, rule_tester.InvalidTestCase{
+		Code:   `declare const a: { p: { q: number | undefined } | undefined }; a.p === undefined || a.p.q === undefined;`,
+		Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain", Suggestions: []rule_tester.InvalidTestCaseSuggestion{{MessageId: "optionalChainSuggest", Output: `declare const a: { p: { q: number | undefined } | undefined }; a.p?.q === undefined;`}}}},
+	}, rule_tester.InvalidTestCase{
+		Code:   `declare const a: { p: { q: number | null } | null }; a.p == null || a.p.q == null;`,
+		Output: []string{`declare const a: { p: { q: number | null } | null }; a.p?.q == null;`},
+		Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+	})
 
 	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.json", t, &PreferOptionalChainRule, validCases, invalidCases)
 }
