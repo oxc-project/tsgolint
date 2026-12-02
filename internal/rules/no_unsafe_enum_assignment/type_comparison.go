@@ -39,6 +39,24 @@ func (c *enumTypeChecker) typeArguments(t *checker.Type) []*checker.Type {
 	return nil
 }
 
+// numberIndexType computes a union's number index type from its parts like the
+// checker does, without resolving the union's members: that compares every
+// signature of every member and can exhaust the checker's instantiation budget.
+func (c *enumTypeChecker) numberIndexType(t *checker.Type) *checker.Type {
+	if !utils.IsTypeFlagSet(t, checker.TypeFlagsUnion) {
+		return c.checker.GetNumberIndexType(t)
+	}
+	elements := make([]*checker.Type, 0, len(t.Types()))
+	for _, part := range t.Types() {
+		element := c.checker.GetNumberIndexType(part)
+		if element == nil {
+			return nil
+		}
+		elements = append(elements, element)
+	}
+	return checker.Checker_getUnionTypeEx(c.checker, elements, checker.UnionReductionLiteral, nil, nil)
+}
+
 func (c *enumTypeChecker) isGeneric(t *checker.Type) bool {
 	if generic, ok := c.genericTypes[t]; ok {
 		return generic
@@ -203,7 +221,7 @@ func (c *enumTypeChecker) deepMismatch(sender, receiver *checker.Type, visited m
 	if generic && withinGenericMembers {
 		return false
 	}
-	senderElement, receiverElement := c.checker.GetNumberIndexType(sender), c.checker.GetNumberIndexType(receiver)
+	senderElement, receiverElement := c.numberIndexType(sender), c.numberIndexType(receiver)
 	if senderElement != nil && receiverElement != nil && c.deepMismatch(senderElement, receiverElement, visited, depth+1, generic || withinGenericMembers) {
 		return true
 	}
@@ -277,7 +295,7 @@ func (c *enumTypeChecker) describe(types []*checker.Type) string {
 		for _, argument := range c.typeArguments(t) {
 			visit(argument, depth+1)
 		}
-		if element := c.checker.GetNumberIndexType(t); element != nil {
+		if element := c.numberIndexType(t); element != nil {
 			visit(element, depth+1)
 		}
 		for _, property := range checker.Checker_getPropertiesOfType(c.checker, t) {
