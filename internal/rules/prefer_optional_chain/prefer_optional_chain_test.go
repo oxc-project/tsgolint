@@ -1174,6 +1174,17 @@ if (!a || b === a || b.indexOf('input, button, a')) {
       `,
 			Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"checkString": false}`),
 		},
+		{Code: `'x' && 'x'.length;`},
+		{Code: `1 && (1).toFixed();`},
+		{Code: `true && true.toString();`},
+		{Code: `declare const s: 'x' | undefined; (s as 'x') && (s as 'x').length;`},
+		{Code: `declare const s: 'x' | undefined; (<'x'>s) && (<'x'>s).length;`},
+		{Code: `declare const s: '' | 'x'; s && s.length;`},
+		{Code: `declare const flag: { done: boolean } | null; flag == null || flag.done;`},
+		{
+			Code:    `declare const thing: true; thing && thing.toString();`,
+			Options: rule_tester.OptionsFromJSON[PreferOptionalChainOptions](`{"checkBoolean": false}`),
+		},
 	}
 
 	invalidCases := []rule_tester.InvalidTestCase{
@@ -4659,6 +4670,52 @@ x?.s && x.s.t && x.s.t.length;`},
 		rule_tester.InvalidTestCase{
 			Code:   `declare const g: { a?: { c?: { d?: number } } } | undefined; !g || !g.a || g.a.c?.d !== 1;`,
 			Output: []string{`declare const g: { a?: { c?: { d?: number } } } | undefined; !g?.a || g.a.c?.d !== 1;`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		},
+	)
+
+	invalidCases = append(invalidCases,
+		rule_tester.InvalidTestCase{
+			Code: `declare const thing: true; thing && thing.toString();`,
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "preferOptionalChain",
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{{
+					MessageId: "optionalChainSuggest",
+					Output:    `declare const thing: true; thing?.toString();`,
+				}},
+			}},
+		},
+		rule_tester.InvalidTestCase{
+			Code: `declare const s: 'x'; s && s.length;`,
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "preferOptionalChain",
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{{
+					MessageId: "optionalChainSuggest",
+					Output:    `declare const s: 'x'; s?.length;`,
+				}},
+			}},
+		},
+		rule_tester.InvalidTestCase{
+			Code:   `declare const thing: true; !thing || !thing.toString();`,
+			Output: []string{`declare const thing: true; !thing?.toString();`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		},
+		rule_tester.InvalidTestCase{
+			Code:   `declare const box: { flag: boolean } | null; box == null || !box.flag;`,
+			Output: []string{`declare const box: { flag: boolean } | null; !box?.flag;`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		},
+		rule_tester.InvalidTestCase{
+			Code: `
+declare const addr: { region?: string | null };
+declare const region: string;
+!addr.region || !addr.region.toLowerCase().includes(region);
+`,
+			Output: []string{`
+declare const addr: { region?: string | null };
+declare const region: string;
+!addr.region?.toLowerCase().includes(region);
+`},
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
 		},
 	)

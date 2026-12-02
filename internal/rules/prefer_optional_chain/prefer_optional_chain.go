@@ -1021,6 +1021,9 @@ func (processor *chainProcessor) compareNodes(left, right *ast.Node) NodeCompari
 	}
 
 	if isNodePrefixOf(left, right) {
+		if !isChainBase(left) {
+			return NodeInvalid
+		}
 		return NodeSubset
 	}
 
@@ -1029,6 +1032,20 @@ func (processor *chainProcessor) compareNodes(left, right *ast.Node) NodeCompari
 	}
 
 	return NodeInvalid
+}
+
+// typescript-eslint only extends chains from these expressions, so literals,
+// type assertions and `this` never start a chain.
+func isChainBase(node *ast.Node) bool {
+	switch unwrapForComparison(node).Kind {
+	case ast.KindIdentifier,
+		ast.KindPropertyAccessExpression,
+		ast.KindElementAccessExpression,
+		ast.KindCallExpression,
+		ast.KindMetaProperty:
+		return true
+	}
+	return false
 }
 
 func (processor *chainProcessor) includesNullish(node *ast.Node) bool {
@@ -2152,16 +2169,7 @@ func (processor *chainProcessor) validateAndChainForReporting(chain []Operand) [
 		}
 	}
 
-	for i, op := range chain {
-		if op.typ == OperandTypePlain {
-			if i == 0 {
-				if processor.wouldChangeReturnType(op.comparedExpr) {
-					if !processor.opts.AllowPotentiallyUnsafeFixesThatModifyTheReturnTypeIKnowWhatImDoing {
-						return nil
-					}
-				}
-			}
-		}
+	for _, op := range chain {
 		if op.typ == OperandTypeTypeofCheck && op.comparedExpr != nil && !processor.includesNullish(op.comparedExpr) {
 			if len(chain) == 2 {
 				lastOp := chain[len(chain)-1]
@@ -2725,7 +2733,7 @@ func (processor *chainProcessor) validateOrChainForReporting(chain []Operand) []
 	}
 
 	for _, op := range chain {
-		if op.typ == OperandTypePlain || op.typ == OperandTypeNot {
+		if op.typ == OperandTypePlain {
 			if processor.wouldChangeReturnType(op.comparedExpr) && !processor.opts.AllowPotentiallyUnsafeFixesThatModifyTheReturnTypeIKnowWhatImDoing {
 				return nil
 			}
