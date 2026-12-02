@@ -446,7 +446,7 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     "fixes": [
       {
         "range": {
-          "end": 201,
+          "end": 202,
           "pos": 197,
         },
         "text": "",
@@ -468,7 +468,7 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     "fixes": [
       {
         "range": {
-          "end": 249,
+          "end": 250,
           "pos": 245,
         },
         "text": "",
@@ -1237,7 +1237,7 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     "fixes": [
       {
         "range": {
-          "end": 109,
+          "end": 110,
           "pos": 105,
         },
         "text": "",
@@ -1259,7 +1259,7 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     "fixes": [
       {
         "range": {
-          "end": 165,
+          "end": 166,
           "pos": 161,
         },
         "text": "",
@@ -1281,7 +1281,7 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     "fixes": [
       {
         "range": {
-          "end": 254,
+          "end": 255,
           "pos": 250,
         },
         "text": "",
