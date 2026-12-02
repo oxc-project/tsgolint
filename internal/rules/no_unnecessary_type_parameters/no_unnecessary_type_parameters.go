@@ -373,6 +373,7 @@ func collectTypeParameterUsageCounts(
 	fromClass bool,
 ) int {
 	typeUsages := make(map[*checker.Type]int)
+	visitedSymbolLists := make(map[**ast.Symbol]struct{})
 	visitedConstraints := make(map[*ast.Node]bool)
 	visitedDefault := false
 	functionLikeType := false
@@ -420,7 +421,18 @@ func collectTypeParameterUsageCounts(
 		}
 	}
 
+	// The checker caches property slices, so the first element's address
+	// identifies a list like upstream's array identity check.
 	visitSymbolsList = func(symbols []*ast.Symbol, assumeMultipleUses bool) {
+		if len(symbols) == 0 {
+			return
+		}
+		listKey := &symbols[0]
+		if _, visited := visitedSymbolLists[listKey]; visited {
+			return
+		}
+		visitedSymbolLists[listKey] = struct{}{}
+
 		for _, symbol := range symbols {
 			if remainingTargets == 0 {
 				return
