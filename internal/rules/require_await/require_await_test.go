@@ -687,6 +687,98 @@ function* asyncGenerator() {
 				},
 			},
 		},
+		{
+			Code: `
+        const o = {
+          run: async (
+            a: number,
+          ): Promise<number> => {
+            return a;
+          },
+        };
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "missingAwait",
+					Line:      3,
+					Column:    11,
+					EndLine:   3,
+					EndColumn: 22,
+					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+						{
+							MessageId: "removeAsync",
+							Output: `
+        const o = {
+          run: (
+            a: number,
+          ): number => {
+            return a;
+          },
+        };
+      `,
+						},
+					},
+				},
+			},
+		},
+		{
+			Code: `
+        declare function dec(...args: unknown[]): any;
+        class C {
+          @dec bare = async x => {
+            return x;
+          };
+        }
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "missingAwait",
+					Line:      4,
+					Column:    16,
+					EndLine:   4,
+					EndColumn: 29,
+					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+						{
+							MessageId: "removeAsync",
+							Output: `
+        declare function dec(...args: unknown[]): any;
+        class C {
+          @dec bare = x => {
+            return x;
+          };
+        }
+      `,
+						},
+					},
+				},
+			},
+		},
+		{
+			Code: `
+        export default async function () {
+          return 1;
+        }
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "missingAwait",
+					Line:      2,
+					Column:    24,
+					EndLine:   2,
+					EndColumn: 39,
+					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+						{
+							MessageId: "removeAsync",
+							Output: `
+        export default function () {
+          return 1;
+        }
+      `,
+						},
+					},
+				},
+			},
+		},
 	})
 }
 
@@ -1157,6 +1249,62 @@ for await (let num of asyncIterable) {
           [bar]() {
             baz;
           }
+        }
+      `,
+						},
+					},
+				},
+			},
+		},
+		{
+			Code: `
+        class C {
+          accessor field = async () => 1;
+        }
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "missingAwait",
+					Line:      3,
+					Column:    37,
+					EndLine:   3,
+					EndColumn: 39,
+					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+						{
+							MessageId: "removeAsync",
+							Output: `
+        class C {
+          accessor field = () => 1;
+        }
+      `,
+						},
+					},
+				},
+			},
+		},
+		{
+			Code: `
+        class C {
+          accessor field = async function () {
+            return 1;
+          };
+        }
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "missingAwait",
+					Line:      3,
+					Column:    28,
+					EndLine:   3,
+					EndColumn: 43,
+					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+						{
+							MessageId: "removeAsync",
+							Output: `
+        class C {
+          accessor field = function () {
+            return 1;
+          };
         }
       `,
 						},

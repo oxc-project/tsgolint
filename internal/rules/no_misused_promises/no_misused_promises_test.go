@@ -3451,5 +3451,24 @@ x.finally(async () => {});
 				{MessageId: "voidReturnArgument", Line: 3},
 			},
 		},
+		{
+			Code: `
+const handlers: { run: () => void } = {
+  run:
+    async function () {
+      return 1;
+    },
+};
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "voidReturnProperty",
+					Line:      3,
+					Column:    3,
+					EndLine:   4,
+					EndColumn: 20,
+				},
+			},
+		},
 	})
 }
