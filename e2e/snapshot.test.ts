@@ -1011,4 +1011,18 @@ console.log(x);
 
     expect(diagnostics).toMatchSnapshot();
   });
+
+  it('should not crash when a referenced project omits importHelpers (issue #1289)', async () => {
+    const testFiles = await getTestFiles('issue-1289');
+    expect(testFiles.length).toBeGreaterThan(0);
+
+    const config = generateConfig(testFiles, ['no-deprecated']);
+
+    const output = execFileSync(TSGOLINT_BIN, ['headless'], {
+      input: config,
+      env: { ...process.env, GOMAXPROCS: '1' },
+    });
+
+    expect(parseHeadlessOutput(output)).toStrictEqual([]);
+  });
 });
