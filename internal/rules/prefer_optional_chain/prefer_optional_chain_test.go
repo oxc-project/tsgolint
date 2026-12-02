@@ -4639,5 +4639,29 @@ x?.s && x.s.t && x.s.t.length;`},
 		},
 	)
 
+	validCases = append(validCases,
+		rule_tester.ValidTestCase{Code: `declare const o: { lockfile?: { kind: string } } | undefined; o === undefined || o.lockfile?.kind !== "x";`},
+		rule_tester.ValidTestCase{Code: `declare const o: { lockfile?: { kind: string } } | undefined; !o || o.lockfile?.kind !== "x";`},
+		rule_tester.ValidTestCase{Code: `declare const f: { m?: () => number } | undefined; !f || f.m?.() !== 1;`},
+		rule_tester.ValidTestCase{Code: `declare const g: { a?: { b?: number } } | undefined; !g || 1 !== g.a?.b;`},
+	)
+	invalidCases = append(invalidCases,
+		rule_tester.InvalidTestCase{
+			Code:   `declare const g: { a?: { b?: number } } | undefined; g && g.a?.b !== undefined;`,
+			Output: []string{`declare const g: { a?: { b?: number } } | undefined; g?.a?.b !== undefined;`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		},
+		rule_tester.InvalidTestCase{
+			Code:   `declare const g: { a?: { b?: number } } | undefined; g && g.a?.b != null;`,
+			Output: []string{`declare const g: { a?: { b?: number } } | undefined; g?.a?.b != null;`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		},
+		rule_tester.InvalidTestCase{
+			Code:   `declare const g: { a?: { c?: { d?: number } } } | undefined; !g || !g.a || g.a.c?.d !== 1;`,
+			Output: []string{`declare const g: { a?: { c?: { d?: number } } } | undefined; !g?.a || g.a.c?.d !== 1;`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		},
+	)
+
 	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.json", t, &PreferOptionalChainRule, validCases, invalidCases)
 }
