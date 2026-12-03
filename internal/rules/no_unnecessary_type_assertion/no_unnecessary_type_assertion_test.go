@@ -5096,6 +5096,78 @@ const same = stored;`,
 				},
 			},
 		},
+		{
+			Code: `
+declare const handler: (payload?: { flag?: boolean }) => Promise<object>;
+const same = handler as (payload?: { flag?: boolean }) => Promise<object>;`,
+			Output: []string{`
+declare const handler: (payload?: { flag?: boolean }) => Promise<object>;
+const same = handler;`,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryAssertion",
+					Line:      3,
+					Column:    14,
+					EndLine:   3,
+					EndColumn: 74,
+				},
+			},
+		},
+		{
+			Code: `
+declare const maybe: ((value: string, extra?: number) => void) | null;
+const same = maybe as ((value: string, extra?: number) => void) | null;`,
+			Output: []string{`
+declare const maybe: ((value: string, extra?: number) => void) | null;
+const same = maybe;`,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryAssertion",
+					Line:      3,
+					Column:    14,
+					EndLine:   3,
+					EndColumn: 71,
+				},
+			},
+		},
+		{
+			Code: `
+declare const pick: (<T>(value: T, fallback?: T) => T) | undefined;
+const same = pick as (<T>(value: T, fallback?: T) => T) | undefined;`,
+			Output: []string{`
+declare const pick: (<T>(value: T, fallback?: T) => T) | undefined;
+const same = pick;`,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryAssertion",
+					Line:      3,
+					Column:    14,
+					EndLine:   3,
+					EndColumn: 68,
+				},
+			},
+		},
+		{
+			Code: `
+declare const model: { start(payload?: { flag?: boolean }): Promise<object> } | null;
+const same = model as { start(payload?: { flag?: boolean }): Promise<object> } | null;`,
+			Output: []string{`
+declare const model: { start(payload?: { flag?: boolean }): Promise<object> } | null;
+const same = model;`,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryAssertion",
+					Line:      3,
+					Column:    14,
+					EndLine:   3,
+					EndColumn: 86,
+				},
+			},
+		},
 	})
 }
 
@@ -5259,6 +5331,118 @@ func TestNoUnnecessaryTypeAssertionAsyncFunctionFix(t *testing.T) {
 			Code:   "declare const async: number;\n<number>async\nfunction named() {}",
 			Output: []string{"declare const async: number;\nasync\nfunction named() {}"},
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "unnecessaryAssertion"}},
+		},
+		{
+			Code: `
+declare const f: (a: string, b?: number) => void;
+const same = f as (x: string, y?: number) => void;`,
+			Output: []string{`
+declare const f: (a: string, b?: number) => void;
+const same = f;`,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryAssertion",
+					Line:      3,
+					Column:    14,
+					EndLine:   3,
+					EndColumn: 50,
+				},
+			},
+		},
+		{
+			Code: `
+declare const f: null | ((a: string) => void);
+const same = f as ((a: string) => void) | null;`,
+			Output: []string{`
+declare const f: null | ((a: string) => void);
+const same = f;`,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryAssertion",
+					Line:      3,
+					Column:    14,
+					EndLine:   3,
+					EndColumn: 47,
+				},
+			},
+		},
+		{
+			Code: `
+declare const f: { (a: string): void };
+const same = f as (a: string) => void;`,
+			Output: []string{`
+declare const f: { (a: string): void };
+const same = f;`,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryAssertion",
+					Line:      3,
+					Column:    14,
+					EndLine:   3,
+					EndColumn: 38,
+				},
+			},
+		},
+		{
+			Code: `
+declare const o: { m(a?: string): void } | null;
+const same = o as { m: (a?: string) => void } | null;`,
+			Output: []string{`
+declare const o: { m(a?: string): void } | null;
+const same = o;`,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryAssertion",
+					Line:      3,
+					Column:    14,
+					EndLine:   3,
+					EndColumn: 53,
+				},
+			},
+		},
+		{
+			Code: `
+interface I { a?: string; b?: number }
+declare const o: I | null;
+const same = o as { a?: string; b?: number } | null;`,
+			Output: []string{`
+interface I { a?: string; b?: number }
+declare const o: I | null;
+const same = o;`,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryAssertion",
+					Line:      4,
+					Column:    14,
+					EndLine:   4,
+					EndColumn: 52,
+				},
+			},
+		},
+		{
+			Code: `
+interface Cb { (a: string, b?: number): void }
+declare const f: Cb | undefined;
+const same = f as ((a: string, b?: number) => void) | undefined;`,
+			Output: []string{`
+interface Cb { (a: string, b?: number): void }
+declare const f: Cb | undefined;
+const same = f;`,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryAssertion",
+					Line:      4,
+					Column:    14,
+					EndLine:   4,
+					EndColumn: 64,
+				},
+			},
 		},
 	})
 }
