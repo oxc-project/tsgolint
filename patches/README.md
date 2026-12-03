@@ -16,8 +16,6 @@ pools skip sorting. All other values retain the original assignment. See the
 
 These patches adapt the native TypeScript compiler for TSGolint and tune tsgo performance.
 
-Module resolution caching is tracked in the former staging repository [here](https://github.com/microsoft/typescript-go/issues/673).
-
 TODO: propose upstreaming other patches
 
 TODO: right now patches are created via `git format-patch` and applied via `git am`.
