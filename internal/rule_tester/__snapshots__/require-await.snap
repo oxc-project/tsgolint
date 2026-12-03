@@ -197,6 +197,36 @@ Message: Function has no 'await' expression.
   Suggestion 1: [removeAsync] Remove 'async'.
 ---
 
+[TestRequireAwaitRule/invalid-20 - 1]
+Diagnostic 1: missingAwait (3:11 - 3:21)
+Message: Function has no 'await' expression.
+   2 |         const o = {
+   3 |           run: async (
+     |           ~~~~~~~~~~~
+   4 |             a: number,
+  Suggestion 1: [removeAsync] Remove 'async'.
+---
+
+[TestRequireAwaitRule/invalid-21 - 1]
+Diagnostic 1: missingAwait (4:16 - 4:28)
+Message: Function has no 'await' expression.
+   3 |         class C {
+   4 |           @dec bare = async x => {
+     |                ~~~~~~~~~~~~~
+   5 |             return x;
+  Suggestion 1: [removeAsync] Remove 'async'.
+---
+
+[TestRequireAwaitRule/invalid-22 - 1]
+Diagnostic 1: missingAwait (2:24 - 2:38)
+Message: Function has no 'await' expression.
+   1 | 
+   2 |         export default async function () {
+     |                        ~~~~~~~~~~~~~~~
+   3 |           return 1;
+  Suggestion 1: [removeAsync] Remove 'async'.
+---
+
 [TestRequireAwaitRuleEslintBase/invalid-0 - 1]
 Diagnostic 1: missingAwait (2:9 - 2:26)
 Message: Function has no 'await' expression.
@@ -306,11 +336,11 @@ Message: Function has no 'await' expression.
 ---
 
 [TestRequireAwaitRuleEslintBase/invalid-11 - 1]
-Diagnostic 1: missingAwait (3:18 - 3:35)
+Diagnostic 1: missingAwait (3:11 - 3:35)
 Message: Function has no 'await' expression.
    2 |         const obj = {
    3 |           async: async function foo() {
-     |                  ~~~~~~~~~~~~~~~~~~
+     |           ~~~~~~~~~~~~~~~~~~~~~~~~~
    4 |             bar();
   Suggestion 1: [removeAsync] Remove 'async'.
 ---
@@ -352,5 +382,25 @@ Message: Function has no 'await' expression.
    4 |           async [bar]() {
      |           ~~~~~~~~~~~
    5 |             baz;
+  Suggestion 1: [removeAsync] Remove 'async'.
+---
+
+[TestRequireAwaitRuleEslintBase/invalid-16 - 1]
+Diagnostic 1: missingAwait (3:37 - 3:38)
+Message: Function has no 'await' expression.
+   2 |         class C {
+   3 |           accessor field = async () => 1;
+     |                                     ~~
+   4 |         }
+  Suggestion 1: [removeAsync] Remove 'async'.
+---
+
+[TestRequireAwaitRuleEslintBase/invalid-17 - 1]
+Diagnostic 1: missingAwait (3:28 - 3:42)
+Message: Function has no 'await' expression.
+   2 |         class C {
+   3 |           accessor field = async function () {
+     |                            ~~~~~~~~~~~~~~~
+   4 |             return 1;
   Suggestion 1: [removeAsync] Remove 'async'.
 ---

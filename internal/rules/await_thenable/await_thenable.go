@@ -97,6 +97,8 @@ var promiseAggregatorMethods = []string{
 var AwaitThenableRule = rule.Rule{
 	Name: "await-thenable",
 	Run: func(ctx rule.RuleContext, options any) rule.RuleListeners {
+		opts := utils.UnmarshalOptions[AwaitThenableOptions](options, "await-thenable")
+
 		return rule.RuleListeners{
 			ast.KindAwaitExpression: func(node *ast.Node) {
 				awaitArgument := node.AsAwaitExpression().Expression
@@ -110,27 +112,46 @@ var AwaitThenableRule = rule.Rule{
 						buildAwaitMessage(),
 						utils.TrimNodeTextRange(ctx.SourceFile, awaitArgument),
 					), func() []rule.RuleSuggestion {
+						fixes := []rule.RuleFix{rule.RuleFixRemoveRange(utils.GetAwaitTokenRemovalRange(ctx.SourceFile, node.Pos()))}
+						s := scanner.GetScannerForSourceFile(ctx.SourceFile, awaitArgument.Pos())
+						firstToken := s.Token()
+						statementStartToken := firstToken
+						if firstToken == ast.KindAsyncKeyword && s.Scan() == ast.KindFunctionKeyword && !s.HasPrecedingLineBreak() {
+							statementStartToken = ast.KindFunctionKeyword
+						}
+						startsWithParenthesis := firstToken == ast.KindOpenParenToken
+						if utils.IsStartOfArrowFunctionBodyNeedingParentheses(ctx.SourceFile, node, firstToken) ||
+							utils.IsStartOfExpressionStatementNeedingParentheses(ctx.SourceFile, node, statementStartToken) {
+							fixes = append(fixes, rule.RuleFixInsertBefore(ctx.SourceFile, awaitArgument, "("), rule.RuleFixInsertAfter(awaitArgument, ")"))
+							startsWithParenthesis = true
+						}
+						if startsWithParenthesis && needsPrecedingSemicolon(ctx.SourceFile, node) {
+							fixes[0].Text = ";"
+						}
 						return []rule.RuleSuggestion{{
-							Message: buildRemoveAwaitMessage(),
-							FixesArr: []rule.RuleFix{
-								rule.RuleFixRemoveRange(awaitTokenRange),
-							},
+							Message:  buildRemoveAwaitMessage(),
+							FixesArr: fixes,
 						}}
 					})
 				}
 			},
 			ast.KindCallExpression: func(node *ast.Node) {
 				expr := node.AsCallExpression()
-				if !isPromiseAggregatorMethod(ctx, expr) {
+				if len(expr.Arguments.Nodes) == 0 {
 					return
 				}
 
-				if len(expr.Arguments.Nodes) == 0 {
+				if !isPromiseAggregatorMethod(ctx, expr) {
 					return
 				}
 
 				argument := expr.Arguments.Nodes[0]
 				if argument == nil {
+					return
+				}
+				argument = ast.SkipParentheses(argument)
+
+				if opts.AllowMixedPromiseArrays && hasMaybeAwaitableValue(ctx.TypeChecker, argument) {
 					return
 				}
 
@@ -198,7 +219,7 @@ var AwaitThenableRule = rule.Rule{
 						return []rule.RuleSuggestion{{
 							Message: buildConvertToOrdinaryForMessage(),
 							FixesArr: []rule.RuleFix{
-								rule.RuleFixRemove(ctx.SourceFile, stmt.AwaitModifier),
+								rule.RuleFixRemoveRange(utils.GetAwaitTokenRemovalRange(ctx.SourceFile, stmt.AwaitModifier.Pos())),
 							},
 						}}
 					},
@@ -216,6 +237,7 @@ var AwaitThenableRule = rule.Rule{
 					if init == nil {
 						continue
 					}
+					init = ast.SkipParentheses(init)
 					initType := ctx.TypeChecker.GetTypeAtLocation(init)
 					if utils.IsTypeAnyType(initType) {
 						continue
@@ -235,7 +257,7 @@ var AwaitThenableRule = rule.Rule{
 						suggestions = append(suggestions, rule.RuleSuggestion{
 							Message: buildRemoveAwaitMessage(),
 							FixesArr: []rule.RuleFix{
-								rule.RuleFixRemoveRange(scanner.GetRangeOfTokenAtPosition(ctx.SourceFile, node.Pos())),
+								rule.RuleFixRemoveRange(utils.GetAwaitTokenRemovalRange(ctx.SourceFile, node.Pos())),
 							},
 						})
 					}
@@ -261,7 +283,7 @@ func isPromiseAggregatorMethod(
 		return false
 	}
 
-	methodName, ok := checker.Checker_getAccessedPropertyName(ctx.TypeChecker, callee)
+	methodName, ok := utils.GetStaticMemberAccessValue(ctx.TypeChecker, callee)
 	if !ok || !slices.Contains(promiseAggregatorMethods, methodName) {
 		return false
 	}
@@ -294,6 +316,18 @@ func isInvalidPromiseAggregatorInput(
 	return false
 }
 
+func hasMaybeAwaitableValue(typeChecker *checker.Checker, node *ast.Node) bool {
+	t := utils.GetConstrainedTypeAtLocation(typeChecker, node)
+	for _, part := range utils.UnionTypeParts(t) {
+		for _, valueType := range getValueTypesOfArrayLike(typeChecker, part) {
+			if !isAlwaysNonAwaitableType(typeChecker, node, valueType) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func getValueTypesOfArrayLike(
 	typeChecker *checker.Checker,
 	t *checker.Type,
@@ -302,13 +336,17 @@ func getValueTypesOfArrayLike(
 		return checker.Checker_getTypeArguments(typeChecker, t)
 	}
 
-	if numberIndexType := utils.GetNumberIndexType(typeChecker, t); numberIndexType != nil {
-		return []*checker.Type{numberIndexType}
+	if typeChecker.IsArrayLikeType(t) {
+		if numberIndexType := utils.GetNumberIndexType(typeChecker, t); numberIndexType != nil {
+			return []*checker.Type{numberIndexType}
+		}
 	}
 
-	typeArguments := checker.Checker_getTypeArguments(typeChecker, t)
-	if len(typeArguments) != 0 {
-		return typeArguments[:1]
+	if checker.Type_objectFlags(t)&checker.ObjectFlagsReference != 0 {
+		typeArguments := checker.Checker_getTypeArguments(typeChecker, t)
+		if len(typeArguments) != 0 {
+			return typeArguments[:1]
+		}
 	}
 
 	return nil

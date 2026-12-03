@@ -37,6 +37,10 @@ func TestNoUnnecessaryTypeConversion(t *testing.T) {
 		{Code: "\n      function Number(value: unknown) {\n        return value;\n      }\n      Number(2);\n      export {};\n    "},
 		{Code: "\n      function Boolean(value: unknown) {\n        return value;\n      }\n      Boolean(true);\n      export {};\n    "},
 		{Code: "\n      function BigInt(value: unknown) {\n        return value;\n      }\n      BigInt(3n);\n      export {};\n    "},
+		{Code: "\n      function String(value: unknown) {\n        return value;\n      }\n      function foo(value: string) {\n        return String(value);\n      }\n      export {};\n    "},
+		{Code: "\n      function Number(value: unknown) {\n        return value;\n      }\n      function foo(value: number) {\n        return Number(value);\n      }\n      export {};\n    "},
+		{Code: "\n      function Boolean(value: unknown) {\n        return value;\n      }\n      function foo(value: boolean) {\n        return Boolean(value);\n      }\n      export {};\n    "},
+		{Code: "\n      function BigInt(value: unknown) {\n        return value;\n      }\n      function foo(value: bigint) {\n        return BigInt(value);\n      }\n      export {};\n    "},
 		{Code: "\n      function toString(value: unknown) {\n        return value;\n      }\n      toString('asdf');\n    "},
 		{Code: "\n      export {};\n      declare const toString: string;\n      toString.toUpperCase();\n    "},
 		{Code: "String(...(['asdf'] as [string]));"},
@@ -53,6 +57,14 @@ func TestNoUnnecessaryTypeConversion(t *testing.T) {
 		{Code: "Boolean(new Boolean());"},
 		{Code: "!!new Boolean();"},
 		{Code: "\n      enum CustomIds {\n        Id1 = 'id1',\n        Id2 = 'id2',\n      }\n      const customId = 'id1';\n      const compareWithToString = customId === CustomIds.Id1.toString();\n    "},
+		{Code: "function wrap(String: StringConstructor) { return String('x'); }"},
+		{Code: "function wrap() { const Number = globalThis.Number; return Number(1); }"},
+		{Code: "function f<T extends string>(x: T) { return x + ''; }"},
+		{Code: "function f<T extends string>(x: T) { return '' + x; }"},
+		{Code: "function f<T extends string>(x: T) {\nx += '';\nreturn x;\n}\n"},
+		{Code: "function f<T extends number>(x: T) { return +x; }"},
+		{Code: "function f<T extends boolean>(x: T) { return !!x; }"},
+		{Code: "function f<T extends 3 | 4>(x: T) { return ~~x; }"},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: "String('asdf');",
@@ -387,114 +399,6 @@ func TestNoUnnecessaryTypeConversion(t *testing.T) {
 			},
 		},
 		{
-			Code: "function f<T extends string>(x: T) { return x + ''; }",
-			Errors: []rule_tester.InvalidTestCaseError{
-				{
-					MessageId: "unnecessaryTypeConversion",
-					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
-						{
-							MessageId: "suggestRemove",
-							Output:    "function f<T extends string>(x: T) { return x; }",
-						},
-						{
-							MessageId: "suggestSatisfies",
-							Output:    "function f<T extends string>(x: T) { return x satisfies string; }",
-						},
-					},
-				},
-			},
-		},
-		{
-			Code: "function f<T extends string>(x: T) { return '' + x; }",
-			Errors: []rule_tester.InvalidTestCaseError{
-				{
-					MessageId: "unnecessaryTypeConversion",
-					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
-						{
-							MessageId: "suggestRemove",
-							Output:    "function f<T extends string>(x: T) { return x; }",
-						},
-						{
-							MessageId: "suggestSatisfies",
-							Output:    "function f<T extends string>(x: T) { return x satisfies string; }",
-						},
-					},
-				},
-			},
-		},
-		{
-			Code: "function f<T extends string>(x: T) {\nx += '';\nreturn x;\n}\n",
-			Errors: []rule_tester.InvalidTestCaseError{
-				{
-					MessageId: "unnecessaryTypeConversion",
-					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
-						{
-							MessageId: "suggestRemove",
-							Output:    "function f<T extends string>(x: T) {\n\nreturn x;\n}\n",
-						},
-						{
-							MessageId: "suggestSatisfies",
-							Output:    "function f<T extends string>(x: T) {\nx satisfies string;\nreturn x;\n}\n",
-						},
-					},
-				},
-			},
-		},
-		{
-			Code: "function f<T extends number>(x: T) { return +x; }",
-			Errors: []rule_tester.InvalidTestCaseError{
-				{
-					MessageId: "unnecessaryTypeConversion",
-					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
-						{
-							MessageId: "suggestRemove",
-							Output:    "function f<T extends number>(x: T) { return x; }",
-						},
-						{
-							MessageId: "suggestSatisfies",
-							Output:    "function f<T extends number>(x: T) { return x satisfies number; }",
-						},
-					},
-				},
-			},
-		},
-		{
-			Code: "function f<T extends boolean>(x: T) { return !!x; }",
-			Errors: []rule_tester.InvalidTestCaseError{
-				{
-					MessageId: "unnecessaryTypeConversion",
-					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
-						{
-							MessageId: "suggestRemove",
-							Output:    "function f<T extends boolean>(x: T) { return x; }",
-						},
-						{
-							MessageId: "suggestSatisfies",
-							Output:    "function f<T extends boolean>(x: T) { return x satisfies boolean; }",
-						},
-					},
-				},
-			},
-		},
-		{
-			Code: "function f<T extends 3 | 4>(x: T) { return ~~x; }",
-			Errors: []rule_tester.InvalidTestCaseError{
-				{
-					MessageId: "unnecessaryTypeConversion",
-					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
-						{
-							MessageId: "suggestRemove",
-							Output:    "function f<T extends 3 | 4>(x: T) { return x; }",
-						},
-						{
-							MessageId: "suggestSatisfies",
-							Output:    "function f<T extends 3 | 4>(x: T) { return x satisfies number; }",
-						},
-					},
-				},
-			},
-		},
-		{
 			Code: "String('a' + 'b').length;",
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
@@ -732,6 +636,134 @@ func TestNoUnnecessaryTypeConversion(t *testing.T) {
 						{
 							MessageId: "suggestSatisfies",
 							Output:    "\n        declare const threeOrFour: 3 | 4;\n        threeOrFour satisfies number;\n      ",
+						},
+					},
+				},
+			},
+		},
+		{
+			Code: "declare const value: string;\nconst result = (\n  value\n) + '';",
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryTypeConversion",
+					Line:      3,
+					Column:    8,
+					EndLine:   4,
+					EndColumn: 7,
+					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+						{
+							MessageId: "suggestRemove",
+							Output:    "declare const value: string;\nconst result = value;",
+						},
+						{
+							MessageId: "suggestSatisfies",
+							Output:    "declare const value: string;\nconst result = value satisfies string;",
+						},
+					},
+				},
+			},
+		},
+		{
+			Code: "((Number))(1);",
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryTypeConversion",
+					Line:      1,
+					Column:    3,
+					EndColumn: 9,
+					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+						{
+							MessageId: "suggestRemove",
+							Output:    "1;",
+						},
+						{
+							MessageId: "suggestSatisfies",
+							Output:    "1 satisfies number;",
+						},
+					},
+				},
+			},
+		},
+		{
+			Code: "!(!true);",
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryTypeConversion",
+					Line:      1,
+					Column:    1,
+					EndColumn: 4,
+					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+						{
+							MessageId: "suggestRemove",
+							Output:    "true;",
+						},
+						{
+							MessageId: "suggestSatisfies",
+							Output:    "true satisfies boolean;",
+						},
+					},
+				},
+			},
+		},
+		{
+			Code: "~(~1);",
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryTypeConversion",
+					Line:      1,
+					Column:    1,
+					EndColumn: 4,
+					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+						{
+							MessageId: "suggestRemove",
+							Output:    "1;",
+						},
+						{
+							MessageId: "suggestSatisfies",
+							Output:    "1 satisfies number;",
+						},
+					},
+				},
+			},
+		},
+		{
+			Code: "'x' + ('');",
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryTypeConversion",
+					Line:      1,
+					Column:    4,
+					EndColumn: 11,
+					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+						{
+							MessageId: "suggestRemove",
+							Output:    "'x';",
+						},
+						{
+							MessageId: "suggestSatisfies",
+							Output:    "'x' satisfies string;",
+						},
+					},
+				},
+			},
+		},
+		{
+			Code: "declare const s: string;\ns.\n  toString();",
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryTypeConversion",
+					Line:      3,
+					Column:    3,
+					EndLine:   3,
+					EndColumn: 13,
+					Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+						{
+							MessageId: "suggestRemove",
+							Output:    "declare const s: string;\ns;",
+						},
+						{
+							MessageId: "suggestSatisfies",
+							Output:    "declare const s: string;\ns satisfies string;",
 						},
 					},
 				},

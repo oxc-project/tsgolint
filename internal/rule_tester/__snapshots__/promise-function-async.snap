@@ -523,3 +523,29 @@ Message: Functions that return promises must be async.
      | ~
    7 |       
 ---
+
+[TestPromiseFunctionAsyncRule/invalid-29 - 1]
+Diagnostic 1: missingAsync (6:1 - 8:1)
+Message: Functions that return promises must be async.
+   5 | interface TaggedPromise extends Promise<number>, Tag {}
+   6 | function inferred(p: TaggedPromise) {
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   7 |   return p;
+     | ~~~~~~~~~~~
+   8 | }
+     | ~
+   9 |       
+---
+
+[TestPromiseFunctionAsyncRule/invalid-30 - 1]
+Diagnostic 1: missingAsync (3:3 - 5:3)
+Message: Functions that return promises must be async.
+   2 | const obj = {
+   3 |   run() {
+     |   ~~~~~~~
+   4 |     return Promise.resolve(1);
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   5 |   },
+     | ~~~
+   6 | };
+---

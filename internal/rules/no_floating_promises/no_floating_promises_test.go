@@ -1,6 +1,7 @@
 package no_floating_promises
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/typescript-eslint/tsgolint/internal/rule_tester"
@@ -807,7 +808,6 @@ myAsyncFunction();
 			Options: rule_tester.OptionsFromJSON[NoFloatingPromisesOptions](`{"allowForKnownSafeCalls": ["myAsyncFunction"]}`),
 		},
 		{
-			Skip: true,
 			Code: `
       interface CustomNode<P> {
         getNextNode: () => CustomNode<P>;
@@ -840,6 +840,33 @@ declare function getPromise(): BrandedSafePromise;
 getPromise();
       `,
 			Options: rule_tester.OptionsFromJSON[NoFloatingPromisesOptions](`{"allowForKnownSafePromises": [{"from": "file", "name": "SafePromise"}]}`),
+		},
+		{
+			Code: `
+declare const flag: boolean;
+declare const p: Promise<void>;
+flag && (p.catch(() => {}));
+      `,
+		},
+		{
+			Code:    "((async () => 1)());",
+			Options: rule_tester.OptionsFromJSON[NoFloatingPromisesOptions](`{"ignoreIIFE": true}`),
+		},
+		{
+			Code: `
+declare const p: Promise<void>;
+(p.catch)(() => {});
+(p.then)(undefined, () => {});
+      `,
+		},
+		{
+			Code: `
+declare const p: { [key: string]: (handler: () => void) => Promise<void> };
+p[` + "`" + `cat${'ch'}` + "`" + `](() => {});
+      `,
+		},
+		{
+			Code: "const onClick = async () => void Promise.resolve(1);",
 		},
 	}, []rule_tester.InvalidTestCase{
 		{
@@ -5630,7 +5657,6 @@ await Promise.reject('foo').then(...[], () => {});
 			},
 		},
 		{
-			Skip: true,
 			Code: `
         interface CustomNode<P> {
           getNextNode: () => CustomNode<P>;
@@ -5709,6 +5735,50 @@ await Promise.reject('foo').then(...[], () => {});
 			},
 		},
 		{
+			Code:     "document.addEventListener('click', () => void fetch('/api/click'));",
+			TSConfig: "tsconfig.lib-dom.json",
+			Options:  rule_tester.OptionsFromJSON[NoFloatingPromisesOptions](`{"ignoreVoid": false}`),
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "floating",
+				Line:      1,
+				Column:    47,
+				EndLine:   1,
+				EndColumn: 66,
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+					{
+						MessageId: "floatingFixAwait",
+						Output:    "document.addEventListener('click', () => await fetch('/api/click'));",
+					},
+				},
+			}},
+		},
+		{
+			Code: `
+document.addEventListener('click', () => {
+  void fetch('/api/click');
+});
+      `,
+			TSConfig: "tsconfig.lib-dom.json",
+			Options:  rule_tester.OptionsFromJSON[NoFloatingPromisesOptions](`{"ignoreVoid": false}`),
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "floating",
+				Line:      3,
+				Column:    8,
+				EndLine:   3,
+				EndColumn: 27,
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+					{
+						MessageId: "floatingFixAwait",
+						Output: `
+document.addEventListener('click', () => {
+  await fetch('/api/click');
+});
+      `,
+					},
+				},
+			}},
+		},
+		{
 			Code: `
 Promise.reject().catch(undefined).finally(() => {});
       `,
@@ -5734,5 +5804,251 @@ await Promise.reject().catch(undefined).finally(() => {});
 				},
 			}},
 		},
+		{
+			Code: `
+declare const p: Promise<void>;
+void (p, 0);
+      `,
+			Options: rule_tester.OptionsFromJSON[NoFloatingPromisesOptions](`{"ignoreVoid": false}`),
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "floating",
+				Line:      3,
+				Column:    7,
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+					{
+						MessageId: "floatingFixAwait",
+						Output: `
+declare const p: Promise<void>;
+await (p, 0);
+      `,
+					},
+				},
+			}},
+		},
+		{
+			Code:    "(async () => 1)?.();",
+			Options: rule_tester.OptionsFromJSON[NoFloatingPromisesOptions](`{"ignoreIIFE": true}`),
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "floatingVoid",
+				Line:      1,
+				Column:    1,
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+					{
+						MessageId: "floatingFixVoid",
+						Output:    "void (async () => 1)?.();",
+					},
+					{
+						MessageId: "floatingFixAwait",
+						Output:    "await (async () => 1)?.();",
+					},
+				},
+			}},
+		},
+		{
+			Code: `
+declare const p: Promise<void> | undefined;
+declare const flag: boolean;
+flag ? p?.catch(() => {}) : 0;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "floatingVoid",
+				Line:      4,
+				Column:    8,
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+					{
+						MessageId: "floatingFixVoid",
+						Output: `
+declare const p: Promise<void> | undefined;
+declare const flag: boolean;
+void (flag ? p?.catch(() => {}) : 0);
+      `,
+					},
+					{
+						MessageId: "floatingFixAwait",
+						Output: `
+declare const p: Promise<void> | undefined;
+declare const flag: boolean;
+await (flag ? p?.catch(() => {}) : 0);
+      `,
+					},
+				},
+			}},
+		},
+		{
+			Code: `
+declare const p: Promise<void> | undefined;
+declare const flag: boolean;
+flag && p?.then(undefined, () => {});
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "floatingVoid",
+				Line:      4,
+				Column:    9,
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+					{
+						MessageId: "floatingFixVoid",
+						Output: `
+declare const p: Promise<void> | undefined;
+declare const flag: boolean;
+void (flag && p?.then(undefined, () => {}));
+      `,
+					},
+					{
+						MessageId: "floatingFixAwait",
+						Output: `
+declare const p: Promise<void> | undefined;
+declare const flag: boolean;
+await (flag && p?.then(undefined, () => {}));
+      `,
+					},
+				},
+			}},
+		},
+		{
+			Code: `
+declare const p: Promise<void>;
+(p?.catch)(() => {});
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "floatingVoid",
+				Line:      3,
+				Column:    1,
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+					{
+						MessageId: "floatingFixVoid",
+						Output: `
+declare const p: Promise<void>;
+void (p?.catch)(() => {});
+      `,
+					},
+					{
+						MessageId: "floatingFixAwait",
+						Output: `
+declare const p: Promise<void>;
+await (p?.catch)(() => {});
+      `,
+					},
+				},
+			}},
+		},
+		{
+			Code: `
+declare const p: { [key: string]: (handler: unknown) => Promise<void> };
+p[` + "`" + `cat${'ch'}` + "`" + `](1);
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "floatingUselessRejectionHandlerVoid",
+				Line:      3,
+				Column:    1,
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+					{
+						MessageId: "floatingFixVoid",
+						Output: `
+declare const p: { [key: string]: (handler: unknown) => Promise<void> };
+void p[` + "`" + `cat${'ch'}` + "`" + `](1);
+      `,
+					},
+					{
+						MessageId: "floatingFixAwait",
+						Output: `
+declare const p: { [key: string]: (handler: unknown) => Promise<void> };
+await p[` + "`" + `cat${'ch'}` + "`" + `](1);
+      `,
+					},
+				},
+			}},
+		},
+		{
+			Code:    "const onClick = () => (void Promise.resolve(1));",
+			Options: rule_tester.OptionsFromJSON[NoFloatingPromisesOptions](`{"ignoreVoid": false}`),
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "floating",
+				Line:      1,
+				Column:    29,
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{
+					{
+						MessageId: "floatingFixAwait",
+						Output:    "const onClick = () => (await Promise.resolve(1));",
+					},
+				},
+			}},
+		},
 	})
+}
+
+func TestNoFloatingPromisesSafeCallSources(t *testing.T) {
+	t.Parallel()
+	const code = `import { trusted as frameworkTrusted } from "./trusted.js";
+frameworkTrusted();
+function trusted(): Promise<void> { return Promise.resolve(); }
+trusted();
+Promise.resolve();`
+	for _, test := range []struct {
+		name  string
+		allow string
+		lines []int
+	}{
+		{name: "baseline", allow: `[]`, lines: []int{2, 4, 5}},
+		{name: "exact file", allow: `[{"from":"file","path":"./trusted.d.ts","name":"trusted"}]`, lines: []int{4, 5}},
+		{name: "import alias exact file", allow: `[{"from":"file","path":"./trusted.d.ts","name":"frameworkTrusted"}]`, lines: []int{4, 5}},
+		{name: "import alias missing file", allow: `[{"from":"file","path":"./missing.d.ts","name":"frameworkTrusted"}]`, lines: []int{2, 4, 5}},
+		{name: "missing file", allow: `[{"from":"file","path":"./missing.d.ts","name":"trusted"}]`, lines: []int{2, 4, 5}},
+		{name: "library", allow: `[{"from":"lib","name":"trusted"}]`, lines: []int{2, 4, 5}},
+		{name: "name only", allow: `["trusted"]`, lines: []int{5}},
+		{name: "file without path", allow: `[{"from":"file","name":"trusted"}]`, lines: []int{5}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			var errors []rule_tester.InvalidTestCaseError
+			for _, line := range test.lines {
+				lines := strings.Split(code, "\n")
+				lines[line-1] = "await " + lines[line-1]
+				errors = append(errors, rule_tester.InvalidTestCaseError{
+					MessageId: "floating",
+					Line:      line,
+					Suggestions: []rule_tester.InvalidTestCaseSuggestion{{
+						MessageId: "floatingFixAwait",
+						Output:    strings.Join(lines, "\n"),
+					}},
+				})
+			}
+			rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.minimal.json", t, &NoFloatingPromisesRule, nil, []rule_tester.InvalidTestCase{{
+				Code:    code,
+				Files:   map[string]string{"trusted.d.ts": `export declare function trusted(): Promise<void>;`},
+				Options: rule_tester.OptionsFromJSON[NoFloatingPromisesOptions](`{"ignoreVoid":false,"allowForKnownSafeCalls":` + test.allow + `}`),
+				Errors:  errors,
+			}})
+		})
+	}
+}
+
+func TestNoFloatingPromisesDestructuredSafeCalls(t *testing.T) {
+	t.Parallel()
+	const code = `async function probe() {
+  const { trusted } = await import('./destructured-safe-call');
+  trusted();
+}`
+	files := map[string]string{
+		"destructured-safe-call.ts": "export const trusted: () => Promise<void> = () => Promise.resolve();",
+	}
+	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.minimal.json", t, &NoFloatingPromisesRule, []rule_tester.ValidTestCase{{
+		Code:    code,
+		Files:   files,
+		Options: rule_tester.OptionsFromJSON[NoFloatingPromisesOptions](`{"ignoreVoid":false,"allowForKnownSafeCalls":[{"from":"file","path":"./destructured-safe-call.ts","name":"trusted"}]}`),
+	}}, []rule_tester.InvalidTestCase{{
+		Code:    code,
+		Files:   files,
+		Options: rule_tester.OptionsFromJSON[NoFloatingPromisesOptions](`{"ignoreVoid":false,"allowForKnownSafeCalls":[{"from":"file","path":"./file.ts","name":"trusted"}]}`),
+		Errors: []rule_tester.InvalidTestCaseError{{
+			MessageId: "floating",
+			Line:      3,
+			Suggestions: []rule_tester.InvalidTestCaseSuggestion{{
+				MessageId: "floatingFixAwait",
+				Output: `async function probe() {
+  const { trusted } = await import('./destructured-safe-call');
+  await trusted();
+}`,
+			}},
+		}},
+	}})
 }

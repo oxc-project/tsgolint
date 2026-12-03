@@ -100,3 +100,51 @@ Message: Use the `RegExp#exec()` method instead.
      |        ~~~~~
    5 | }
 ---
+
+[TestPreferRegexpExecRule/invalid-11 - 1]
+Diagnostic 1: regExpExecOverStringMatch (3:6 - 3:10)
+Message: Use the `RegExp#exec()` method instead.
+   2 | let pattern = /a/;
+   3 | 'aa'.match(pattern);
+     |      ~~~~~
+   4 |       
+---
+
+[TestPreferRegexpExecRule/invalid-12 - 1]
+Diagnostic 1: regExpExecOverStringMatch (3:5 - 3:9)
+Message: Use the `RegExp#exec()` method instead.
+   2 | function f(s: string) {
+   3 |   s.match(new RegExp(/a/g, 'i'));
+     |     ~~~~~
+   4 | }
+---
+
+[TestPreferRegexpExecRule/invalid-13 - 1]
+Diagnostic 1: regExpExecOverStringMatch (2:5 - 2:9)
+Message: Use the `RegExp#exec()` method instead.
+   1 | 
+   2 | 'a'.match('');
+     |     ~~~~~
+   3 | 'a'.match('\n');
+
+Diagnostic 2: regExpExecOverStringMatch (3:5 - 3:9)
+Message: Use the `RegExp#exec()` method instead.
+   2 | 'a'.match('');
+   3 | 'a'.match('\n');
+     |     ~~~~~
+   4 | 'a'.match('[/]');
+
+Diagnostic 3: regExpExecOverStringMatch (4:5 - 4:9)
+Message: Use the `RegExp#exec()` method instead.
+   3 | 'a'.match('\n');
+   4 | 'a'.match('[/]');
+     |     ~~~~~
+   5 | 'a'.match('\\/');
+
+Diagnostic 4: regExpExecOverStringMatch (5:5 - 5:9)
+Message: Use the `RegExp#exec()` method instead.
+   4 | 'a'.match('[/]');
+   5 | 'a'.match('\\/');
+     |     ~~~~~
+   6 |       
+---

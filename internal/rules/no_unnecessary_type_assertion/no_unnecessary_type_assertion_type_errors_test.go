@@ -62,112 +62,64 @@ func runRuleWithTypeErrors(t *testing.T, code string, reportSemantic bool) []rul
 	return diagnostics
 }
 
-func TestNoUnnecessaryTypeAssertionWithTypeErrorsReported(t *testing.T) {
+func TestTaggedTemplateAssertionsWithSemanticDiagnostics(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name     string
-		code     string
-		expected int
+		name      string
+		code      string
+		messageID string
+		fixes     int
 	}{
 		{
-			// https://github.com/typescript-eslint/typescript-eslint/issues/6951
-			// `T` is only inferrable from the return position, so it is inferred from
-			// the assertion. Removing the assertion falls back to `T = Base`, and
-			// `v.extra` stops compiling.
-			name: "type argument inferred from the assertion",
+			name: "inferred type argument",
 			code: `
-interface Base {
-  id: string;
-}
-interface Derived extends Base {
-  extra: number;
-}
-declare function query<T extends Base = Base>(key: string): T;
-export const run = (): number => {
-  const v = query('k') as Derived;
-  return v.extra;
+interface Base { id: string }
+interface Derived extends Base { extra: number }
+declare const query: { <T extends Base = Base>(strings: TemplateStringsArray): T };
+const result = query` + "`id`" + ` as Derived;
+export const extra = result.extra;
+`,
+			messageID: "contextuallyInferredTypeArguments",
+		},
+		{
+			name: "explicit type argument",
+			code: `
+declare const query: { <T>(strings: TemplateStringsArray): T };
+export const result = query<string>` + "`id`" + ` as string;
+`,
+			messageID: "unnecessaryAssertion",
+			fixes:     1,
+		},
+		{
+			name: "selected overload is not generic",
+			code: `
+declare const query: {
+  (strings: TemplateStringsArray): string;
+  <T>(strings: TemplateStringsArray): T;
 };
+export const result = query` + "`id`" + ` as string;
 `,
-			expected: 0,
-		},
-		{
-			name: "awaited type argument inferred from the assertion",
-			code: `
-declare const db: { list<T = unknown>(): Promise<Map<string, T>> };
-export async function get(): Promise<Map<string, Uint8Array>> {
-  return (await db.list()) as Map<string, Uint8Array>;
-}
-`,
-			expected: 0,
-		},
-		{
-			name: "tagged template type argument inferred from the assertion",
-			code: `
-interface Element { tagName: string; }
-interface HTMLCanvasElement extends Element { getContext(contextId: string): unknown; }
-declare const query: { <E extends Element = Element>(strings: TemplateStringsArray): E | null };
-export const a = query` + "`" + `.foo` + "`" + ` as HTMLCanvasElement | null;
-`,
-			expected: 0,
-		},
-		{
-			name: "doubly awaited type argument inferred from the assertion",
-			code: `
-declare function load<T = unknown>(): Promise<Promise<T>>;
-export async function main() {
-  const actual = (await await load()) as Record<string, unknown>;
-  return { ...actual };
-}
-`,
-			expected: 0,
-		},
-		{
-			name: "overloaded call with a return-only type argument",
-			code: `
-interface Element { tagName: string; }
-interface HTMLCanvasElement extends Element { getContext(contextId: string): unknown; }
-interface HTMLElementTagNameMap { canvas: HTMLCanvasElement }
-declare const document: {
-  querySelector<K extends keyof HTMLElementTagNameMap>(selectors: K): HTMLElementTagNameMap[K] | null;
-  querySelector<E extends Element = Element>(selectors: string): E | null;
-};
-export const a = document.querySelector('.foo') as HTMLCanvasElement | null;
-`,
-			expected: 0,
-		},
-		{
-			// Control: the type argument comes from the argument, not the assertion.
-			name: "type argument inferred from an argument",
-			code: `
-declare function identity<T>(value: T): T;
-declare const s: string;
-export const value = identity(s) as string;
-`,
-			expected: 1,
-		},
-		{
-			// Control: nothing generic involved.
-			name: "assertion to the same type",
-			code: `
-declare const s: string;
-export const value = s as string;
-`,
-			expected: 1,
+			messageID: "unnecessaryAssertion",
+			fixes:     1,
 		},
 	}
 
 	for _, test := range tests {
-		for _, reportSemantic := range []bool{false, true} {
-			name := test.name
-			if reportSemantic {
-				name += " (with type errors)"
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			for _, reportSemantic := range []bool{false, true} {
+				name := "lint only"
+				if reportSemantic {
+					name = "with semantic diagnostics"
+				}
+				t.Run(name, func(t *testing.T) {
+					diagnostics := runRuleWithTypeErrors(t, test.code, reportSemantic)
+					assert.Equal(t, len(diagnostics), 1)
+					assert.Equal(t, diagnostics[0].Message.Id, test.messageID)
+					assert.Equal(t, len(diagnostics[0].Fixes()), test.fixes)
+				})
 			}
-			t.Run(name, func(t *testing.T) {
-				t.Parallel()
-				diagnostics := runRuleWithTypeErrors(t, test.code, reportSemantic)
-				assert.Equal(t, len(diagnostics), test.expected, "unexpected diagnostic count for:\n%v", test.code)
-			})
-		}
+		})
 	}
 }

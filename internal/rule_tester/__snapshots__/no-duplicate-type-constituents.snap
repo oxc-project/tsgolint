@@ -49,6 +49,26 @@ Message: Union type constituent is duplicated with  string.
      |               ^^^^^^ Type 'string' is first declared here.
 ---
 
+[TestNoDuplicateTypeConstituentsRule/invalid-5 - 1]
+Diagnostic 1: duplicate (1:26 - 1:38)
+Message: Union type constituent is duplicated with  { a: string }.
+   1 | type T = { a: string } | { a: string };
+     |                          ~~~~~~~~~~~~~
+  Label: Type '{ a: string }' is first declared here. (1:10 - 1:22)
+   1 | type T = { a: string } | { a: string };
+     |          ^^^^^^^^^^^^^ Type '{ a: string }' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-6 - 1]
+Diagnostic 1: duplicate (1:37 - 1:60)
+Message: Union type constituent is duplicated with  { a: string; b: number }.
+   1 | type T = { a: string; b: number } | { a: string; b: number };
+     |                                     ~~~~~~~~~~~~~~~~~~~~~~~~
+  Label: Type '{ a: string; b: number }' is first declared here. (1:10 - 1:33)
+   1 | type T = { a: string; b: number } | { a: string; b: number };
+     |          ^^^^^^^^^^^^^^^^^^^^^^^^ Type '{ a: string; b: number }' is first declared here.
+---
+
 [TestNoDuplicateTypeConstituentsRule/invalid-7 - 1]
 Diagnostic 1: duplicate (1:24 - 1:34)
 Message: Union type constituent is duplicated with  Set<string>.
@@ -292,11 +312,11 @@ Message: Union type constituent is duplicated with  A.
 ---
 
 [TestNoDuplicateTypeConstituentsRule/invalid-24 - 1]
-Diagnostic 1: duplicate (4:20 - 4:26)
+Diagnostic 1: duplicate (4:21 - 4:26)
 Message: Union type constituent is duplicated with  (A | B).
    3 | type B = 'B';
    4 | type T = (A | B) | (A | B);
-     |                    ~~~~~~~
+     |                     ~~~~~~
    5 |       
   Label: Type '(A | B)' is first declared here. (4:10 - 4:16)
    3 | type B = 'B';
@@ -306,11 +326,11 @@ Message: Union type constituent is duplicated with  (A | B).
 ---
 
 [TestNoDuplicateTypeConstituentsRule/invalid-25 - 1]
-Diagnostic 1: duplicate (3:14 - 3:20)
+Diagnostic 1: duplicate (3:15 - 3:20)
 Message: Union type constituent is duplicated with  A.
    2 | type A = 'A';
    3 | type T = A | (A | A);
-     |              ~~~~~~~
+     |               ~~~~~~
    4 |       
   Label: Type 'A' is first declared here. (3:10 - 3:10)
    2 | type A = 'A';
@@ -320,11 +340,11 @@ Message: Union type constituent is duplicated with  A.
 ---
 
 [TestNoDuplicateTypeConstituentsRule/invalid-26 - 1]
-Diagnostic 1: duplicate (6:20 - 6:26)
+Diagnostic 1: duplicate (6:21 - 6:26)
 Message: Union type constituent is duplicated with  (A | B).
    5 | type D = 'D';
    6 | type F = (A | B) | (A | B) | ((C | D) & (A | B)) | (A | B);
-     |                    ~~~~~~~
+     |                     ~~~~~~
    7 |       
   Label: Type '(A | B)' is first declared here. (6:10 - 6:16)
    5 | type D = 'D';
@@ -332,11 +352,11 @@ Message: Union type constituent is duplicated with  (A | B).
      |          ^^^^^^^ Type '(A | B)' is first declared here.
    7 |       
 
-Diagnostic 2: duplicate (6:52 - 6:58)
+Diagnostic 2: duplicate (6:53 - 6:58)
 Message: Union type constituent is duplicated with  (A | B).
    5 | type D = 'D';
    6 | type F = (A | B) | (A | B) | ((C | D) & (A | B)) | (A | B);
-     |                                                    ~~~~~~~
+     |                                                     ~~~~~~
    7 |       
   Label: Type '(A | B)' is first declared here. (6:10 - 6:16)
    5 | type D = 'D';
@@ -370,11 +390,11 @@ Message: Union type constituent is duplicated with  B.
      |               ^ Type 'B' is first declared here.
    5 |       
 
-Diagnostic 3: duplicate (4:28 - 4:34)
+Diagnostic 3: duplicate (4:29 - 4:34)
 Message: Union type constituent is duplicated with  (A | B).
    3 | type B = 'B';
    4 | type C = (A | B) | A | B | (A | B);
-     |                            ~~~~~~~
+     |                             ~~~~~~
    5 |       
   Label: Type '(A | B)' is first declared here. (4:10 - 4:16)
    3 | type B = 'B';
@@ -402,10 +422,10 @@ Message: Union type constituent is duplicated with  string.
 ---
 
 [TestNoDuplicateTypeConstituentsRule/invalid-29 - 1]
-Diagnostic 1: duplicate (1:39 - 1:64)
+Diagnostic 1: duplicate (1:40 - 1:64)
 Message: Union type constituent is duplicated with  (number | (string | null)).
    1 | type A = (number | (string | null)) | (string | (null | number));
-     |                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~
+     |                                        ~~~~~~~~~~~~~~~~~~~~~~~~~
   Label: Type '(number | (string | null))' is first declared here. (1:10 - 1:35)
    1 | type A = (number | (string | null)) | (string | (null | number));
      |          ^^^^^^^^^^^^^^^^^^^^^^^^^^ Type '(number | (string | null))' is first declared here.
@@ -579,4 +599,79 @@ Message: Explicit undefined is unnecessary on an optional parameter.
    3 |           abstract f(a?: string | undefined): void;
      |                                   ~~~~~~~~~
    4 |         }
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-48 - 1]
+Diagnostic 1: unnecessary (1:39 - 1:47)
+Message: Explicit undefined is unnecessary on an optional parameter.
+   1 | class A { constructor(name?: string | undefined) {} }
+     |                                       ~~~~~~~~~
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-49 - 1]
+Diagnostic 1: duplicate (1:48 - 1:53)
+Message: Union type constituent is duplicated with  string.
+   1 | class A { constructor(readonly name?: string | string | undefined) {} }
+     |                                                ~~~~~~
+  Label: Type 'string' is first declared here. (1:39 - 1:44)
+   1 | class A { constructor(readonly name?: string | string | undefined) {} }
+     |                                       ^^^^^^ Type 'string' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-50 - 1]
+Diagnostic 1: duplicate (1:60 - 1:68)
+Message: Union type constituent is duplicated with  undefined.
+   1 | class A { constructor(readonly name?: string | undefined | undefined) {} }
+     |                                                            ~~~~~~~~~
+  Label: Type 'undefined' is first declared here. (1:48 - 1:56)
+   1 | class A { constructor(readonly name?: string | undefined | undefined) {} }
+     |                                                ^^^^^^^^^ Type 'undefined' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-51 - 1]
+Diagnostic 1: duplicate (1:35 - 1:40)
+Message: Union type constituent is duplicated with  number.
+   1 | type T = `x${string}y` | number | number;
+     |                                   ~~~~~~
+  Label: Type 'number' is first declared here. (1:26 - 1:31)
+   1 | type T = `x${string}y` | number | number;
+     |                          ^^^^^^ Type 'number' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-52 - 1]
+Diagnostic 1: duplicate (2:14 - 3:1)
+Message: Union type constituent is duplicated with  string.
+   1 | type T = string | (
+   2 |   /* keep */ string
+     |              ~~~~~~
+   3 | );
+     | ~
+  Label: Type 'string' is first declared here. (1:10 - 1:15)
+   1 | type T = string | (
+     |          ^^^^^^ Type 'string' is first declared here.
+   2 |   /* keep */ string
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-53 - 1]
+Diagnostic 1: duplicate (1:39 - 1:62)
+Message: Union type constituent is duplicated with  ((value: string) => void).
+   1 | type T = ((value: string) => void) | ((value: string) => void);
+     |                                       ~~~~~~~~~~~~~~~~~~~~~~~~
+  Label: Type '((value: string) => void)' is first declared here. (1:10 - 1:34)
+   1 | type T = ((value: string) => void) | ((value: string) => void);
+     |          ^^^^^^^^^^^^^^^^^^^^^^^^^ Type '((value: string) => void)' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-54 - 1]
+Diagnostic 1: unnecessary (1:26 - 1:34)
+Message: Explicit undefined is unnecessary on an optional parameter.
+   1 | function f(x?: (string | undefined)) {}
+     |                          ~~~~~~~~~
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-55 - 1]
+Diagnostic 1: unnecessary (1:18 - 1:26)
+Message: Explicit undefined is unnecessary on an optional parameter.
+   1 | type fn = (a?: ((undefined | number))) => void;
+     |                  ~~~~~~~~~
 ---

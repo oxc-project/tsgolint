@@ -909,5 +909,55 @@ setTimeout(foo || bar, 500);
 				},
 			},
 		},
+		{
+			Code: `
+(window.setTimeout)('1 + 1', 0);
+(window).setTimeout('1 + 1', 0);
+window[('setTimeout')]('1 + 1', 0);
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "noImpliedEvalError",
+					Line:      2,
+					Column:    21,
+				},
+				{
+					MessageId: "noImpliedEvalError",
+					Line:      3,
+					Column:    21,
+				},
+				{
+					MessageId: "noImpliedEvalError",
+					Line:      4,
+					Column:    24,
+				},
+			},
+		},
+		{
+			Code: "const fn = new (Function)('return 1');",
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "noFunctionConstructor",
+					Line:      1,
+					Column:    12,
+				},
+			},
+		},
+		{
+			Code: `
+export {};
+const window = { setTimeout: (text: string) => text.length };
+window.setTimeout('1 + 1');
+function setTimeout(text: string) {}
+setTimeout('1 + 1');
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "noImpliedEvalError",
+					Line:      4,
+					Column:    19,
+				},
+			},
+		},
 	})
 }

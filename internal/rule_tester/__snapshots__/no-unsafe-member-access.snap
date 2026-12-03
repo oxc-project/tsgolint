@@ -209,3 +209,37 @@ Message: Computed name [y] resolves to an `error` typed value.
      |     ~
    4 | }
 ---
+
+[TestNoUnsafeMemberAccessRule/invalid-20 - 1]
+Diagnostic 1: unsafeMemberExpression (3:29 - 3:32)
+Message: Unsafe member access .Base on an `any` value.
+   2 | declare const bases: any;
+   3 | class Derived extends bases.Base {}
+     |                             ~~~~
+   4 |       
+---
+
+[TestNoUnsafeMemberAccessRule/invalid-21 - 1]
+Diagnostic 1: unsafeMemberExpression (3:4 - 3:8)
+Message: Unsafe member access .first on an `any` value.
+   2 | declare const x: any;
+   3 | (x.first)
+     |    ~~~~~
+   4 |   .second;
+---
+
+[TestNoUnsafeMemberAccessRule/invalid-22 - 1]
+Diagnostic 1: unsafeMemberExpression (4:4 - 4:9)
+Message: Unsafe member access .second on an `any` value.
+   3 | (x?.first)
+   4 |   .second;
+     |    ~~~~~~
+   5 |       
+
+Diagnostic 2: unsafeMemberExpression (3:5 - 3:9)
+Message: Unsafe member access .first on an `any` value.
+   2 | declare const x: any;
+   3 | (x?.first)
+     |     ~~~~~
+   4 |   .second;
+---

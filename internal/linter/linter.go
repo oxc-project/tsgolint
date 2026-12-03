@@ -6,7 +6,6 @@ import (
 	"log"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/typescript-eslint/tsgolint/internal/diagnostic"
@@ -40,12 +39,6 @@ type Fixes struct {
 type TypeErrors struct {
 	ReportSyntactic bool
 	ReportSemantic  bool
-}
-
-type checkerWorkload struct {
-	checker *checker.Checker
-	program *compiler.Program
-	queue   chan *ast.SourceFile
 }
 
 type RunLinterOptions struct {
@@ -118,23 +111,23 @@ func RunLinter(options RunLinterOptions) error {
 			log.Printf("Program created with %d source files", len(program.GetSourceFiles()))
 		}
 
-		fileSet := make(map[string]struct{}, len(filePaths))
+		fileSet := make(map[tspath.Path]string, len(filePaths))
 		for _, f := range filePaths {
-			fileSet[f] = struct{}{}
+			fileSet[tspath.ToPath(f, currentDirectory, fs.UseCaseSensitiveFileNames())] = f
 		}
 
 		sourceFiles := make([]*ast.SourceFile, 0, len(filePaths))
 		for _, sf := range program.SourceFiles() {
-			if _, ok := fileSet[sf.FileName()]; ok {
+			if _, ok := fileSet[sf.Path()]; ok {
 				sourceFiles = append(sourceFiles, sf)
-				delete(fileSet, sf.FileName())
+				delete(fileSet, sf.Path())
 			}
 		}
 
 		if len(fileSet) > 0 {
 			var unmatchedFiles []string
-			for k := range fileSet {
-				unmatchedFiles = append(unmatchedFiles, k)
+			for _, fileName := range fileSet {
+				unmatchedFiles = append(unmatchedFiles, fileName)
 			}
 			unmatchedFilesString := strings.Join(unmatchedFiles, ", ")
 			log.Println("Unmatched files found:", unmatchedFilesString)
@@ -315,6 +308,25 @@ func newRuleContext(ctxBuilder *ruleContextBuilder) rule.RuleContext {
 
 func reportTypeScriptDiagnostics(program *compiler.Program, files []*ast.SourceFile, typeErrors TypeErrors, onInternalDiagnostic func(d diagnostic.Internal)) {
 	ctx := core.WithRequestID(context.Background(), "__single_run__")
+	var configFilePath *string
+	if path := program.Options().ConfigFilePath; path != "" {
+		configFilePath = &path
+	}
+	reportDiagnostic := func(d *ast.Diagnostic) {
+		filePath := configFilePath
+		textRange := core.UndefinedTextRange()
+		if file := d.File(); file != nil {
+			fileName := file.FileName()
+			filePath = &fileName
+			textRange = d.Loc()
+		}
+		onInternalDiagnostic(diagnostic.Internal{
+			Range:       textRange,
+			Id:          "TS" + strconv.Itoa(int(d.Code())),
+			Description: utils.GetDiagnosticMessage(d),
+			FilePath:    filePath,
+		})
+	}
 
 	if typeErrors.ReportSyntactic {
 		for _, file := range files {
@@ -323,12 +335,7 @@ func reportTypeScriptDiagnostics(program *compiler.Program, files []*ast.SourceF
 			syntacticDiagnostics := program.GetSyntacticDiagnostics(ctx, file)
 			for _, d := range syntacticDiagnostics {
 				if d.File() != nil && d.File().FileName() == fileName {
-					onInternalDiagnostic(diagnostic.Internal{
-						Range:       d.Loc(),
-						Id:          "TS" + strconv.Itoa(int(d.Code())),
-						Description: utils.GetDiagnosticMessage(d),
-						FilePath:    &fileName,
-					})
+					reportDiagnostic(d)
 				}
 			}
 		}
@@ -338,58 +345,41 @@ func reportTypeScriptDiagnostics(program *compiler.Program, files []*ast.SourceF
 		semanticDiagnosticsByFile := program.GetSemanticDiagnosticsWithoutNoEmitFiltering(ctx, files)
 
 		programOption := program.Options()
+		var declarationDiagnosticsByFile [][]*ast.Diagnostic
+		if programOption.GetEmitDeclarations() {
+			declarationDiagnosticsByFile = program.GetDeclarationDiagnosticsForFiles(ctx, files)
+		}
 
-		for _, file := range files {
+		for i, file := range files {
 			fileName := file.FileName()
 			finalDiagnostics := compiler.FilterNoEmitSemanticDiagnostics(semanticDiagnosticsByFile[file], programOption)
 			includeProcessorDiagnostics := program.GetIncludeProcessorDiagnostics(file)
-			if len(finalDiagnostics) == 0 && len(includeProcessorDiagnostics) == 0 {
+			var declarationDiagnostics []*ast.Diagnostic
+			if declarationDiagnosticsByFile != nil {
+				declarationDiagnostics = declarationDiagnosticsByFile[i]
+			}
+			if len(finalDiagnostics) == 0 && len(includeProcessorDiagnostics) == 0 && len(declarationDiagnostics) == 0 {
 				continue
 			}
-			finalDiagnostics = append(append(make([]*ast.Diagnostic, 0, len(finalDiagnostics)+len(includeProcessorDiagnostics)), finalDiagnostics...), includeProcessorDiagnostics...)
+			finalDiagnostics = append(make([]*ast.Diagnostic, 0, len(finalDiagnostics)+len(includeProcessorDiagnostics)+len(declarationDiagnostics)), finalDiagnostics...)
+			finalDiagnostics = append(finalDiagnostics, includeProcessorDiagnostics...)
+			finalDiagnostics = append(finalDiagnostics, declarationDiagnostics...)
 			if len(finalDiagnostics) > 1 {
 				finalDiagnostics = compiler.SortAndDeduplicateDiagnostics(finalDiagnostics)
 			}
 
 			for _, d := range finalDiagnostics {
 				if d.File() != nil && d.File().FileName() == fileName {
-					onInternalDiagnostic(diagnostic.Internal{
-						Range:       d.Loc(),
-						Id:          "TS" + strconv.Itoa(int(d.Code())),
-						Description: utils.GetDiagnosticMessage(d),
-						FilePath:    &fileName,
-					})
+					reportDiagnostic(d)
 				}
 			}
 		}
-	}
-}
 
-func makeSourceFileQueue(files []*ast.SourceFile) chan *ast.SourceFile {
-	queue := make(chan *ast.SourceFile, len(files))
-	for _, file := range files {
-		queue <- file
+		// Global diagnostics have no source file and may be discovered during checking.
+		for _, d := range program.GetGlobalDiagnostics(ctx) {
+			reportDiagnostic(d)
+		}
 	}
-	close(queue)
-	return queue
-}
-
-func makeCheckerWorkloadQueue(program *compiler.Program, files []*ast.SourceFile) chan checkerWorkload {
-	queue := makeSourceFileQueue(files)
-	flatQueue := []checkerWorkload{}
-	var flatQueueMu sync.Mutex
-	program.ForEachCheckerParallel(func(idx int, ch *checker.Checker) {
-		flatQueueMu.Lock()
-		flatQueue = append(flatQueue, checkerWorkload{ch, program, queue})
-		flatQueueMu.Unlock()
-	})
-
-	workloadQueue := make(chan checkerWorkload, len(flatQueue))
-	for _, w := range flatQueue {
-		workloadQueue <- w
-	}
-	close(workloadQueue)
-	return workloadQueue
 }
 
 func visitLintNodes(file *ast.SourceFile, runListeners func(kind ast.Kind, node *ast.Node)) {
@@ -409,6 +399,12 @@ func visitLintNodes(file *ast.SourceFile, runListeners func(kind ast.Kind, node 
 
 	var childVisitor ast.Visitor
 	var patternVisitor func(node *ast.Node)
+	visitAssignment := func(node *ast.Node) {
+		expr := node.AsBinaryExpression()
+		patternVisitor(expr.Left)
+		childVisitor(expr.OperatorToken)
+		childVisitor(expr.Right)
+	}
 	patternVisitor = func(node *ast.Node) {
 		runListeners(node.Kind, node)
 		kind := rule.ListenerOnAllowPattern(node.Kind)
@@ -426,9 +422,14 @@ func visitLintNodes(file *ast.SourceFile, runListeners func(kind ast.Kind, node 
 		case ast.KindSpreadElement, ast.KindSpreadAssignment:
 			patternVisitor(node.Expression())
 		case ast.KindPropertyAssignment:
+			childVisitor(node.Name())
 			patternVisitor(node.Initializer())
 		default:
-			node.ForEachChild(childVisitor)
+			if ast.IsAssignmentExpression(node, true) {
+				visitAssignment(node)
+			} else {
+				node.ForEachChild(childVisitor)
+			}
 		}
 
 		runListeners(rule.ListenerOnExit(kind), node)
@@ -443,12 +444,17 @@ func visitLintNodes(file *ast.SourceFile, runListeners func(kind ast.Kind, node 
 			runListeners(kind, node)
 			node.ForEachChild(childVisitor)
 			runListeners(rule.ListenerOnExit(kind), node)
+		case ast.KindForInStatement, ast.KindForOfStatement:
+			stmt := node.AsForInOrOfStatement()
+			if stmt.AwaitModifier != nil {
+				childVisitor(stmt.AwaitModifier)
+			}
+			patternVisitor(stmt.Initializer)
+			childVisitor(stmt.Expression)
+			childVisitor(stmt.Statement)
 		default:
 			if ast.IsAssignmentExpression(node, true) {
-				expr := node.AsBinaryExpression()
-				patternVisitor(expr.Left)
-				childVisitor(expr.OperatorToken)
-				childVisitor(expr.Right)
+				visitAssignment(node)
 			} else {
 				node.ForEachChild(childVisitor)
 			}
@@ -461,6 +467,7 @@ func visitLintNodes(file *ast.SourceFile, runListeners func(kind ast.Kind, node 
 	file.Node.ForEachChild(childVisitor)
 }
 
+// RunLinterOnProgram requires exclusive use of the program's checkers until it returns.
 func RunLinterOnProgram(options RunLinterOnProgramOptions) error {
 	logLevel := options.LogLevel
 	program := options.Program
@@ -473,12 +480,17 @@ func RunLinterOnProgram(options RunLinterOnProgramOptions) error {
 	typeErrors := options.TypeErrors
 	timingStore := options.TimingStore
 
+	scheduling := checkerSchedulingFromEnvironment()
 	reportTypeScriptDiagnostics(program, files, typeErrors, onInternalDiagnostic)
-	workloadQueue := makeCheckerWorkloadQueue(program, files)
+	scheduler := newCheckerScheduler(scheduling, program, files, workers)
 
-	wg := core.NewWorkGroup(workers == 1)
-	for range workers {
+	wg := core.NewWorkGroup(scheduler.workers == 1)
+	for i := range scheduler.workers {
 		wg.Queue(func() {
+			initial, hasWork := scheduler.initialWorkload(i)
+			if !hasWork {
+				return
+			}
 			ctxBuilder := &ruleContextBuilder{
 				fixState:     fixState,
 				onDiagnostic: onDiagnostic,
@@ -497,13 +509,13 @@ func RunLinterOnProgram(options RunLinterOnProgramOptions) error {
 				}
 				registeredListeners := make(map[ast.Kind][]taggedListener, 20)
 
-				for w := range workloadQueue {
+				for w, ok := initial, true; ok; w, ok = w.nextWorkload() {
 					ctxBuilder.program = w.program
 					ctxBuilder.checker = w.checker
 					ctx.Program = w.program
 					ctx.TypeChecker = w.checker
 
-					for file := range w.queue {
+					for file := w.nextFile(); file != nil; file = w.nextFile() {
 						if logLevel == utils.LogLevelDebug {
 							log.Print(file.FileName())
 						}
@@ -555,13 +567,13 @@ func RunLinterOnProgram(options RunLinterOnProgramOptions) error {
 				stat.Calls++
 			}
 
-			for w := range workloadQueue {
+			for w, ok := initial, true; ok; w, ok = w.nextWorkload() {
 				ctxBuilder.program = w.program
 				ctxBuilder.checker = w.checker
 				ctx.Program = w.program
 				ctx.TypeChecker = w.checker
 
-				for file := range w.queue {
+				for file := w.nextFile(); file != nil; file = w.nextFile() {
 					if logLevel == utils.LogLevelDebug {
 						log.Print(file.FileName())
 					}

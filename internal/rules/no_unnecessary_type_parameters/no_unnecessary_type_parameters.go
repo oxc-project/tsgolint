@@ -3,6 +3,7 @@ package no_unnecessary_type_parameters
 import (
 	"fmt"
 	"math"
+	"slices"
 	"sort"
 
 	"github.com/microsoft/typescript-go/shim/ast"
@@ -46,20 +47,21 @@ func findTypeParameterIndex(typeParameters []*ast.Node, target *ast.Node) int {
 	return -1
 }
 
-func isComplexConstraint(node *ast.Node) bool {
+func isWeakPrecedenceConstraint(node *ast.Node) bool {
 	if node == nil {
 		return false
 	}
 
 	switch node.Kind {
-	case ast.KindUnionType, ast.KindIntersectionType, ast.KindConditionalType:
+	case ast.KindUnionType, ast.KindIntersectionType, ast.KindConditionalType,
+		ast.KindTypeOperator, ast.KindFunctionType, ast.KindConstructorType:
 		return true
 	default:
 		return false
 	}
 }
 
-func hasMatchingAncestorType(reference *ast.Node) bool {
+func isWeakPrecedenceTypeParent(reference *ast.Node) bool {
 	if reference == nil || reference.Parent == nil {
 		return false
 	}
@@ -70,7 +72,8 @@ func hasMatchingAncestorType(reference *ast.Node) bool {
 	}
 
 	switch grandparent.Kind {
-	case ast.KindArrayType, ast.KindIndexedAccessType, ast.KindIntersectionType, ast.KindUnionType:
+	case ast.KindArrayType, ast.KindIndexedAccessType, ast.KindIntersectionType, ast.KindUnionType,
+		ast.KindConditionalType, ast.KindTypeOperator, ast.KindOptionalType:
 		return true
 	default:
 		return false
@@ -298,7 +301,7 @@ func getStartOfBody(node *ast.Node) int {
 	return math.MaxInt
 }
 
-func isTypeParameterRepeatedInAST(typeParameter *ast.Node, references []*ast.Node, startOfBody int) bool {
+func isTypeParameterRepeatedInAST(ctx rule.RuleContext, typeParameter *ast.Node, references []*ast.Node, startOfBody int) bool {
 	total := 0
 
 	for _, reference := range references {
@@ -312,6 +315,27 @@ func isTypeParameterRepeatedInAST(typeParameter *ast.Node, references []*ast.Nod
 			continue
 		}
 
+		// A type argument can be reused by the generic type even when it occurs
+		// only once in this signature. Leave arrays to the type-aware check.
+		if ast.IsTypeReferenceNode(reference.Parent) {
+			typeArgument := reference.Parent
+			for typeArgument.Parent != nil && ast.IsParenthesizedTypeNode(typeArgument.Parent) {
+				typeArgument = typeArgument.Parent
+			}
+			if parent := typeArgument.Parent; parent != nil {
+				switch parent.Kind {
+				case ast.KindTypeReference, ast.KindExpressionWithTypeArguments, ast.KindImportType, ast.KindTypeQuery:
+					isArray := false
+					if ast.IsTypeReferenceNode(parent) {
+						isArray = checker.Checker_isArrayType(ctx.TypeChecker, ctx.TypeChecker.GetTypeAtLocation(parent))
+					}
+					if !isArray && slices.Contains(parent.TypeArguments(), typeArgument) {
+						return true
+					}
+				}
+			}
+		}
+
 		total++
 		if total >= 2 {
 			return true
@@ -319,6 +343,25 @@ func isTypeParameterRepeatedInAST(typeParameter *ast.Node, references []*ast.Nod
 	}
 
 	return false
+}
+
+func getDeclaredConstraintType(ctx rule.RuleContext, typeParameter *checker.Type) *checker.Type {
+	if typeParameter == nil {
+		return nil
+	}
+	symbol := checker.Type_symbol(typeParameter)
+	if symbol == nil {
+		return nil
+	}
+	for _, declaration := range symbol.Declarations {
+		if ast.IsTypeParameterDeclaration(declaration) {
+			if constraint := declaration.AsTypeParameterDeclaration().Constraint; constraint != nil {
+				return ctx.TypeChecker.GetTypeAtLocation(constraint)
+			}
+			return nil
+		}
+	}
+	return nil
 }
 
 func collectTypeParameterUsageCounts(
@@ -484,8 +527,8 @@ func collectTypeParameterUsageCounts(
 					}
 					visitType(typeArgument, thisAssumeMultipleUses, isReturnType)
 				}
-				return
 			}
+			return
 		}
 
 		if checker.Type_flags(typeNode)&checker.TypeFlagsTemplateLiteral != 0 {
@@ -505,16 +548,18 @@ func collectTypeParameterUsageCounts(
 			visitSymbolsList(properties, false)
 
 			if checker.Type_objectFlags(typeNode)&checker.ObjectFlagsMapped != 0 {
-				mappedType := typeNode.AsMappedType()
-				visitType(checker.MappedType_typeParameter(mappedType), false, false)
+				typeParameter := checker.MappedType_typeParameter(typeNode.AsMappedType())
+				visitType(typeParameter, false, false)
 				if len(properties) == 0 {
-					templateType := checker.MappedType_templateType(mappedType)
-					if templateType != nil {
-						visitType(templateType, false, false)
-					} else {
-						visitType(checker.MappedType_constraintType(mappedType), false, false)
+					visitType(checker.Checker_getTemplateTypeFromMappedType(ctx.TypeChecker, typeNode), false, false)
+
+					// An instantiated mapped type's constraint isn't reachable from its type parameter's declaration.
+					constraintType := checker.Checker_getConstraintTypeFromMappedType(ctx.TypeChecker, typeNode)
+					if constraintType != getDeclaredConstraintType(ctx, typeParameter) {
+						visitType(constraintType, false, false)
 					}
 				}
+				visitType(checker.Checker_getNameTypeFromMappedType(ctx.TypeChecker, typeNode), false, false)
 			}
 
 			visitType(ctx.TypeChecker.GetNumberIndexType(typeNode), true, false)
@@ -581,7 +626,7 @@ func checkNoUnnecessaryTypeParametersNode(ctx rule.RuleContext, node *ast.Node, 
 
 		typeParameterNameNode := typeParameter.AsTypeParameterDeclaration().Name()
 		references := collectTypeParameterReferenceNodes(ctx, node, typeParameterSymbol, typeParameterNameNode)
-		if isTypeParameterRepeatedInAST(typeParameter, references, startOfBody) {
+		if isTypeParameterRepeatedInAST(ctx, typeParameter, references, startOfBody) {
 			continue
 		}
 
@@ -637,10 +682,10 @@ func checkNoUnnecessaryTypeParametersNode(ctx rule.RuleContext, node *ast.Node, 
 						continue
 					}
 					replacement := constraintText
-					if isComplexConstraint(constraintNode) && hasMatchingAncestorType(reference) {
+					if isWeakPrecedenceConstraint(constraintNode) && isWeakPrecedenceTypeParent(reference) {
 						replacement = "(" + replacement + ")"
 					}
-					fixes = append(fixes, rule.RuleFixReplace(ctx.SourceFile, reference, replacement))
+					fixes = append(fixes, rule.RuleFixReplace(ctx.SourceFile, reference.Parent, replacement))
 				}
 
 				fixes = append(fixes, rule.RuleFixRemoveRange(removalRange))

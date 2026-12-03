@@ -190,7 +190,7 @@ var DotNotationRule = rule.Rule{
 
 		reportComputedProperty := func(node *ast.Node) {
 			elementAccess := node.AsElementAccessExpression()
-			property := elementAccess.ArgumentExpression
+			property := ast.SkipParentheses(elementAccess.ArgumentExpression)
 			value, formatted, ok := getComputedPropertyValue(property)
 			if !ok {
 				return
@@ -212,10 +212,10 @@ var DotNotationRule = rule.Rule{
 
 			ctx.ReportNodeWithFixes(property, msg, func() []rule.RuleFix {
 				objectRange := utils.TrimNodeTextRange(ctx.SourceFile, node.Expression())
-				propertyRange := utils.TrimNodeTextRange(ctx.SourceFile, property)
+				argumentRange := utils.TrimNodeTextRange(ctx.SourceFile, elementAccess.ArgumentExpression)
 
 				leftBracketRange := scanner.GetRangeOfTokenAtPosition(ctx.SourceFile, objectRange.End())
-				rightBracketRange := scanner.GetRangeOfTokenAtPosition(ctx.SourceFile, propertyRange.End())
+				rightBracketRange := scanner.GetRangeOfTokenAtPosition(ctx.SourceFile, argumentRange.End())
 
 				replaceStart := leftBracketRange.Pos()
 				fixes := make([]rule.RuleFix, 0, 3)
@@ -279,7 +279,7 @@ var DotNotationRule = rule.Rule{
 			}
 
 			elementAccess := node.AsElementAccessExpression()
-			property := elementAccess.ArgumentExpression
+			property := ast.SkipParentheses(elementAccess.ArgumentExpression)
 
 			propertySymbol := ctx.TypeChecker.GetSymbolAtLocation(property)
 			propertyName, hasStaticPropertyName := getStaticPropertyName(property)
@@ -308,19 +308,13 @@ var DotNotationRule = rule.Rule{
 				}
 			}
 
-			if (propertySymbol == nil || len(propertySymbol.Declarations) == 0) && allowIndexSignaturePropertyAccess {
-				if ctx.Program.Options().NoPropertyAccessFromIndexSignature.IsTrue() {
-					return true
-				}
-
+			if propertySymbol == nil && allowIndexSignaturePropertyAccess {
 				objectType := utils.GetNonNullableType(ctx.TypeChecker, ctx.TypeChecker.GetTypeAtLocation(node.Expression()))
 				if objectType != nil {
-					objectType = checker.Checker_getApparentType(ctx.TypeChecker, objectType)
-					keyType := ctx.TypeChecker.GetTypeAtLocation(property)
-					baseKeyType := checker.Checker_getBaseTypeOfLiteralType(ctx.TypeChecker, keyType)
-					if checker.Checker_getIndexTypeOfType(ctx.TypeChecker, objectType, keyType) != nil ||
-						(baseKeyType != nil && checker.Checker_getIndexTypeOfType(ctx.TypeChecker, objectType, baseKeyType) != nil) {
-						return true
+					for _, info := range checker.Checker_getIndexInfosOfType(ctx.TypeChecker, objectType) {
+						if utils.IsTypeFlagSet(info.KeyType(), checker.TypeFlagsStringLike) {
+							return true
+						}
 					}
 				}
 			}

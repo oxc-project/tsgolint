@@ -117,7 +117,7 @@ func isSafeUse(node *ast.Node) bool {
 			case ast.KindExclamationEqualsToken, ast.KindExclamationEqualsEqualsToken, ast.KindEqualsEqualsToken, ast.KindEqualsEqualsEqualsToken, ast.KindInstanceOfKeyword:
 				return true
 			}
-			if ast.IsLogicalBinaryOperator(operatorKind) {
+			if ast.IsLogicalOrCoalescingBinaryOperator(operatorKind) {
 				continue
 			}
 			if ast.IsAssignmentExpression(parent, true) {
@@ -164,7 +164,7 @@ func checkMethod(valueDeclaration *ast.Node, ignoreStatic bool) ( /* dangerous *
 
 	firstParamIsThis := len(params) > 0 && ast.IsParameterDeclaration(params[0]) && ast.IsIdentifier(params[0].Name()) && params[0].Name().Text() == "this"
 
-	thisArgIsVoid := firstParamIsThis && params[0].Type().Kind == ast.KindVoidKeyword
+	thisArgIsVoid := firstParamIsThis && params[0].Type() != nil && params[0].Type().Kind == ast.KindVoidKeyword
 
 	dangerous := !thisArgIsVoid && (!ignoreStatic || !utils.IncludesModifier(valueDeclaration, ast.KindStaticKeyword))
 
@@ -179,16 +179,13 @@ func checkIfMethod(symbol *ast.Symbol, ignoreStatic bool) ( /* dangerous */ bool
 	}
 
 	switch valueDeclaration.Kind {
-	case ast.KindPropertyDeclaration:
-		init := valueDeclaration.Initializer()
-		return init != nil && ast.IsFunctionExpression(valueDeclaration.Initializer()), true
-	case ast.KindPropertyAssignment:
-		assignee := valueDeclaration.Initializer()
-		if !ast.IsFunctionExpression(assignee) {
+	case ast.KindPropertyAssignment, ast.KindPropertyDeclaration:
+		initializer := valueDeclaration.Initializer()
+		if initializer == nil || !ast.IsFunctionExpression(initializer) {
 			return false, false
 		}
 
-		return checkMethod(assignee, ignoreStatic)
+		return checkMethod(initializer, ignoreStatic)
 	case ast.KindMethodDeclaration, ast.KindMethodSignature:
 		return checkMethod(valueDeclaration, ignoreStatic)
 	}
@@ -201,6 +198,27 @@ var UnboundMethodRule = rule.Rule{
 	Run: func(ctx rule.RuleContext, options any) rule.RuleListeners {
 		opts := utils.UnmarshalOptions[UnboundMethodOptions](options, "unbound-method")
 
+		isSpecBoundBuiltinMethod := func(objectType *checker.Type, property *ast.Node) bool {
+			// Intl.Collator.prototype.compare is a bound getter in ECMA-402,
+			// but TypeScript declares it as an ordinary method. Only exempt the
+			// method declared on the default-library Collator, including when
+			// inherited by a subclass, but not a user-defined override.
+			if !ast.IsIdentifier(property) || property.Text() != "compare" {
+				return false
+			}
+			symbol := checker.Checker_getPropertyOfType(ctx.TypeChecker, objectType, property.Text())
+			if symbol == nil || len(symbol.Declarations) == 0 {
+				return false
+			}
+			for _, declaration := range symbol.Declarations {
+				owner := declaration.Parent
+				if owner == nil || !ast.IsInterfaceDeclaration(owner) || owner.Name().Text() != "Collator" || !utils.IsSourceFileDefaultLibrary(ctx.Program, ast.GetSourceFileOfNode(declaration)) {
+					return false
+				}
+			}
+			return true
+		}
+
 		isNativelyBound := func(object *ast.Node, property *ast.Node) bool {
 			// We can't rely entirely on the type-level checks made at the end of this
 			// function, because sometimes type declarations don't come from the
@@ -210,21 +228,24 @@ var UnboundMethodRule = rule.Rule{
 			//
 			// See related discussion https://github.com/typescript-eslint/typescript-eslint/pull/8952#discussion_r1576543310
 			if ast.IsIdentifier(object) && ast.IsIdentifier(property) {
-				objectSymbol := ctx.TypeChecker.GetSymbolAtLocation(object)
-				notImported := objectSymbol != nil && isNotImported(objectSymbol, ctx.SourceFile)
-
-				if notImported {
-					if members, ok := nativelyBoundMembers[object.Text()]; ok {
-						if _, ok := members[property.Text()]; ok {
+				if members, ok := nativelyBoundMembers[object.Text()]; ok {
+					if _, ok := members[property.Text()]; ok {
+						objectSymbol := ctx.TypeChecker.GetSymbolAtLocation(object)
+						if objectSymbol != nil && isNotImported(objectSymbol, ctx.SourceFile) {
 							return true
 						}
 					}
 				}
 			}
 
+			objectType := ctx.TypeChecker.GetTypeAtLocation(object)
+			if isSpecBoundBuiltinMethod(objectType, property) {
+				return true
+			}
+
 			// if `${object.name}.${property.name}` doesn't match any of
 			// the nativelyBoundMembers, then we fallback to type-level checks
-			return utils.IsBuiltinSymbolLike(ctx.Program, ctx.TypeChecker, ctx.TypeChecker.GetTypeAtLocation(object), supportedGlobalTypes...) && utils.IsAnyBuiltinSymbolLike(ctx.Program, ctx.TypeChecker, ctx.TypeChecker.GetTypeAtLocation(property))
+			return utils.IsBuiltinSymbolLike(ctx.Program, ctx.TypeChecker, objectType, supportedGlobalTypes...) && utils.IsAnyBuiltinSymbolLike(ctx.Program, ctx.TypeChecker, ctx.TypeChecker.GetTypeAtLocation(property))
 		}
 
 		checkIfMethodAndReport := func(node *ast.Node, dangerousReference *ast.Node, symbol *ast.Symbol) bool {
@@ -268,6 +289,9 @@ var UnboundMethodRule = rule.Rule{
 			}
 
 			utils.TypeRecurser(ctx.TypeChecker.GetTypeAtLocation(patternNode), func(t *checker.Type) bool {
+				if isSpecBoundBuiltinMethod(t, propertyName) {
+					return false
+				}
 				return checkIfMethodAndReport(propertyName, propertyName, checker.Checker_getPropertyOfType(ctx.TypeChecker, t, propertyName.Text()))
 			})
 		}

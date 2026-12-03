@@ -18,7 +18,6 @@ package no_unnecessary_condition
 import (
 	"fmt"
 	"slices"
-	"strings"
 
 	"github.com/microsoft/typescript-go/shim/ast"
 	"github.com/microsoft/typescript-go/shim/checker"
@@ -65,7 +64,7 @@ func buildAlwaysFalsyFuncMessage() rule.RuleMessage {
 func buildNeverNullishMessage() rule.RuleMessage {
 	return rule.RuleMessage{
 		Id:          "neverNullish",
-		Description: "Unnecessary optional chain on a non-nullish value.",
+		Description: "Unnecessary conditional, expected left-hand side of `??` operator to be possibly null or undefined.",
 	}
 }
 
@@ -73,6 +72,14 @@ func buildNeverOptionalChainMessage() rule.RuleMessage {
 	return rule.RuleMessage{
 		Id:          "neverOptionalChain",
 		Description: "Unnecessary optional chain on a non-nullish value.",
+		Help:        "Remove the optional chain; the value cannot be `null` or `undefined`.",
+	}
+}
+
+func buildSuggestRemoveOptionalChainMessage() rule.RuleMessage {
+	return rule.RuleMessage{
+		Id:          "suggestRemoveOptionalChain",
+		Description: "Remove unnecessary optional chain",
 	}
 }
 
@@ -90,73 +97,40 @@ func buildLiteralBinaryExpressionMessage() rule.RuleMessage {
 	}
 }
 
-func buildTypedValueDiagnostic(message rule.RuleMessage, primaryRange core.TextRange, typeRange core.TextRange, typeName string) rule.RuleDiagnostic {
-	diagnostic := rule.RuleDiagnostic{
-		Range:   primaryRange,
-		Message: message,
-	}
+func buildTypedValueDiagnostic(message rule.RuleMessage, reportRange core.TextRange, typeName string) rule.RuleDiagnostic {
 	if typeName != "" {
-		diagnostic.LabeledRanges = []rule.RuleLabeledRange{
-			{
-				Label: fmt.Sprintf("Type: %v", typeName),
-				Range: typeRange,
-			},
+		help := fmt.Sprintf("The checked value has type `%s`.", typeName)
+		if message.Help != "" {
+			help += " " + message.Help
 		}
+		message.Help = help
 	}
-	return diagnostic
+	return rule.RuleDiagnostic{Range: reportRange, Message: message}
 }
 
-func buildTypedReturnDiagnostic(message rule.RuleMessage, primaryRange core.TextRange, typeRange core.TextRange, typeName string) rule.RuleDiagnostic {
-	diagnostic := rule.RuleDiagnostic{
-		Range:   primaryRange,
-		Message: message,
-	}
+func buildTypedReturnDiagnostic(message rule.RuleMessage, reportRange core.TextRange, typeName string) rule.RuleDiagnostic {
 	if typeName != "" {
-		diagnostic.LabeledRanges = []rule.RuleLabeledRange{
-			{
-				Label: fmt.Sprintf("Return type: %v", typeName),
-				Range: typeRange,
-			},
-		}
+		message.Help = fmt.Sprintf("The callback returns type `%s`.", typeName)
 	}
-	return diagnostic
+	return rule.RuleDiagnostic{Range: reportRange, Message: message}
 }
 
-func buildTypeGuardDiagnostic(primaryRange core.TextRange, typeRange core.TextRange, valueType string, predicateType string) rule.RuleDiagnostic {
-	return rule.RuleDiagnostic{
-		Range:   primaryRange,
-		Message: buildTypeGuardAlreadyIsTypeMessage(),
-		LabeledRanges: []rule.RuleLabeledRange{
-			{
-				Label: fmt.Sprintf("Type %v already satisfies predicate type %v", valueType, predicateType),
-				Range: typeRange,
-			},
-		},
-	}
+func buildTypeGuardDiagnostic(reportRange core.TextRange, valueType string, predicateType string) rule.RuleDiagnostic {
+	message := buildTypeGuardAlreadyIsTypeMessage()
+	message.Help = fmt.Sprintf("Type `%s` already satisfies predicate type `%s`. Remove the redundant type check.", valueType, predicateType)
+	return rule.RuleDiagnostic{Range: reportRange, Message: message}
 }
 
-func buildComparisonDiagnostic(message rule.RuleMessage, primaryRange core.TextRange, leftType string, leftRange core.TextRange, rightType string, rightRange core.TextRange) rule.RuleDiagnostic {
-	return rule.RuleDiagnostic{
-		Range:   primaryRange,
-		Message: message,
-		LabeledRanges: []rule.RuleLabeledRange{
-			{
-				Label: fmt.Sprintf("Type: %v", leftType),
-				Range: leftRange,
-			},
-			{
-				Label: fmt.Sprintf("Type: %v", rightType),
-				Range: rightRange,
-			},
-		},
-	}
+func buildComparisonDiagnostic(message rule.RuleMessage, reportRange core.TextRange, leftType string, rightType string) rule.RuleDiagnostic {
+	message.Help = fmt.Sprintf("The left side has type `%s`, and the right side has type `%s`.", leftType, rightType)
+	return rule.RuleDiagnostic{Range: reportRange, Message: message}
 }
 
-func buildNoOverlapDiagnostic(primaryRange core.TextRange, leftType string, leftRange core.TextRange, rightType string, rightRange core.TextRange) rule.RuleDiagnostic {
+func buildNoOverlapDiagnostic(reportRange core.TextRange, leftType string, rightType string) rule.RuleDiagnostic {
 	return buildComparisonDiagnostic(rule.RuleMessage{
 		Id:          "noOverlapBooleanExpression",
 		Description: "This condition will always return the same value since the types have no overlap.",
-	}, primaryRange, leftType, leftRange, rightType, rightRange)
+	}, reportRange, leftType, rightType)
 }
 
 func buildAlwaysNullishMessage() rule.RuleMessage {
@@ -211,41 +185,54 @@ func typeNameForNodeDiagnostic(typeChecker *checker.Checker, t *checker.Type, no
 	return typeNameForDiagnostic(typeChecker, t)
 }
 
-// isIndeterminateType checks if a type cannot be determined at compile time.
+// isAlwaysNullishType reports whether every union constituent of a type is null or undefined.
 //
-// Indeterminate types include:
-// - any: explicitly typed as any
-// - unknown: could be anything
-// - type parameters: generic types like T, K
-// - indexed access types: types like T[K]
-// - index types: types like keyof T
-//
-// For these types, we cannot determine their truthiness, nullishness, or overlap
-// with other types at compile time, so we conservatively avoid reporting them.
-func isIndeterminateType(t *checker.Type) bool {
-	flags := checker.Type_flags(t)
-	// Note: We don't include TypeFlagsIndexedAccess because TypeScript resolves
-	// indexed access types like T[K] to concrete types (e.g., number, string)
-	// TypeFlagsIndex is for the index type operator (keyof T), which is indeterminate
-	return flags&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsTypeParameter|checker.TypeFlagsIndex) != 0
+// void is excluded because a void-typed expression may still produce a value at runtime.
+// This differs from isNullishType, which reports whether a type CAN BE nullish.
+func isAlwaysNullishType(t *checker.Type) bool {
+	return utils.Every(utils.UnionTypeParts(t), func(part *checker.Type) bool {
+		return utils.IsTypeFlagSet(part, checker.TypeFlagsNull|checker.TypeFlagsUndefined)
+	})
 }
 
-// isAlwaysNullishType checks if a type is always null, undefined, or void.
-//
-// Returns true for types that can only be nullish values:
-// - null
-// - undefined
-// - void (treated as undefined at runtime)
-//
-// Returns false for:
-// - Non-nullish types (string, number, object, etc.)
-// - Unions containing non-nullish types (string | null, number | undefined)
-//
-// Note: This is different from isNullishType which returns true if a type
-// CAN BE nullish (including unions like string | null).
-func isAlwaysNullishType(t *checker.Type) bool {
-	flags := checker.Type_flags(t)
-	return flags&(checker.TypeFlagsNull|checker.TypeFlagsUndefined|checker.TypeFlagsVoid) != 0
+// isOnlyUsedForTruthiness reports whether an expression is checked for
+// truthiness by its consuming context, including assertion calls when enabled.
+// ParenthesizedExpression nodes are explicit in the TypeScript Go AST, so skip
+// them while walking to the consuming context.
+func isOnlyUsedForTruthiness(node *ast.Node, isAssertionArgument func(*ast.Node) bool) bool {
+	parent := node.Parent
+	for parent != nil && ast.IsParenthesizedExpression(parent) {
+		node = parent
+		parent = parent.Parent
+	}
+	if parent == nil {
+		return false
+	}
+
+	switch parent.Kind {
+	case ast.KindConditionalExpression:
+		return parent.AsConditionalExpression().Condition == node
+	case ast.KindDoStatement:
+		return parent.AsDoStatement().Expression == node
+	case ast.KindForStatement:
+		return parent.AsForStatement().Condition == node
+	case ast.KindIfStatement:
+		return parent.AsIfStatement().Expression == node
+	case ast.KindWhileStatement:
+		return parent.AsWhileStatement().Expression == node
+	case ast.KindPrefixUnaryExpression:
+		return parent.AsPrefixUnaryExpression().Operator == ast.KindExclamationToken
+	case ast.KindCallExpression:
+		return isAssertionArgument(node)
+	}
+
+	if ast.IsLogicalExpression(parent) {
+		parentExpression := parent.AsBinaryExpression()
+		return (parentExpression.OperatorToken.Kind == ast.KindAmpersandAmpersandToken && parentExpression.Left == node) ||
+			isOnlyUsedForTruthiness(parent, isAssertionArgument)
+	}
+
+	return false
 }
 
 func toStaticValue(t *checker.Type) (any, bool) { //nolint:unparam // the value return is reserved for follow-up checks; current callers only need the static-ness signal
@@ -390,12 +377,12 @@ var NoUnnecessaryConditionRule = rule.Rule{
 				return nil
 			}
 
-			constraintType, isTypeParameter := utils.GetConstraintInfo(ctx.TypeChecker, nodeType)
-			if isTypeParameter && constraintType == nil {
+			constraint := checker.Checker_getBaseConstraintOfType(ctx.TypeChecker, nodeType)
+			if constraint == nil && checker.Type_flags(nodeType)&checker.TypeFlagsTypeParameter != 0 {
 				return nil
 			}
-			if isTypeParameter {
-				return resolveIndexedAccessType(constraintType)
+			if constraint != nil {
+				nodeType = constraint
 			}
 			return resolveIndexedAccessType(nodeType)
 		}
@@ -453,7 +440,7 @@ var NoUnnecessaryConditionRule = rule.Rule{
 		isConditionalAlwaysNecessary := func(t *checker.Type) bool {
 			for _, part := range utils.UnionTypeParts(t) {
 				flags := checker.Type_flags(part)
-				if flags&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsTypeVariable) != 0 {
+				if flags&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsTypeVariable|checker.TypeFlagsConditional) != 0 {
 					return true
 				}
 			}
@@ -577,7 +564,7 @@ var NoUnnecessaryConditionRule = rule.Rule{
 			if propertyName, ok := getPropertyNameFromLiteralType(propertyType); ok {
 				propType := checker.Checker_getTypeOfPropertyOfType(ctx.TypeChecker, objType, propertyName)
 				if propType != nil {
-					return isNullishType(propType)
+					return isNullableType(propType)
 				}
 			}
 
@@ -607,189 +594,6 @@ var NoUnnecessaryConditionRule = rule.Rule{
 			}
 
 			return isNullablePropertyType(objectType, propertyType)
-		}
-
-		// Helper: Get the effective type of a call expression.
-		// For plain calls, prefer the resolved call-site type so overloaded APIs like
-		// react-hook-form's getValues(path) use the selected overload.
-		// For calls that are themselves part of an optional chain, fall back to the
-		// callee's return type so we ignore undefined introduced only by short-circuiting
-		// earlier chain segments.
-		getCallReturnType := func(callExpr *ast.Node) *checker.Type {
-			if callExpr == nil || callExpr.Kind != ast.KindCallExpression {
-				return nil
-			}
-
-			call := callExpr.AsCallExpression()
-			if call.QuestionDotToken == nil && !hasOptionalChain(call.Expression) {
-				if callType := getResolvedType(callExpr); callType != nil {
-					return callType
-				}
-			}
-
-			if resolvedSignature := checker.Checker_getResolvedSignature(ctx.TypeChecker, callExpr, nil, checker.CheckModeNormal); resolvedSignature != nil {
-				if returnType := ctx.TypeChecker.GetReturnTypeOfSignature(resolvedSignature); returnType != nil {
-					return returnType
-				}
-			}
-
-			funcType := getResolvedType(call.Expression)
-			if funcType == nil {
-				return nil
-			}
-
-			nonNullishFunc := removeNullishFromType(funcType)
-			if nonNullishFunc == nil {
-				return nil
-			}
-
-			// If it's a union type of functions, check each part's return type
-			// e.g., (() => undefined) | (() => number) should check if any returns nullish
-			if utils.IsUnionType(nonNullishFunc) {
-				// For union of functions, check if any function returns a nullish type
-				// If so, the optional chaining result can be nullish
-				parts := nonNullishFunc.Types()
-				for _, part := range parts {
-					sigs := ctx.TypeChecker.GetCallSignatures(part)
-					if len(sigs) > 0 {
-						retType := ctx.TypeChecker.GetReturnTypeOfSignature(sigs[0])
-						if retType != nil && isNullishType(retType) {
-							// At least one function returns nullish, so use full expression type
-							// which includes all possible return types
-							return ctx.TypeChecker.GetTypeAtLocation(callExpr)
-						}
-					}
-				}
-				// No function returns nullish, get first signature's return type
-				signatures := ctx.TypeChecker.GetCallSignatures(nonNullishFunc)
-				if len(signatures) > 0 {
-					return ctx.TypeChecker.GetReturnTypeOfSignature(signatures[0])
-				}
-				return nil
-			}
-
-			signatures := ctx.TypeChecker.GetCallSignatures(nonNullishFunc)
-			if len(signatures) == 0 {
-				return nil
-			}
-
-			return ctx.TypeChecker.GetReturnTypeOfSignature(signatures[0])
-		}
-
-		// Helper: Get property type from a base type given a property access expression
-		getPropertyTypeFromBase := func(baseType *checker.Type, propAccess *ast.Node) *checker.Type {
-			if baseType == nil || propAccess == nil {
-				return nil
-			}
-			if propAccess.Kind != ast.KindPropertyAccessExpression {
-				return nil
-			}
-
-			nonNullishBase := removeNullishFromType(baseType)
-			if nonNullishBase == nil {
-				return nil
-			}
-
-			pa := propAccess.AsPropertyAccessExpression()
-			nameNode := pa.Name()
-			if nameNode == nil {
-				return ctx.TypeChecker.GetTypeAtLocation(propAccess)
-			}
-
-			propName := ast.GetTextOfPropertyName(nameNode)
-			if propName == "" {
-				return ctx.TypeChecker.GetTypeAtLocation(propAccess)
-			}
-
-			// Try to get the property directly first
-			prop := checker.Checker_getPropertyOfType(ctx.TypeChecker, nonNullishBase, propName)
-			if prop != nil {
-				return ctx.TypeChecker.GetTypeOfSymbol(prop)
-			}
-
-			// For mapped types, try the apparent type which may have the property
-			apparentType := checker.Checker_getApparentType(ctx.TypeChecker, nonNullishBase)
-			if apparentType != nil && apparentType != nonNullishBase {
-				prop = checker.Checker_getPropertyOfType(ctx.TypeChecker, apparentType, propName)
-				if prop != nil {
-					return ctx.TypeChecker.GetTypeOfSymbol(prop)
-				}
-			}
-
-			// Property doesn't exist as a declared property, check index signatures
-			// For index signatures and mapped types, behavior depends on noUncheckedIndexedAccess:
-			// - WITH noUncheckedIndexedAccess: index access returns T | undefined, be conservative
-			// - WITHOUT noUncheckedIndexedAccess: index access returns T, use the actual type
-			stringIndexType := ctx.TypeChecker.GetStringIndexType(nonNullishBase)
-			if stringIndexType == nil && apparentType != nil {
-				// Try the apparent type's index signature
-				stringIndexType = ctx.TypeChecker.GetStringIndexType(apparentType)
-			}
-
-			// For mapped types with template literal keys (e.g., Lowercase<string>),
-			// GetStringIndexType may return nil. Check if the type is a mapped type
-			// and look at all its properties to find one that matches.
-			if stringIndexType == nil {
-				objectFlags := checker.Type_objectFlags(nonNullishBase)
-				if objectFlags&checker.ObjectFlagsMapped != 0 {
-					// This is a mapped type - get all its properties
-					properties := checker.Checker_getPropertiesOfType(ctx.TypeChecker, nonNullishBase)
-					for _, p := range properties {
-						if p.Name == propName {
-							// Found the property - check if it's optional
-							if p.Flags&ast.SymbolFlagsOptional == 0 {
-								// Non-optional property - use its type
-								return ctx.TypeChecker.GetTypeOfSymbol(p)
-							}
-							// Optional property - let caller handle it
-							return nil
-						}
-					}
-					// For mapped types where we couldn't find the property,
-					// return nil to signal we couldn't determine the property type.
-					// The caller can then handle this case specially for mapped types.
-					return nil
-				}
-			}
-
-			if stringIndexType != nil {
-				// With noUncheckedIndexedAccess, TypeScript adds undefined to index accesses
-				// So we should let GetTypeAtLocation handle it to be conservative
-				if ctx.Program.Options().NoUncheckedIndexedAccess.IsTrue() {
-					return nil
-				}
-				// Without noUncheckedIndexedAccess, return the actual index type
-				// This allows us to flag unnecessary optional chains on non-optional mapped types
-				return stringIndexType
-			}
-
-			// For non-mapped types, fall back to GetTypeAtLocation
-			return ctx.TypeChecker.GetTypeAtLocation(propAccess)
-		}
-
-		// Helper: Get type from property/element access on call expression result
-		// e.g., foo?.().bar or foo().baz
-		getTypeFromCallProperty := func(callExpr *ast.Node, accessExpr *ast.Node) *checker.Type {
-			returnType := getCallReturnType(callExpr)
-			if returnType == nil {
-				// For union types, use GetTypeAtLocation
-				returnType = ctx.TypeChecker.GetTypeAtLocation(callExpr)
-				if returnType == nil {
-					return nil
-				}
-			}
-
-			nonNullishReturn := removeNullishFromType(returnType)
-			if nonNullishReturn == nil {
-				return nil
-			}
-
-			if isPropertyAccess(accessExpr) {
-				return getPropertyTypeFromBase(nonNullishReturn, accessExpr)
-			}
-
-			// ElementAccessExpression
-			return ctx.TypeChecker.GetTypeAtLocation(accessExpr)
 		}
 
 		isCallExpressionNullableOriginFromCallee := func(callExpr *ast.CallExpression) bool {
@@ -837,7 +641,7 @@ var NoUnnecessaryConditionRule = rule.Rule{
 				propAccess := node.AsPropertyAccessExpression()
 				objectExpr = propAccess.Expression
 				nameNode := propAccess.Name()
-				if nameNode == nil {
+				if nameNode == nil || !ast.IsIdentifier(nameNode) {
 					return false
 				}
 				propertyName = ast.GetTextOfPropertyName(nameNode)
@@ -845,7 +649,7 @@ var NoUnnecessaryConditionRule = rule.Rule{
 				elemAccess := node.AsElementAccessExpression()
 				objectExpr = elemAccess.Expression
 				isComputed = true
-				if elemAccess.ArgumentExpression == nil {
+				if elemAccess.ArgumentExpression == nil || !ast.IsIdentifier(ast.SkipParentheses(elemAccess.ArgumentExpression)) {
 					return false
 				}
 				propertyType = getResolvedType(elemAccess.ArgumentExpression)
@@ -928,10 +732,51 @@ var NoUnnecessaryConditionRule = rule.Rule{
 			return isOwnNullable && isNullishType(nodeType)
 		}
 
+		var optionChainContainsOptionArrayIndex func(*ast.Node) bool
+		optionChainContainsOptionArrayIndex = func(node *ast.Node) bool {
+			if node == nil {
+				return false
+			}
+
+			node = ast.SkipParentheses(node)
+
+			var lhsNode *ast.Node
+			var isOptional bool
+
+			switch node.Kind {
+			case ast.KindCallExpression:
+				callExpr := node.AsCallExpression()
+				lhsNode = callExpr.Expression
+				isOptional = callExpr.QuestionDotToken != nil
+			case ast.KindPropertyAccessExpression:
+				propAccess := node.AsPropertyAccessExpression()
+				lhsNode = propAccess.Expression
+				isOptional = propAccess.QuestionDotToken != nil
+			case ast.KindElementAccessExpression:
+				elemAccess := node.AsElementAccessExpression()
+				lhsNode = elemAccess.Expression
+				isOptional = elemAccess.QuestionDotToken != nil
+			default:
+				return false
+			}
+
+			if isOptional && isArrayIndexExpression(lhsNode) {
+				return true
+			}
+
+			switch lhsNode.Kind {
+			case ast.KindCallExpression, ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:
+				return optionChainContainsOptionArrayIndex(lhsNode)
+			default:
+				return false
+			}
+		}
+
 		// checkOptionalChain validates optional chaining (?.) to detect unnecessary usage.
 		//
 		// Optional chaining is unnecessary when the expression being accessed is never nullish.
-		// This function handles the complexity of chained optional access like foo?.bar?.baz.
+		// In a chain like foo?.bar?.baz, undefined that only comes from short-circuiting
+		// foo is ignored, so the second ?. is reported when bar itself is never nullish.
 		//
 		// Examples:
 		//   const obj: { foo: string } = { foo: "hello" }
@@ -940,18 +785,9 @@ var NoUnnecessaryConditionRule = rule.Rule{
 		//   const obj: { foo: { bar: string } } | null = getObj()
 		//   obj?.foo?.bar  // first ?. is fine, but second ?. is unnecessary
 		//                  // because when obj exists, obj.foo is never nullish
-		//
-		// Algorithm:
-		// 1. Extract the expression being accessed (e.g., for foo?.bar, extract foo)
-		// 2. For chained access (foo?.bar?.baz), we need to check the intermediate type:
-		//    - Get the type of foo (excluding nullish parts)
-		//    - Check if foo.bar can be nullish (not foo?.bar)
-		// 3. For simple access (foo?.bar), check if foo can be nullish
-		// 4. Allow indeterminate types (any, unknown, T, T[K]) since we can't determine nullishness
 		checkOptionalChain := func(node *ast.Node) {
 			var expression *ast.Node
 			var questionDotToken *ast.Node
-			var effectiveTypeName string
 
 			// Extract the expression and check if this is optional chaining
 			switch node.Kind {
@@ -975,385 +811,36 @@ var NoUnnecessaryConditionRule = rule.Rule{
 				return
 			}
 
-			// Check if we should skip the check due to unguarded element access
-			// Rules:
-			// 1. If expression itself is unguarded element access - skip (arr[0]?.foo)
-			// 2. If expression uses optional chaining AND contains unguarded element access - skip (arr[0]?.foo?.bar)
-			// 3. If expression doesn't use optional chaining - don't skip (arr[0].foo?.bar)
-
-			// Helper: Check if expression uses optional chaining
-			var usesOptionalChaining func(*ast.Node) bool
-			usesOptionalChaining = func(expr *ast.Node) bool {
-				if expr == nil {
-					return false
-				}
-				expr = ast.SkipParentheses(expr)
-
-				if isPropertyAccess(expr) && expr.AsPropertyAccessExpression().QuestionDotToken != nil {
-					return true
-				}
-				if isElementAccess(expr) && expr.AsElementAccessExpression().QuestionDotToken != nil {
-					return true
-				}
-				if isCallExpr(expr) && expr.AsCallExpression().QuestionDotToken != nil {
-					return true
-				}
-				return false
-			}
-
-			// Helper: Check if element access is a safe tuple access with literal index
-			isSafeTupleAccess := func(elemAccess *ast.ElementAccessExpression) bool {
-				if elemAccess == nil || elemAccess.ArgumentExpression == nil {
-					return false
-				}
-				arg := ast.SkipParentheses(elemAccess.ArgumentExpression)
-				// Check if argument is a numeric literal
-				if arg.Kind == ast.KindNumericLiteral || arg.Kind == ast.KindFirstLiteralToken {
-					// Check if base type is a tuple
-					baseType := getResolvedType(elemAccess.Expression)
-					if baseType != nil && checker.IsTupleType(baseType) {
-						return true
-					}
-				}
-				return false
-			}
-
-			expressionSkipped := ast.SkipParentheses(expression)
-
-			// Rule 1: Expression itself is unguarded element access (but not safe tuple access)
-			if isElementAccess(expressionSkipped) && !ctx.Program.Options().NoUncheckedIndexedAccess.IsTrue() {
-				elemAccess := expressionSkipped.AsElementAccessExpression()
-				if elemAccess.QuestionDotToken == nil {
-					// Check if this is a safe tuple access with literal index
-					if !isSafeTupleAccess(elemAccess) {
-						return
-					}
-				}
-			}
-
-			// Rule 2: Expression uses optional chaining AND contains unguarded element access (but not safe tuple access)
-			if usesOptionalChaining(expression) {
-				// Check if contains unguarded element access that's not a safe tuple access
-				var hasUnsafeElementAccess func(*ast.Node) bool
-				hasUnsafeElementAccess = func(expr *ast.Node) bool {
-					if expr == nil {
-						return false
-					}
-					expr = ast.SkipParentheses(expr)
-
-					if isElementAccess(expr) {
-						elemAccess := expr.AsElementAccessExpression()
-						if elemAccess.QuestionDotToken == nil && !ctx.Program.Options().NoUncheckedIndexedAccess.IsTrue() {
-							// Check if this is safe tuple access
-							if !isSafeTupleAccess(elemAccess) {
-								return true
-							}
-						}
-						return hasUnsafeElementAccess(elemAccess.Expression)
-					}
-
-					if isPropertyAccess(expr) {
-						return hasUnsafeElementAccess(expr.AsPropertyAccessExpression().Expression)
-					}
-					if isCallExpr(expr) {
-						return hasUnsafeElementAccess(expr.AsCallExpression().Expression)
-					}
-
-					return false
-				}
-
-				if hasUnsafeElementAccess(expression) {
-					return
-				}
+			if !noUncheckedIndexedAccess && optionChainContainsOptionArrayIndex(node) {
+				return
 			}
 
 			if isOptionableExpression(expression) {
 				return
 			}
 
-			// Check if the expression is itself an optional chain (chained access)
-			// For foo?.bar?.baz, when checking the second ?.:
-			//   - node is foo?.bar?.baz
-			//   - expression is foo?.bar
-			//   - baseExpression is foo
-			var baseExpression *ast.Node
-			var isChainedAccess bool
-
-			switch expression.Kind {
-			case ast.KindPropertyAccessExpression:
-				propAccess := expression.AsPropertyAccessExpression()
-				if propAccess.QuestionDotToken != nil {
-					isChainedAccess = true
-					baseExpression = propAccess.Expression
-				}
-			case ast.KindElementAccessExpression:
-				elemAccess := expression.AsElementAccessExpression()
-				if elemAccess.QuestionDotToken != nil {
-					isChainedAccess = true
-					baseExpression = elemAccess.Expression
-				}
-			case ast.KindCallExpression:
-				callExpr := expression.AsCallExpression()
-				if callExpr.QuestionDotToken != nil {
-					isChainedAccess = true
-					baseExpression = callExpr.Expression
-				}
-			}
-
-			// Get the type that would result from the access (if it succeeds)
-			// For optional chains, TypeScript gives us the type including | undefined
-			// But we want to check if the property itself can be nullish, not including
-			// the undefined from the optional chain short-circuit
-			var exprType *checker.Type
-			if isChainedAccess {
-				// For chained access like foo?.bar?.baz, when checking the second ?.:
-				// expression is foo?.bar
-				// We want to check if bar can be nullish (from foo's perspective)
-
-				// Get foo's type (non-nullish parts)
-				baseType := getResolvedType(baseExpression)
-				if baseType == nil {
-					return
-				}
-
-				nonNullishBase := removeNullishFromType(baseType)
-				if nonNullishBase == nil {
-					return
-				}
-
-				// Get the type of bar from foo's (non-nullish) type
-				// For PropertyAccessExpression, we can get the property name
-				if isPropertyAccess(expression) {
-					exprType = getPropertyTypeFromBase(nonNullishBase, expression)
-					// If nil (couldn't resolve property directly), use GetTypeAtLocation
-					if exprType == nil {
-						exprType = ctx.TypeChecker.GetTypeAtLocation(expression)
-						// For chained access with optional chains, GetTypeAtLocation includes
-						// short-circuit undefined. For non-optional mapped types, we should
-						// remove this undefined. Check if the base type is a mapped type
-						// and if so, remove nullish from the result.
-						if exprType != nil && !ctx.Program.Options().NoUncheckedIndexedAccess.IsTrue() {
-							objectFlags := checker.Type_objectFlags(nonNullishBase)
-							if objectFlags&checker.ObjectFlagsMapped != 0 {
-								// Check if the mapped type has the optional modifier (?)
-								// If it does, the property genuinely can be undefined
-								modifiers := checker.GetMappedTypeModifiers(nonNullishBase)
-								if modifiers&checker.MappedTypeModifiersIncludeOptional == 0 {
-									// Non-optional mapped type - remove the short-circuit undefined
-									exprType = removeNullishFromType(exprType)
-								}
-							}
-						}
-					}
-				} else if isElementAccess(expression) {
-					// For element access, check if we're accessing with a literal key
-					// e.g., foo?.[key] where key is 'bar' | 'foo'
-					elemAccess := expression.AsElementAccessExpression()
-					argExpr := elemAccess.ArgumentExpression
-					if argExpr != nil {
-						// Get the type of the key
-						keyType := ctx.TypeChecker.GetTypeAtLocation(argExpr)
-						if keyType != nil {
-							// Check if the key is a string literal type or union of string literals
-							keyFlags := checker.Type_flags(keyType)
-							isLiteralKey := false
-							var literalKeys []string
-
-							if keyFlags&checker.TypeFlagsStringLiteral != 0 {
-								// Single string literal
-								isLiteralKey = true
-								if keyType.IsStringLiteral() {
-									lit := keyType.AsLiteralType()
-									if lit != nil {
-										literalKeys = append(literalKeys, lit.Value().(string))
-									}
-								}
-							} else if utils.IsUnionType(keyType) {
-								// Union of string literals
-								allLiterals := true
-								for _, part := range keyType.Types() {
-									partFlags := checker.Type_flags(part)
-									if partFlags&checker.TypeFlagsStringLiteral != 0 {
-										if part.IsStringLiteral() {
-											lit := part.AsLiteralType()
-											if lit != nil {
-												literalKeys = append(literalKeys, lit.Value().(string))
-											}
-										}
-									} else {
-										allLiterals = false
-										break
-									}
-								}
-								isLiteralKey = allLiterals
-							}
-
-							// If we have literal keys, check if all of them have non-nullish property types
-							if isLiteralKey && len(literalKeys) > 0 {
-								allNonNullish := true
-								var representativeType *checker.Type
-								var propertyTypeNames []string
-								for _, key := range literalKeys {
-									prop := checker.Checker_getPropertyOfType(ctx.TypeChecker, nonNullishBase, key)
-									if prop == nil {
-										// Property doesn't exist, might be index signature
-										allNonNullish = false
-										break
-									}
-									propType := ctx.TypeChecker.GetTypeOfSymbol(prop)
-									if propType == nil || isNullishType(propType) {
-										allNonNullish = false
-										break
-									}
-									if representativeType == nil {
-										representativeType = propType
-									}
-									propertyTypeName := ctx.TypeChecker.TypeToString(propType)
-									if !slices.Contains(propertyTypeNames, propertyTypeName) {
-										propertyTypeNames = append(propertyTypeNames, propertyTypeName)
-									}
-								}
-								if allNonNullish {
-									// The representative type is sufficient for the nullishness check because
-									// every possible property was checked above. Keep every distinct property
-									// type for the diagnostic rather than claiming the first key's type is the
-									// type of the whole element access.
-									exprType = representativeType
-									effectiveTypeName = truncateTypeNameForDiagnostic(strings.Join(propertyTypeNames, " | "))
-								} else {
-									exprType = ctx.TypeChecker.GetTypeAtLocation(expression)
-								}
-							} else {
-								// Not a literal key, use default behavior
-								exprType = ctx.TypeChecker.GetTypeAtLocation(expression)
-							}
-						} else {
-							exprType = ctx.TypeChecker.GetTypeAtLocation(expression)
-						}
-					} else {
-						exprType = ctx.TypeChecker.GetTypeAtLocation(expression)
-					}
-				} else if isCallExpr(expression) {
-					// For call expressions in a chain, get the function's return type
-					exprType = getCallReturnType(expression)
-					if exprType == nil {
-						// For union types, use GetTypeAtLocation
-						exprType = getResolvedType(expression)
-						if exprType == nil {
-							return
-						}
-					}
-				} else {
-					// For other expression types, use the full type
-					exprType = ctx.TypeChecker.GetTypeAtLocation(expression)
-				}
-			} else if isPropertyAccess(expression) || isElementAccess(expression) {
-				// Handle property/element access on call expression result
-				// e.g., foo?.().bar?.baz or foo?.bar?.().baz
-				var innerExpr *ast.Node
-				if isPropertyAccess(expression) {
-					innerExpr = expression.AsPropertyAccessExpression().Expression
-				} else {
-					innerExpr = expression.AsElementAccessExpression().Expression
-				}
-
-				// Check if the inner expression is a call expression
-				if innerExpr != nil && isCallExpr(innerExpr) {
-					exprType = getTypeFromCallProperty(innerExpr, expression)
-					if exprType == nil {
-						return
-					}
-				} else {
-					exprType = getResolvedType(expression)
-				}
-			} else {
-				// For simple access like foo?.bar, check foo's type
-				// Also handle call expressions that aren't chained (e.g., foo?.bar()?.baz)
-				if isCallExpr(expression) {
-					// For both optional calls (foo?.()) and regular calls (foo()),
-					// get the function's return type, not the full expression type which includes undefined
-					exprType = getCallReturnType(expression)
-					if exprType == nil {
-						// For union types or errors, use GetTypeAtLocation
-						exprType = getResolvedType(expression)
-						if exprType == nil {
-							return
-						}
-					}
-				} else {
-					exprType = getResolvedType(expression)
-				}
-			}
-
+			exprType := getResolvedType(expression)
 			if exprType == nil {
 				return
 			}
+			exprType = utils.GetNonNullableType(ctx.TypeChecker, exprType)
 
-			if isCallExpr(expression) {
-				callExpr := expression.AsCallExpression()
-				if isCallExpressionNullableOriginFromCallee(callExpr) {
-					exprType = removeNullishFromType(exprType)
-					if exprType == nil {
-						return
-					}
+			ctx.ReportDiagnosticWithSuggestions(buildTypedValueDiagnostic(
+				buildNeverOptionalChainMessage(),
+				utils.TrimNodeTextRange(ctx.SourceFile, node),
+				typeNameForNodeDiagnostic(ctx.TypeChecker, exprType, expression),
+			), func() []rule.RuleSuggestion {
+				replacement := ""
+				if node.Kind == ast.KindPropertyAccessExpression {
+					replacement = "."
 				}
-			}
-
-			// Special case: if expression is a call to a union of functions
-			// and any function returns nullish, allow the optional chain
-			// e.g., type Foo = (() => undefined) | (() => number) | null
-			//       foo?.()?.bar - second ?. is necessary because result could be undefined
-			if isCallExpr(expression) {
-				callExpr := expression.AsCallExpression()
-				funcType := getResolvedType(callExpr.Expression)
-				if funcType != nil {
-					// Check the ORIGINAL type's parts, not after removeNullishFromType
-					// because removeNullishFromType only returns the first non-nullish part
-					parts := utils.UnionTypeParts(funcType)
-					for _, part := range parts {
-						// Skip nullish parts (null, undefined, void)
-						partFlags := checker.Type_flags(part)
-						if partFlags&(checker.TypeFlagsNull|checker.TypeFlagsUndefined|checker.TypeFlagsVoid) != 0 {
-							continue
-						}
-						// Check if this function part returns nullish
-						sigs := ctx.TypeChecker.GetCallSignatures(part)
-						if len(sigs) > 0 {
-							retType := ctx.TypeChecker.GetReturnTypeOfSignature(sigs[0])
-							if retType != nil && isNullishType(retType) {
-								// At least one function returns nullish, allow the optional chain
-								return
-							}
-						}
-					}
-				}
-			}
-
-			// Allow optional chain on indeterminate types since we can't determine if they're nullish
-			// This includes types like any, unknown, T, T[K], keyof T, etc.
-			if isIndeterminateType(exprType) {
-				return
-			}
-
-			// Also allow if it's a union that includes an indeterminate type
-			if utils.IsUnionType(exprType) {
-				if slices.ContainsFunc(exprType.Types(), isIndeterminateType) {
-					return
-				}
-			}
-
-			if !isNullishType(exprType) {
-				typeName := effectiveTypeName
-				if typeName == "" {
-					typeName = typeNameForNodeDiagnostic(ctx.TypeChecker, exprType, expression)
-				}
-				ctx.ReportDiagnostic(buildTypedValueDiagnostic(
-					buildNeverOptionalChainMessage(),
-					utils.TrimNodeTextRange(ctx.SourceFile, questionDotToken),
-					utils.TrimNodeTextRange(ctx.SourceFile, expression),
-					typeName,
-				))
-			}
+				return []rule.RuleSuggestion{{
+					Message: buildSuggestRemoveOptionalChainMessage(),
+					FixesArr: []rule.RuleFix{
+						rule.RuleFixReplace(ctx.SourceFile, questionDotToken, replacement),
+					},
+				}}
+			})
 		}
 
 		isNullableMemberExpression := func(node *ast.Node) bool {
@@ -1398,44 +885,45 @@ var NoUnnecessaryConditionRule = rule.Rule{
 			return false
 		}
 
-		var optionChainContainsOptionArrayIndex func(*ast.Node) bool
-		optionChainContainsOptionArrayIndex = func(node *ast.Node) bool {
-			if node == nil {
+		isAssertionArgument := func(argument *ast.Node) bool {
+			if !opts.CheckTypePredicates || argument.Parent == nil || argument.Parent.Kind != ast.KindCallExpression {
 				return false
 			}
 
-			node = ast.SkipParentheses(node)
-
-			var lhsNode *ast.Node
-			var isOptional bool
-
-			switch node.Kind {
-			case ast.KindCallExpression:
-				callExpr := node.AsCallExpression()
-				lhsNode = callExpr.Expression
-				isOptional = callExpr.QuestionDotToken != nil
-			case ast.KindPropertyAccessExpression:
-				propAccess := node.AsPropertyAccessExpression()
-				lhsNode = propAccess.Expression
-				isOptional = propAccess.QuestionDotToken != nil
-			case ast.KindElementAccessExpression:
-				elemAccess := node.AsElementAccessExpression()
-				lhsNode = elemAccess.Expression
-				isOptional = elemAccess.QuestionDotToken != nil
-			default:
+			callNode := argument.Parent
+			callExpr := callNode.AsCallExpression()
+			if callExpr.Arguments == nil {
 				return false
 			}
 
-			if isOptional && isArrayIndexExpression(lhsNode) {
-				return true
+			argumentIndex := 0
+			found := false
+			for _, arg := range callExpr.Arguments.Nodes {
+				if arg == nil {
+					continue
+				}
+				if arg.Kind == ast.KindSpreadElement {
+					break
+				}
+				if arg == argument {
+					found = true
+					break
+				}
+				argumentIndex++
 			}
-
-			switch lhsNode.Kind {
-			case ast.KindCallExpression, ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:
-				return optionChainContainsOptionArrayIndex(lhsNode)
-			default:
+			if !found {
 				return false
 			}
+
+			signature := checker.Checker_getResolvedSignature(ctx.TypeChecker, callNode, nil, checker.CheckModeNormal)
+			if signature == nil {
+				return false
+			}
+			predicate := ctx.TypeChecker.GetTypePredicateOfSignature(signature)
+			return predicate != nil &&
+				checker.TypePredicate_kind(predicate) == checker.TypePredicateKindAssertsIdentifier &&
+				checker.TypePredicate_t(predicate) == nil &&
+				int(checker.TypePredicate_parameterIndex(predicate)) == argumentIndex
 		}
 
 		var checkNode func(expression *ast.Node, isUnaryNotArgument bool, reportNode *ast.Node)
@@ -1443,11 +931,10 @@ var NoUnnecessaryConditionRule = rule.Rule{
 			if expression == nil {
 				return
 			}
+			expression = ast.SkipParentheses(expression)
 			if reportNode == nil {
 				reportNode = expression
 			}
-
-			expression = ast.SkipParentheses(expression)
 
 			if expression.Kind == ast.KindPrefixUnaryExpression {
 				unaryExpr := expression.AsPrefixUnaryExpression()
@@ -1465,7 +952,9 @@ var NoUnnecessaryConditionRule = rule.Rule{
 				binExpr := expression.AsBinaryExpression()
 				if opKind := binExpr.OperatorToken.Kind; opKind != ast.KindQuestionQuestionToken &&
 					(opKind == ast.KindAmpersandAmpersandToken || opKind == ast.KindBarBarToken) {
-					checkNode(binExpr.Right, false, nil)
+					if isOnlyUsedForTruthiness(expression, isAssertionArgument) {
+						checkNode(binExpr.Right, false, nil)
+					}
 					return
 				}
 			}
@@ -1490,7 +979,6 @@ var NoUnnecessaryConditionRule = rule.Rule{
 				ctx.ReportDiagnostic(buildTypedValueDiagnostic(
 					buildNeverMessage(),
 					utils.TrimNodeTextRange(ctx.SourceFile, reportNode),
-					utils.TrimNodeTextRange(ctx.SourceFile, expression),
 					typeNameForNodeDiagnostic(ctx.TypeChecker, nodeType, expression),
 				))
 				return
@@ -1505,7 +993,6 @@ var NoUnnecessaryConditionRule = rule.Rule{
 				ctx.ReportDiagnostic(buildTypedValueDiagnostic(
 					message,
 					utils.TrimNodeTextRange(ctx.SourceFile, reportNode),
-					utils.TrimNodeTextRange(ctx.SourceFile, expression),
 					typeNameForNodeDiagnostic(ctx.TypeChecker, nodeType, expression),
 				))
 				return
@@ -1518,10 +1005,82 @@ var NoUnnecessaryConditionRule = rule.Rule{
 				ctx.ReportDiagnostic(buildTypedValueDiagnostic(
 					message,
 					utils.TrimNodeTextRange(ctx.SourceFile, reportNode),
-					utils.TrimNodeTextRange(ctx.SourceFile, expression),
 					typeNameForNodeDiagnostic(ctx.TypeChecker, nodeType, expression),
 				))
 			}
+		}
+
+		getNullishCoalescingType := func(node *ast.Node) (*checker.Type, bool) {
+			nodeType := getResolvedType(node)
+			node = ast.SkipParentheses(node)
+			if !ast.IsAssignmentTarget(node) {
+				return nodeType, false
+			}
+			if !noUncheckedIndexedAccess {
+				// Assignment-target types omit control-flow narrowing in TypeScript Go.
+				if nodeType != nil && node.Kind == ast.KindElementAccessExpression {
+					nodeType = checker.Checker_getFlowTypeOfReference(ctx.TypeChecker, node, nodeType)
+				}
+				return nodeType, false
+			}
+
+			var readType *checker.Type
+			switch node.Kind {
+			case ast.KindPropertyAccessExpression:
+				access := node.AsPropertyAccessExpression()
+				name := access.Name()
+				if name == nil || name.Kind == ast.KindPrivateIdentifier {
+					return nodeType, false
+				}
+				baseType := getResolvedType(access.Expression)
+				if baseType == nil || checker.Checker_getPropertyOfType(ctx.TypeChecker, baseType, ast.GetTextOfPropertyName(name)) != nil {
+					return nodeType, false
+				}
+				readType = checker.Checker_getTypeOfPropertyOrIndexSignatureOfType(ctx.TypeChecker, baseType, ast.GetTextOfPropertyName(name))
+			case ast.KindElementAccessExpression:
+				access := node.AsElementAccessExpression()
+				if access.ArgumentExpression == nil {
+					return nodeType, false
+				}
+				baseType := getResolvedType(access.Expression)
+				keyType := getResolvedType(access.ArgumentExpression)
+				if baseType == nil || keyType == nil {
+					return nodeType, false
+				}
+				readType = checker.Checker_getIndexedAccessTypeOrUndefined(ctx.TypeChecker, baseType, keyType, checker.AccessFlagsExpressionPosition, nil, nil)
+			}
+			if readType == nil {
+				return nodeType, false
+			}
+
+			// Assignment-target types omit unchecked-index undefined and flow narrowing.
+			// Recover the read type so both missing and already-initialized entries are checked.
+			return checker.Checker_getFlowTypeOfReference(ctx.TypeChecker, node, readType), true
+		}
+
+		hasPossiblyNonNullishIndexedRead := func(node *ast.Node) bool {
+			node = ast.SkipParentheses(node)
+			if node.Kind != ast.KindElementAccessExpression || !ast.IsAssignmentTarget(node) {
+				return false
+			}
+			access := node.AsElementAccessExpression()
+			objectType := getResolvedType(access.Expression)
+			keyType := getResolvedType(access.ArgumentExpression)
+			if objectType == nil || keyType == nil || !utils.IsUnionType(keyType) {
+				return false
+			}
+
+			// Union-key writes intersect property types. Read lookup handles both
+			// declared properties and index signatures, then flow analysis preserves
+			// narrowing of the indexed value even when the key remains a union.
+			readType := checker.Checker_getIndexedAccessTypeOrUndefined(ctx.TypeChecker, objectType, keyType, checker.AccessFlagsExpressionPosition, nil, nil)
+			if readType == nil {
+				return false
+			}
+			flowType := checker.Checker_getFlowTypeOfReference(ctx.TypeChecker, node, readType)
+			return slices.ContainsFunc(utils.UnionTypeParts(flowType), func(part *checker.Type) bool {
+				return !isAlwaysNullishType(part)
+			})
 		}
 
 		checkNodeForNullish := func(node *ast.Node) {
@@ -1529,7 +1088,7 @@ var NoUnnecessaryConditionRule = rule.Rule{
 				return
 			}
 
-			nodeType := getResolvedType(node)
+			nodeType, recoveredReadType := getNullishCoalescingType(node)
 			if nodeType == nil || isConditionalAlwaysNecessary(nodeType) {
 				return
 			}
@@ -1546,21 +1105,20 @@ var NoUnnecessaryConditionRule = rule.Rule{
 				ctx.ReportDiagnostic(buildTypedValueDiagnostic(
 					buildNeverMessage(),
 					utils.TrimNodeTextRange(ctx.SourceFile, node),
-					utils.TrimNodeTextRange(ctx.SourceFile, node),
 					typeNameForNodeDiagnostic(ctx.TypeChecker, nodeType, node),
 				))
 				return
-			case isAlwaysNullishType(nodeType):
+			case isAlwaysNullishType(nodeType) && !hasPossiblyNonNullishIndexedRead(node):
 				ctx.ReportDiagnostic(buildTypedValueDiagnostic(
 					buildAlwaysNullishMessage(),
-					utils.TrimNodeTextRange(ctx.SourceFile, node),
 					utils.TrimNodeTextRange(ctx.SourceFile, node),
 					typeNameForNodeDiagnostic(ctx.TypeChecker, nodeType, node),
 				))
 				return
 			}
 
-			if !isNullishType(nodeType) && !isNullableMemberExpression(node) {
+			// A recovered read type already accounts for optionality and control-flow narrowing.
+			if !isNullishType(nodeType) && (recoveredReadType || !isNullableMemberExpression(node)) {
 				node = ast.SkipParentheses(node)
 
 				if noUncheckedIndexedAccess ||
@@ -1568,7 +1126,6 @@ var NoUnnecessaryConditionRule = rule.Rule{
 						!(hasOptionalChain(node) && optionChainContainsOptionArrayIndex(node))) {
 					ctx.ReportDiagnostic(buildTypedValueDiagnostic(
 						buildNeverNullishMessage(),
-						utils.TrimNodeTextRange(ctx.SourceFile, node),
 						utils.TrimNodeTextRange(ctx.SourceFile, node),
 						typeNameForNodeDiagnostic(ctx.TypeChecker, nodeType, node),
 					))
@@ -1586,16 +1143,11 @@ var NoUnnecessaryConditionRule = rule.Rule{
 			if _, ok := toStaticValue(leftType); ok {
 				if _, ok := toStaticValue(rightType); ok {
 					primaryRange := utils.TrimNodeTextRange(ctx.SourceFile, node)
-					if ast.IsBinaryExpression(node) {
-						primaryRange = utils.TrimNodeTextRange(ctx.SourceFile, node.AsBinaryExpression().OperatorToken)
-					}
 					ctx.ReportDiagnostic(buildComparisonDiagnostic(
 						buildLiteralBinaryExpressionMessage(),
 						primaryRange,
 						typeNameForDiagnostic(ctx.TypeChecker, leftType),
-						utils.TrimNodeTextRange(ctx.SourceFile, left),
 						typeNameForDiagnostic(ctx.TypeChecker, rightType),
-						utils.TrimNodeTextRange(ctx.SourceFile, right),
 					))
 					return
 				}
@@ -1660,15 +1212,10 @@ var NoUnnecessaryConditionRule = rule.Rule{
 				(leftFlags == checker.TypeFlagsNull && !isComparable(rightType, checker.TypeFlagsNull)) ||
 				(rightFlags == checker.TypeFlagsNull && !isComparable(leftType, checker.TypeFlagsNull)) {
 				primaryRange := utils.TrimNodeTextRange(ctx.SourceFile, node)
-				if ast.IsBinaryExpression(node) {
-					primaryRange = utils.TrimNodeTextRange(ctx.SourceFile, node.AsBinaryExpression().OperatorToken)
-				}
 				ctx.ReportDiagnostic(buildNoOverlapDiagnostic(
 					primaryRange,
 					typeNameForDiagnostic(ctx.TypeChecker, leftType),
-					left.Loc,
 					typeNameForDiagnostic(ctx.TypeChecker, rightType),
-					right.Loc,
 				))
 			}
 		}
@@ -1757,26 +1304,27 @@ var NoUnnecessaryConditionRule = rule.Rule{
 					checkNode(arg, false, nil)
 					return
 				}
-				if argType := utils.GetConstrainedTypeAtLocation(ctx.TypeChecker, arg); argType != nil && argType == predicateType {
-					argRange := utils.TrimNodeTextRange(ctx.SourceFile, arg)
-					ctx.ReportDiagnostic(buildTypeGuardDiagnostic(
-						argRange,
-						argRange,
-						typeNameForDiagnostic(ctx.TypeChecker, argType),
-						typeNameForDiagnostic(ctx.TypeChecker, predicateType),
-					))
-				}
 			case checker.TypePredicateKindIdentifier:
-				if argType := utils.GetConstrainedTypeAtLocation(ctx.TypeChecker, arg); argType != nil && argType == predicateType {
-					argRange := utils.TrimNodeTextRange(ctx.SourceFile, arg)
-					ctx.ReportDiagnostic(buildTypeGuardDiagnostic(
-						argRange,
-						argRange,
-						typeNameForDiagnostic(ctx.TypeChecker, argType),
-						typeNameForDiagnostic(ctx.TypeChecker, predicateType),
-					))
+				if predicateType == nil {
+					return
 				}
+			default:
+				return
 			}
+
+			argType := utils.GetConstrainedTypeAtLocation(ctx.TypeChecker, arg)
+			if argType == nil ||
+				utils.IsTypeFlagSet(argType, checker.TypeFlagsAny|checker.TypeFlagsUnknown) ||
+				!checker.Checker_isTypeAssignableTo(ctx.TypeChecker, argType, predicateType) ||
+				!(checker.Checker_isTypeAssignableTo(ctx.TypeChecker, predicateType, argType) || utils.IsUnionType(predicateType)) {
+				return
+			}
+
+			ctx.ReportDiagnostic(buildTypeGuardDiagnostic(
+				utils.TrimNodeTextRange(ctx.SourceFile, arg),
+				typeNameForDiagnostic(ctx.TypeChecker, argType),
+				typeNameForDiagnostic(ctx.TypeChecker, predicateType),
+			))
 		}
 
 		checkCallExpression := func(node *ast.Node) {
@@ -1786,7 +1334,12 @@ var NoUnnecessaryConditionRule = rule.Rule{
 			if utils.IsArrayMethodCallWithPredicate(ctx.TypeChecker, callExpr) &&
 				callExpr.Arguments != nil && len(callExpr.Arguments.Nodes) > 0 {
 				if arg := callExpr.Arguments.Nodes[0]; arg != nil {
-					checkPredicateFunction(ctx, arg, opts.CheckTypePredicates)
+					arg = ast.SkipParentheses(arg)
+					if returned := inlinePredicateReturnExpression(arg); returned != nil {
+						checkNode(returned, false, nil)
+					} else {
+						checkPredicateFunction(ctx, arg)
+					}
 				}
 			}
 
@@ -1941,6 +1494,10 @@ func checkTypeCondition(t *checker.Type) (isTruthy bool, isFalsy bool) {
 		return true, false
 	}
 
+	if flags&checker.TypeFlagsTemplateLiteral != 0 {
+		return true, false
+	}
+
 	// Boolean literals - check flags first
 	if flags&checker.TypeFlagsBooleanLiteral != 0 {
 		// Boolean literal types can be intrinsic or fresh literal types
@@ -2017,36 +1574,11 @@ func isNullishType(t *checker.Type) bool {
 	return flags&(checker.TypeFlagsNull|checker.TypeFlagsUndefined|checker.TypeFlagsVoid) != 0
 }
 
-// removeNullishFromType removes null, undefined, and void from a union type.
-// Returns the non-nullish part of the type, or nil if the type is entirely nullish.
-func removeNullishFromType(t *checker.Type) *checker.Type {
-	if !utils.IsUnionType(t) {
-		// Not a union - check if it's nullish
-		flags := checker.Type_flags(t)
-		if flags&(checker.TypeFlagsNull|checker.TypeFlagsUndefined|checker.TypeFlagsVoid) != 0 {
-			return nil
-		}
-		return t
-	}
-
-	// For union types, filter out nullish parts
-	var nonNullishParts []*checker.Type
-	for _, part := range t.Types() {
-		if !isNullishType(part) {
-			nonNullishParts = append(nonNullishParts, part)
-		}
-	}
-
-	if len(nonNullishParts) == 0 {
-		return nil
-	}
-	if len(nonNullishParts) == 1 {
-		return nonNullishParts[0]
-	}
-
-	// Multiple non-nullish parts - return first one for now
-	// (TypeScript would create a new union type, but we don't have that API)
-	return nonNullishParts[0]
+// isNullableType reports whether a type can be nullish, treating any and unknown as nullable.
+func isNullableType(t *checker.Type) bool {
+	return slices.ContainsFunc(utils.UnionTypeParts(t), func(part *checker.Type) bool {
+		return utils.IsTypeFlagSet(part, checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsNull|checker.TypeFlagsUndefined|checker.TypeFlagsVoid)
+	})
 }
 
 // isAllowedConstantLiteral checks if an expression is a literal that's allowed in loop conditions.
@@ -2089,72 +1621,44 @@ func normalizeAllowConstantLoopConditions(value any) string {
 	return "never"
 }
 
-// checkPredicateFunction analyzes predicate functions used in array methods like filter/find.
+// inlinePredicateReturnExpression returns the expression an inline predicate always
+// returns, for `() => value` and `function () { return value; }` callbacks.
+func inlinePredicateReturnExpression(node *ast.Node) *ast.Node {
+	if node.Kind != ast.KindArrowFunction && node.Kind != ast.KindFunctionExpression {
+		return nil
+	}
+	body := node.Body()
+	if body == nil {
+		return nil
+	}
+	if body.Kind != ast.KindBlock {
+		return body
+	}
+	statements := body.AsBlock().Statements.Nodes
+	if len(statements) == 1 && statements[0].Kind == ast.KindReturnStatement {
+		return statements[0].AsReturnStatement().Expression
+	}
+	return nil
+}
+
+// checkPredicateFunction reports predicate functions used in array methods like filter/find
+// whose return type is always truthy or always falsy.
 //
-// This function performs two checks:
-//  1. If checkTypeGuards is true and the function is a type guard, it checks if the
-//     parameter already satisfies the type predicate (making the guard unnecessary)
-//  2. It checks if the function's return type is always truthy or always falsy,
-//     which would make it a useless filter/find predicate
-//
-// Used for array methods like:
-// - [1, 2, 3].filter(() => true) // always truthy, returns all elements
-// - [1, 2, 3].find(() => false)  // always falsy, returns undefined
-//
-// funcNode is the predicate argument, which need not be an inline function: a
-// reference to one (`[1, 2].filter(pred)`) is analyzed through its call signatures.
-func checkPredicateFunction(ctx rule.RuleContext, funcNode *ast.Node, checkTypeGuards bool) {
+// It is used for predicates whose result cannot be read from a single returned
+// expression, such as references (`[1, 2].filter(pred)`) and callbacks with
+// several statements. Those are analyzed through their call signatures.
+func checkPredicateFunction(ctx rule.RuleContext, funcNode *ast.Node) {
 	funcType := ctx.TypeChecker.GetTypeAtLocation(funcNode)
 	signatures := ctx.TypeChecker.GetCallSignatures(funcType)
 
+	if len(signatures) == 0 {
+		return
+	}
+
+	var reportType *checker.Type
+	hasTruthyReturn := false
+	hasFalsyReturn := false
 	for _, signature := range signatures {
-		// Check if this is a type predicate (type guard)
-		typePredicate := ctx.TypeChecker.GetTypePredicateOfSignature(signature)
-		if checkTypeGuards && typePredicate != nil {
-			// Check if the argument already satisfies the type predicate
-			params := checker.Signature_parameters(signature)
-			if len(params) > 0 {
-				// Get the parameter index being guarded
-				paramIndex := int(checker.TypePredicate_parameterIndex(typePredicate))
-
-				if paramIndex >= 0 && paramIndex < len(params) {
-					param := params[paramIndex]
-					if param != nil {
-						paramType := ctx.TypeChecker.GetTypeOfSymbol(param)
-						predicateKind := checker.TypePredicate_kind(typePredicate)
-
-						if paramType != nil {
-							// Only check "x is Type" predicates, not "asserts x" predicates
-							// "asserts x" predicates in functions are checked via their return type below
-							if predicateKind == checker.TypePredicateKindIdentifier ||
-								predicateKind == checker.TypePredicateKindThis {
-								predicateType := checker.TypePredicate_t(typePredicate)
-								if predicateType != nil {
-									// Check if paramType is assignable to predicateType
-									// If so, the type guard is unnecessary
-									if checker.Checker_isTypeAssignableTo(ctx.TypeChecker, paramType, predicateType) {
-										primaryRange := utils.TrimNodeTextRange(ctx.SourceFile, funcNode)
-										typeRange := primaryRange
-										if declaration := param.ValueDeclaration; declaration != nil && ast.GetSourceFileOfNode(declaration) == ctx.SourceFile {
-											typeRange = utils.TrimNodeTextRange(ctx.SourceFile, declaration)
-											primaryRange = typeRange
-										}
-										ctx.ReportDiagnostic(buildTypeGuardDiagnostic(
-											primaryRange,
-											typeRange,
-											typeNameForDiagnostic(ctx.TypeChecker, paramType),
-											typeNameForDiagnostic(ctx.TypeChecker, predicateType),
-										))
-										return
-									}
-								}
-							}
-						}
-					}
-				}
-			}
-		}
-
 		returnType := ctx.TypeChecker.GetReturnTypeOfSignature(signature)
 
 		// Handle type parameters
@@ -2165,43 +1669,34 @@ func checkPredicateFunction(ctx rule.RuleContext, funcNode *ast.Node, checkTypeG
 				returnType = constraint
 			}
 		}
+		if reportType == nil {
+			reportType = returnType
+		}
 
 		isTruthy, isFalsy := checkTypeCondition(returnType)
-
-		if isTruthy || isFalsy {
-			// Use different message based on whether it's a literal function or function reference
-			// Literal functions: () => true, () => false, function() { return true }
-			// Function references: truthy, falsy (identifier)
-			isLiteralFunction := funcNode.Kind == ast.KindArrowFunction || funcNode.Kind == ast.KindFunctionExpression
-			reportNode := funcNode
-			if isLiteralFunction && funcNode.Body() != nil {
-				reportNode = funcNode.Body()
-			}
-			reportRange := utils.TrimNodeTextRange(ctx.SourceFile, reportNode)
-
-			if isTruthy {
-				message := buildAlwaysTruthyFuncMessage()
-				if isLiteralFunction {
-					message = buildAlwaysTruthyMessage()
-				}
-				ctx.ReportDiagnostic(buildTypedReturnDiagnostic(
-					message,
-					reportRange,
-					reportRange,
-					typeNameForNodeDiagnostic(ctx.TypeChecker, returnType, reportNode),
-				))
-			} else if isFalsy {
-				message := buildAlwaysFalsyFuncMessage()
-				if isLiteralFunction {
-					message = buildAlwaysFalsyMessage()
-				}
-				ctx.ReportDiagnostic(buildTypedReturnDiagnostic(
-					message,
-					reportRange,
-					reportRange,
-					typeNameForNodeDiagnostic(ctx.TypeChecker, returnType, reportNode),
-				))
-			}
+		if !isTruthy {
+			hasFalsyReturn = true
 		}
+		if !isFalsy {
+			hasTruthyReturn = true
+		}
+		if hasTruthyReturn && hasFalsyReturn {
+			return
+		}
+	}
+
+	reportRange := utils.TrimNodeTextRange(ctx.SourceFile, funcNode)
+	if !hasFalsyReturn {
+		ctx.ReportDiagnostic(buildTypedReturnDiagnostic(
+			buildAlwaysTruthyFuncMessage(),
+			reportRange,
+			typeNameForNodeDiagnostic(ctx.TypeChecker, reportType, funcNode),
+		))
+	} else {
+		ctx.ReportDiagnostic(buildTypedReturnDiagnostic(
+			buildAlwaysFalsyFuncMessage(),
+			reportRange,
+			typeNameForNodeDiagnostic(ctx.TypeChecker, reportType, funcNode),
+		))
 	}
 }

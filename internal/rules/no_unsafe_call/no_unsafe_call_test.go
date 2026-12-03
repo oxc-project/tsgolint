@@ -81,6 +81,7 @@ safe();
 		{Code: `
       Function('lol');
     `},
+		{Code: "const x = import.defer('./foo');"},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
@@ -382,6 +383,40 @@ unsafe();
 				{
 					MessageId: "unsafeCall",
 					Line:      6,
+				},
+			},
+		},
+		{
+			Code: `
+declare const run: any;
+(
+  run
+)();
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unsafeCall",
+					Line:      4,
+					Column:    3,
+					EndLine:   4,
+					EndColumn: 6,
+				},
+			},
+		},
+		{
+			Code: `
+declare const tag: any;
+(
+  tag
+)` + "`" + `template` + "`" + `;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unsafeTemplateTag",
+					Line:      4,
+					Column:    3,
+					EndLine:   4,
+					EndColumn: 6,
 				},
 			},
 		},

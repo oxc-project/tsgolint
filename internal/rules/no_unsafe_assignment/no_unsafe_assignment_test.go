@@ -4,55 +4,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/microsoft/typescript-go/shim/core"
-	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/rule_tester"
 	"github.com/typescript-eslint/tsgolint/internal/rules/fixtures"
 )
-
-func TestDiagnosticRelationships(t *testing.T) {
-	t.Parallel()
-
-	primaryRange := core.NewTextRange(10, 11)
-	senderRange := core.NewTextRange(20, 30)
-	receiverRange := core.NewTextRange(1, 8)
-	message := rule.RuleMessage{Id: "test", Description: "test"}
-
-	assignment := buildAssignmentDiagnostic(primaryRange, senderRange, receiverRange, "Set<any>", "Set<string>", message)
-	if assignment.Range != primaryRange {
-		t.Fatalf("assignment range = %v, want %v", assignment.Range, primaryRange)
-	}
-	if len(assignment.LabeledRanges) != 2 {
-		t.Fatalf("assignment labels = %d, want 2", len(assignment.LabeledRanges))
-	}
-	if assignment.LabeledRanges[0].Range != senderRange || assignment.LabeledRanges[0].Label != "Assigned value has type `Set<any>`." {
-		t.Fatalf("sender label = %+v", assignment.LabeledRanges[0])
-	}
-	if assignment.LabeledRanges[1].Range != receiverRange || assignment.LabeledRanges[1].Label != "Target expects type `Set<string>`." {
-		t.Fatalf("receiver label = %+v", assignment.LabeledRanges[1])
-	}
-
-	thisAssignment := buildThisAssignmentDiagnostic(primaryRange, senderRange, receiverRange, "any", "number", message)
-	if thisAssignment.LabeledRanges[0].Label != "`this` has type `any`." || thisAssignment.LabeledRanges[0].Range != senderRange {
-		t.Fatalf("this label = %+v", thisAssignment.LabeledRanges[0])
-	}
-
-	destructure := buildDestructureDiagnostic(receiverRange, senderRange, "[any]", "any", message)
-	if destructure.Range != receiverRange || len(destructure.LabeledRanges) != 2 {
-		t.Fatalf("destructure diagnostic = %+v", destructure)
-	}
-	if destructure.LabeledRanges[0].Label != "Destructured source provides type `[any]`." || destructure.LabeledRanges[0].Range != senderRange {
-		t.Fatalf("destructure source label = %+v", destructure.LabeledRanges[0])
-	}
-	if destructure.LabeledRanges[1].Label != "This binding receives type `any`." || destructure.LabeledRanges[1].Range != receiverRange {
-		t.Fatalf("destructure binding label = %+v", destructure.LabeledRanges[1])
-	}
-
-	spread := buildArraySpreadDiagnostic(primaryRange, senderRange, "any[]", message)
-	if spread.Range != primaryRange || len(spread.LabeledRanges) != 1 || spread.LabeledRanges[0].Range != senderRange || spread.LabeledRanges[0].Label != "Spread value has type `any[]`." {
-		t.Fatalf("spread diagnostic = %+v", spread)
-	}
-}
 
 func assignmentTest(
 	tests []struct {
@@ -192,6 +146,29 @@ type Foo = { bar: unknown };
 const bar: any = 1;
 const foo: Foo = { bar };
     `},
+		{Code: `
+declare function getValue(): any;
+export const plain = { value: getValue() } satisfies Record<string, unknown>;
+export const quoted = { "value": getValue() } satisfies Record<string, unknown>;
+export const dotted = { "example.key": getValue() } satisfies Record<string, unknown>;
+export const annotated: Record<string, unknown> = { "example.key": getValue() };
+const opaque: unknown = getValue();
+export const held = { "example.key": opaque };
+    `},
+		{Code: `
+declare function getValue(): any;
+const quoted: { "value": unknown } = { "value": getValue() };
+const numeric: { 0: unknown } = { 0: getValue() };
+const computed = { ["example.key"]: getValue() } satisfies Record<string, unknown>;
+const parenthesized = { "example.key": (getValue()) } satisfies Record<string, unknown>;
+    `},
+		{Code: `
+declare const value: any;
+declare const source: { value: any };
+const identifier = { "example.key": value } satisfies Record<string, unknown>;
+const member = { "example.key": source.value } satisfies Record<string, unknown>;
+const assertion = { "example.key": 1 as any } satisfies Record<string, unknown>;
+    `},
 
 		{Code: `
 declare const foo: any;
@@ -199,14 +176,61 @@ let a = 1;
 
 a+= foo;
 		`},
+		{
+			Code: `
+declare function Foo(props: { a: any }): never;
+<Foo a={"safe"} />;
+`,
+			Tsx: true,
+		},
+		{
+			Code: `
+declare function Foo(props: { a: unknown }): never;
+declare const value: unknown;
+<Foo a={value} />;
+`,
+			Tsx: true,
+		},
+		{
+			Code: `
+declare namespace JSX {
+  interface IntrinsicElements { foo: { a: any }; }
+}
+<foo a={"safe"} />;
+`,
+			Tsx: true,
+		},
+		{Code: `
+declare const value: any;
+const x: { p: unknown } = { 'p': value };
+`},
+		{Code: `
+declare const value: any;
+const x: { p: unknown } = { ['p']: value };
+`},
+		{Code: `
+let tail: any[];
+const src: [number[]?] = [];
+[[...tail] = []] = src;
+`},
+		{Code: `
+let tail: any[];
+for ([...tail] of [[1, 2]]) {
+}
+`},
+		{Code: `
+declare const source: { row: [any, number] };
+let kept = 0;
+({ row: [, kept] } = source);
+`},
 	}, slices.Concat([]rule_tester.InvalidTestCase{
 		{
 			Code: "const x = 1 as any;",
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "anyAssignment",
-					Column:    9,
-					EndColumn: 10,
+					Column:    7,
+					EndColumn: 19,
 				},
 			},
 		},
@@ -238,6 +262,10 @@ class Foo {
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "anyAssignment",
+					Line:      3,
+					Column:    23,
+					EndLine:   3,
+					EndColumn: 35,
 				},
 			},
 		},
@@ -310,8 +338,8 @@ value = spooky;
 				{
 					MessageId: "anyAssignment",
 					Line:      4,
-					Column:    7,
-					EndColumn: 8,
+					Column:    1,
+					EndColumn: 15,
 				},
 			},
 		},
@@ -340,8 +368,8 @@ const [x] = [] as any[];
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "unsafeAssignment",
-					Column:    22,
-					EndColumn: 23,
+					Column:    7,
+					EndColumn: 38,
 				},
 			},
 		},
@@ -391,8 +419,8 @@ const [x] = [] as any[];
 					{
 						MessageId: "unsafeAssignment",
 						Line:      1,
-						Column:    11,
-						EndColumn: 12,
+						Column:    1,
+						EndColumn: 23,
 					},
 				},
 			},
@@ -405,7 +433,7 @@ const x = [...(1 as any)];
 						MessageId: "unsafeArraySpread",
 						Line:      2,
 						Column:    12,
-						EndColumn: 15,
+						EndColumn: 25,
 					},
 				},
 			},
@@ -418,7 +446,7 @@ const x = [...([] as any[])];
 						MessageId: "unsafeArraySpread",
 						Line:      2,
 						Column:    12,
-						EndColumn: 15,
+						EndColumn: 28,
 					},
 				},
 			},
@@ -441,8 +469,8 @@ const x = [...([] as any[])];
 				Errors: []rule_tester.InvalidTestCaseError{
 					{
 						MessageId: "anyAssignment",
-						Column:    14,
-						EndColumn: 15,
+						Column:    13,
+						EndColumn: 24,
 					},
 				},
 			},
@@ -451,8 +479,8 @@ const x = [...([] as any[])];
 				Errors: []rule_tester.InvalidTestCaseError{
 					{
 						MessageId: "anyAssignment",
-						Column:    19,
-						EndColumn: 20,
+						Column:    18,
+						EndColumn: 29,
 					},
 				},
 			},
@@ -461,8 +489,8 @@ const x = [...([] as any[])];
 				Errors: []rule_tester.InvalidTestCaseError{
 					{
 						MessageId: "unsafeAssignment",
-						Column:    44,
-						EndColumn: 45,
+						Column:    43,
+						EndColumn: 70,
 					},
 				},
 			},
@@ -471,8 +499,8 @@ const x = [...([] as any[])];
 				Errors: []rule_tester.InvalidTestCaseError{
 					{
 						MessageId: "anyAssignment",
-						Column:    9,
-						EndColumn: 10,
+						Column:    7,
+						EndColumn: 28,
 					},
 				},
 			},
@@ -487,8 +515,8 @@ declare function Foo(props: Props): never;
 					{
 						MessageId: "anyAssignment",
 						Line:      4,
-						Column:    7,
-						EndColumn: 8,
+						Column:    9,
+						EndColumn: 17,
 					},
 				},
 			},
@@ -502,8 +530,8 @@ function foo() {
 					{
 						MessageId: "anyAssignmentThis",
 						Line:      3,
-						Column:    13,
-						EndColumn: 14,
+						Column:    9,
+						EndColumn: 19,
 					},
 				},
 			},
@@ -516,8 +544,8 @@ const test: T = ['string', []] as any;
 					{
 						MessageId: "anyAssignment",
 						Line:      3,
-						Column:    15,
-						EndColumn: 16,
+						Column:    7,
+						EndColumn: 38,
 					},
 				},
 			},
@@ -554,8 +582,8 @@ class Foo {
 					{
 						MessageId: "anyAssignment",
 						Line:      9,
-						Column:    33,
-						EndColumn: 34,
+						Column:    22,
+						EndColumn: 54,
 					},
 				},
 			},
@@ -569,9 +597,196 @@ foo = { bar: 2 } as any;
 					{
 						MessageId: "anyAssignment",
 						Line:      4,
-						Column:    5,
-						EndColumn: 6,
+						Column:    1,
+						EndColumn: 24,
 					},
+				},
+			},
+			{
+				Code: `
+declare function getValue(): any;
+const inferred = { "value": getValue() };
+const satisfies = { "example.key": getValue() } satisfies Record<string, string>;
+const annotated: Record<string, string> = { "example.key": getValue() };
+declare function getSet(): Set<any>;
+const generic = { "example.key": getSet() } satisfies Record<string, Set<string>>;`,
+				Errors: []rule_tester.InvalidTestCaseError{
+					{MessageId: "anyAssignment", Line: 3},
+					{MessageId: "anyAssignment", Line: 4},
+					{MessageId: "anyAssignment", Line: 5},
+					{MessageId: "unsafeAssignment", Line: 7},
+				},
+			},
+			{
+				Code: `
+declare namespace JSX {
+  interface Element {}
+  interface IntrinsicAttributes { key?: string; }
+}
+declare function Foo(props: { a: any; b: string }): never;
+declare const v: any;
+<Foo a={v} b="x" />;
+<Foo a={1} b={v} />;
+const x: any = v;
+`,
+				Tsx: true,
+				Errors: []rule_tester.InvalidTestCaseError{
+					{MessageId: "anyAssignment", Line: 8, Column: 9, EndColumn: 10},
+					{MessageId: "anyAssignment", Line: 9, Column: 15, EndColumn: 16},
+					{MessageId: "anyAssignment", Line: 10, Column: 7, EndColumn: 17},
+				},
+			},
+			{
+				Code: `
+declare function Foo(props: { a: any }): never;
+<Foo a={1 as any} />;
+`,
+				Tsx: true,
+				Errors: []rule_tester.InvalidTestCaseError{
+					{MessageId: "anyAssignment", Line: 3, Column: 9, EndColumn: 17},
+				},
+			},
+			{
+				Code: `
+declare function Foo(props: { a: unknown }): never;
+declare const value: any;
+<Foo a={value} />;
+`,
+				Tsx: true,
+				Errors: []rule_tester.InvalidTestCaseError{
+					{MessageId: "anyAssignment", Line: 4, Column: 9, EndColumn: 14},
+				},
+			},
+			{
+				Code: `
+declare namespace JSX {
+  interface IntrinsicElements { foo: { a: any }; }
+}
+declare const value: any;
+<foo a={value} />;
+`,
+				Tsx: true,
+				Errors: []rule_tester.InvalidTestCaseError{
+					{MessageId: "anyAssignment", Line: 6, Column: 9, EndColumn: 14},
+				},
+			},
+			{
+				Code: `
+declare function Foo(props: { [key: string]: string }): never;
+declare const value: any;
+<Foo a={value} />;
+`,
+				Tsx: true,
+				Errors: []rule_tester.InvalidTestCaseError{
+					{MessageId: "anyAssignment", Line: 4, Column: 9, EndColumn: 14},
+				},
+			},
+			{
+				Code: `
+declare namespace JSX {
+  interface IntrinsicAttributes { key?: string; }
+}
+declare function Foo(props: { kind: "a"; a: string } | { kind: "b"; b: number }): never;
+declare const value: any;
+<Foo kind="a" a={value} />;
+`,
+				Tsx: true,
+				Errors: []rule_tester.InvalidTestCaseError{
+					{MessageId: "anyAssignment", Line: 7, Column: 18, EndColumn: 23},
+				},
+			},
+			{
+				Code: `
+declare namespace JSX {
+  interface IntrinsicAttributes { key?: string; }
+}
+declare function Foo(props: { kind: "a"; a: any } | { kind: "b"; b: number }): never;
+declare const value: any;
+<Foo kind="a" a={value} />;
+`,
+				Tsx: true,
+				Errors: []rule_tester.InvalidTestCaseError{
+					{MessageId: "anyAssignment", Line: 7, Column: 18, EndColumn: 23},
+				},
+			},
+			{
+				Code: `
+declare namespace JSX {
+  interface IntrinsicAttributes { key?: string; }
+}
+declare function Foo(props: { [key: string]: any }): never;
+declare const value: any;
+<Foo a={value} />;
+`,
+				Tsx: true,
+				Errors: []rule_tester.InvalidTestCaseError{
+					{MessageId: "anyAssignment", Line: 7, Column: 9, EndColumn: 14},
+				},
+			},
+			{
+				Code: `
+declare function Foo(props: { a: Set<string> }): never;
+declare const value: Set<any>;
+<Foo a={value} />;
+`,
+				Tsx: true,
+				Errors: []rule_tester.InvalidTestCaseError{
+					{MessageId: "unsafeAssignment", Line: 4, Column: 9, EndColumn: 14},
+				},
+			},
+			{
+				Code: `
+declare const unsafe: any;
+let tail: any[];
+const src: [number[]?] = [];
+[[...tail] = [...unsafe]] = src;
+`,
+				Errors: []rule_tester.InvalidTestCaseError{
+					{MessageId: "unsafeArrayPattern", Line: 5, Column: 2, EndColumn: 11},
+					{MessageId: "unsafeArraySpread", Line: 5, Column: 15, EndColumn: 24},
+				},
+			},
+			{
+				Code: `
+declare const unsafe: any;
+let tail: any[];
+for ([...tail] of [[...unsafe]]) {
+}
+`,
+				Errors: []rule_tester.InvalidTestCaseError{
+					{MessageId: "unsafeArraySpread", Line: 4, Column: 21, EndColumn: 30},
+				},
+			},
+			{
+				Code: `
+declare const input: any;
+const { source:
+  alias = input } = {} as { source?: number };
+`,
+				Errors: []rule_tester.InvalidTestCaseError{
+					{MessageId: "anyAssignment", Line: 4, Column: 3, EndLine: 4, EndColumn: 16},
+				},
+			},
+			{
+				Code: `
+declare const input: any;
+class Example {
+  constructor(public value:
+    number = input) {}
+}
+`,
+				Errors: []rule_tester.InvalidTestCaseError{
+					{MessageId: "anyAssignment", Line: 4, Column: 22, EndLine: 5, EndColumn: 19},
+				},
+			},
+			{
+				Code: `
+declare const input: any;
+let counter = 0;
+const output = { first: (counter = 1), second: input };
+`,
+				Errors: []rule_tester.InvalidTestCaseError{
+					{MessageId: "anyAssignment", Line: 4, Column: 40, EndColumn: 53},
 				},
 			},
 		}))

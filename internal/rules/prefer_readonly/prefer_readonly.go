@@ -170,20 +170,34 @@ func (scope *classScope) addVariableModification(node *ast.Node) {
 		return
 	}
 
-	modifierType := scope.typeChecker.GetTypeAtLocation(node.Expression())
+	scope.addVariableModificationByName(node.Expression(), node.Name().Text())
+}
+
+func (scope *classScope) addVariableModificationByName(receiver *ast.Node, name string) {
+	modifierType := scope.typeChecker.GetTypeAtLocation(receiver)
 	relation := scope.getTypeToClassRelation(modifierType)
 
 	if relation == typeToClassRelationInstance && scope.constructorScopeDepth == directlyInsideConstructor {
-		scope.memberVariableWithConstructorModifications[node.Name().Text()] = struct{}{}
+		scope.memberVariableWithConstructorModifications[name] = struct{}{}
 		return
 	}
 
 	if relation == typeToClassRelationInstance || relation == typeToClassRelationClassAndInstance {
-		scope.memberVariableModifications[node.Name().Text()] = struct{}{}
+		scope.memberVariableModifications[name] = struct{}{}
 	}
 	if relation == typeToClassRelationClass || relation == typeToClassRelationClassAndInstance {
-		scope.staticVariableModifications[node.Name().Text()] = struct{}{}
+		scope.staticVariableModifications[name] = struct{}{}
 	}
+}
+
+// staticElementAccessName returns the member name of an element access whose key
+// has a string or number literal type, such as `this['prop']`.
+func staticElementAccessName(typeChecker *checker.Checker, node *ast.Node) (string, bool) {
+	keyType := typeChecker.GetTypeAtLocation(node.AsElementAccessExpression().ArgumentExpression)
+	if keyType == nil || !utils.IsTypeFlagSet(keyType, checker.TypeFlagsStringLiteral|checker.TypeFlagsNumberLiteral) {
+		return "", false
+	}
+	return fmt.Sprint(keyType.AsLiteralType().Value()), true
 }
 
 func (scope *classScope) enterConstructor(node *ast.Node) {
@@ -593,6 +607,18 @@ var PreferReadonlyRule = rule.Rule{
 					return
 				}
 				handlePropertyAccessExpression(node, classScopeStack[len(classScopeStack)-1])
+			},
+			ast.KindElementAccessExpression: func(node *ast.Node) {
+				if len(classScopeStack) == 0 {
+					return
+				}
+				parent := node.Parent
+				if !ast.IsBinaryExpression(parent) || parent.AsBinaryExpression().Left != node || !ast.IsAssignmentExpression(parent, false) {
+					return
+				}
+				if name, ok := staticElementAccessName(ctx.TypeChecker, node); ok {
+					classScopeStack[len(classScopeStack)-1].addVariableModificationByName(node.Expression(), name)
+				}
 			},
 		}
 	},

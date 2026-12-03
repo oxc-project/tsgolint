@@ -109,10 +109,10 @@ var NoUnsafeCallRule = rule.Rule{
 
 		return rule.RuleListeners{
 			ast.KindCallExpression: func(node *ast.Node) {
-				callee := node.Expression()
-				if callee.Kind == ast.KindImportKeyword {
+				if ast.IsImportCall(node) {
 					return
 				}
+				callee := ast.SkipParentheses(node.Expression())
 				checkCall(callee, callee, buildUnsafeCallMessage, false)
 			},
 			ast.KindNewExpression: func(node *ast.Node) {
@@ -120,7 +120,7 @@ var NoUnsafeCallRule = rule.Rule{
 				checkCall(callee, node, buildUnsafeNewMessage, true)
 			},
 			ast.KindTaggedTemplateExpression: func(node *ast.Node) {
-				tag := node.AsTaggedTemplateExpression().Tag
+				tag := ast.SkipParentheses(node.AsTaggedTemplateExpression().Tag)
 				checkCall(tag, tag, buildUnsafeTemplateTagMessage, false)
 			},
 		}

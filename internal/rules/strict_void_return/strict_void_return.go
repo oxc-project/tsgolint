@@ -48,11 +48,12 @@ var StrictVoidReturnRule = rule.Rule{
 
 		isVoidReturningFunctionType := func(t *checker.Type) bool {
 			returnTypes := []*checker.Type{}
-			for _, typePart := range utils.UnionTypeParts(t) {
+			utils.VisitUnionTypeParts(t, func(typePart *checker.Type) bool {
 				for _, signature := range utils.GetCallSignatures(ctx.TypeChecker, typePart) {
 					returnTypes = append(returnTypes, checker.Checker_getReturnTypeOfSignature(ctx.TypeChecker, signature))
 				}
-			}
+				return true
+			})
 			return len(returnTypes) > 0 && utils.Every(returnTypes, func(returnType *checker.Type) bool {
 				return utils.Every(utils.UnionTypeParts(returnType), func(typePart *checker.Type) bool {
 					return utils.IsTypeFlagSet(typePart, checker.TypeFlagsVoid)
@@ -148,6 +149,10 @@ var StrictVoidReturnRule = rule.Rule{
 		}
 
 		checkFunctionCallNode := func(callNode *ast.Expression) {
+			if len(callNode.Arguments()) == 0 {
+				return
+			}
+
 			funcType := ctx.TypeChecker.GetTypeAtLocation(callNode.Expression())
 			signatures := utils.Flatten(utils.Map(utils.UnionTypeParts(funcType), func(typePart *checker.Type) []*checker.Signature {
 				if ast.IsCallExpression(callNode) {
@@ -168,11 +173,12 @@ var StrictVoidReturnRule = rule.Rule{
 						continue
 					}
 					paramType := ctx.TypeChecker.GetTypeOfSymbolAtLocation(parameters[argIdx], callNode.Expression())
-					for _, paramTypePart := range utils.UnionTypeParts(paramType) {
+					utils.VisitFunctionTypeParts(ctx.TypeChecker, paramType, func(paramTypePart *checker.Type) bool {
 						for _, paramSignature := range utils.GetCallSignatures(ctx.TypeChecker, paramTypePart) {
 							argExpectedReturnTypes = append(argExpectedReturnTypes, checker.Checker_getReturnTypeOfSignature(ctx.TypeChecker, paramSignature))
 						}
-					}
+						return true
+					})
 				}
 
 				hasSingleSignature := len(signatures) == 1

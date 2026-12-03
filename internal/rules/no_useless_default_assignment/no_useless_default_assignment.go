@@ -24,7 +24,6 @@ func buildPreferOptionalSyntaxMessage() rule.RuleMessage {
 	return rule.RuleMessage{
 		Id:          "preferOptionalSyntax",
 		Description: "Using `= undefined` to make a parameter optional adds unnecessary runtime logic.",
-		Help:        "Use the `?` optional syntax instead.",
 	}
 }
 
@@ -47,7 +46,14 @@ func buildUselessDefaultAssignmentWithTypeMessage(assignmentType string, typeTex
 func buildRemoveDefaultAssignmentSuggestionMessage() rule.RuleMessage {
 	return rule.RuleMessage{
 		Id:          "removeDefaultAssignment",
-		Description: "Remove the default assignment.",
+		Description: "Remove the default value.",
+	}
+}
+
+func buildUseOptionalSyntaxSuggestionMessage() rule.RuleMessage {
+	return rule.RuleMessage{
+		Id:          "useOptionalSyntax",
+		Description: "Use the `?` optional syntax instead.",
 	}
 }
 
@@ -131,8 +137,27 @@ func getDefaultAssignmentStart(node *ast.Node) int {
 			return name.End()
 		}
 	}
+	if ast.IsShorthandPropertyAssignment(node) {
+		return node.Name().End()
+	}
+	if ast.IsBinaryExpression(node) {
+		return node.AsBinaryExpression().Left.End()
+	}
 
 	return node.Pos()
+}
+
+func getDefaultInitializer(node *ast.Node) *ast.Node {
+	switch node.Kind {
+	case ast.KindShorthandPropertyAssignment:
+		return node.AsShorthandPropertyAssignment().ObjectAssignmentInitializer
+	case ast.KindBinaryExpression:
+		if ast.IsAssignmentExpression(node, true) {
+			return node.AsBinaryExpression().Right
+		}
+		return nil
+	}
+	return node.Initializer()
 }
 
 func isSimpleTypeForMessage(t *checker.Type) bool {
@@ -386,12 +411,15 @@ var NoUselessDefaultAssignmentRule = rule.Rule{
 		}
 
 		reportUselessUndefined := func(node *ast.Node, assignmentType string) {
-			initializer := node.Initializer()
+			initializer := getDefaultInitializer(node)
 			if initializer == nil {
 				return
 			}
-			ctx.ReportNodeWithFixes(initializer, buildUselessUndefinedMessage(getPluralAssignmentType(assignmentType)), func() []rule.RuleFix {
-				return []rule.RuleFix{buildRemoveDefaultFix(node)}
+			ctx.ReportNodeWithSuggestions(initializer, buildUselessUndefinedMessage(getPluralAssignmentType(assignmentType)), func() []rule.RuleSuggestion {
+				return []rule.RuleSuggestion{{
+					Message:  buildRemoveDefaultAssignmentSuggestionMessage(),
+					FixesArr: []rule.RuleFix{buildRemoveDefaultFix(node)},
+				}}
 			})
 		}
 
@@ -401,7 +429,7 @@ var NoUselessDefaultAssignmentRule = rule.Rule{
 				return
 			}
 
-			ctx.ReportNodeWithFixes(initializer, buildPreferOptionalSyntaxMessage(), func() []rule.RuleFix {
+			ctx.ReportNodeWithSuggestions(initializer, buildPreferOptionalSyntaxMessage(), func() []rule.RuleSuggestion {
 				fixes := []rule.RuleFix{buildRemoveDefaultFix(node)}
 
 				if ast.IsParameterDeclaration(node) {
@@ -412,7 +440,10 @@ var NoUselessDefaultAssignmentRule = rule.Rule{
 					}
 				}
 
-				return fixes
+				return []rule.RuleSuggestion{{
+					Message:  buildUseOptionalSyntaxSuggestionMessage(),
+					FixesArr: fixes,
+				}}
 			})
 		}
 
@@ -437,30 +468,43 @@ var NoUselessDefaultAssignmentRule = rule.Rule{
 				return
 			}
 
-			parameters := checker.Signature_parameters(signatures[0])
-			if paramIndex >= len(parameters) {
-				return
-			}
-
-			paramSymbol := parameters[paramIndex]
-			if paramSymbol == nil {
-				return
-			}
-
-			if paramSymbol.ValueDeclaration != nil && ast.IsParameterDeclaration(paramSymbol.ValueDeclaration) && paramSymbol.ValueDeclaration.AsParameterDeclaration().DotDotDotToken != nil {
-				return
-			}
-
-			if !utils.IsSymbolFlagSet(paramSymbol, ast.SymbolFlagsOptional) {
-				paramType := checker.Checker_getTypeOfSymbol(ctx.TypeChecker, paramSymbol)
-				if !utils.IsTypeParameter(paramType) && !canBeUndefined(paramType) {
-					reportUselessDefaultAssignment(node, "parameter", paramType)
+			var reportType *checker.Type
+			defaultCanBeUsed := slices.ContainsFunc(signatures, func(signature *checker.Signature) bool {
+				parameters := checker.Signature_parameters(signature)
+				if paramIndex >= len(parameters) {
+					return true
 				}
+
+				paramSymbol := parameters[paramIndex]
+				if paramSymbol == nil {
+					return true
+				}
+
+				if paramSymbol.ValueDeclaration != nil && ast.IsParameterDeclaration(paramSymbol.ValueDeclaration) {
+					parameter := paramSymbol.ValueDeclaration.AsParameterDeclaration()
+					if parameter.DotDotDotToken != nil || parameter.Initializer != nil {
+						return true
+					}
+				}
+
+				if utils.IsSymbolFlagSet(paramSymbol, ast.SymbolFlagsOptional) {
+					return true
+				}
+
+				paramType := checker.Checker_getTypeOfSymbol(ctx.TypeChecker, paramSymbol)
+				if reportType == nil {
+					reportType = paramType
+				}
+				return utils.IsTypeParameter(paramType) || canBeUndefined(paramType)
+			})
+
+			if !defaultCanBeUsed {
+				reportUselessDefaultAssignment(node, "parameter", reportType)
 			}
 		}
 
 		checkAssignmentPattern := func(node *ast.Node) {
-			initializer := node.Initializer()
+			initializer := getDefaultInitializer(node)
 			if initializer == nil {
 				return
 			}
@@ -511,8 +555,28 @@ var NoUselessDefaultAssignmentRule = rule.Rule{
 					return
 				}
 
-				if !canBeUndefined(tupleArgs[elementIndex]) {
-					reportUselessDefaultAssignment(node, "property", tupleArgs[elementIndex])
+				tupleTarget := sourceType.Target().AsTupleType()
+				if elementIndex >= checker.TupleType_minLength(tupleTarget) {
+					return
+				}
+
+				elementTypes := tupleArgs[elementIndex : elementIndex+1]
+				if elementIndex >= tupleTarget.FixedLength() {
+					// A trailing element cannot reach this position if too many required elements precede it.
+					end := tupleTarget.FixedLength()
+					position := end
+					elementInfos := tupleTarget.ElementInfos()
+					for end < len(tupleArgs) && position <= elementIndex {
+						if elementInfos[end].TupleElementFlags()&checker.ElementFlagsRequired != 0 {
+							position++
+						}
+						end++
+					}
+					elementTypes = tupleArgs[tupleTarget.FixedLength():end]
+				}
+				if !slices.ContainsFunc(elementTypes, canBeUndefined) {
+					elementType := checker.Checker_getUnionTypeEx(ctx.TypeChecker, elementTypes, checker.UnionReductionLiteral, nil, nil)
+					reportUselessDefaultAssignment(node, "property", elementType)
 				}
 			}
 		}
@@ -520,6 +584,8 @@ var NoUselessDefaultAssignmentRule = rule.Rule{
 		return rule.RuleListeners{
 			ast.KindBindingElement: checkAssignmentPattern,
 			ast.KindParameter:      checkAssignmentPattern,
+			rule.ListenerOnAllowPattern(ast.KindShorthandPropertyAssignment): checkAssignmentPattern,
+			rule.ListenerOnAllowPattern(ast.KindBinaryExpression):            checkAssignmentPattern,
 		}
 	},
 }

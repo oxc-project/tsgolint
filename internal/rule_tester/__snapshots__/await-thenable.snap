@@ -725,3 +725,826 @@ Help: Pass an iterable of Promise-like values, or wrap each synchronous value in
      |             ^^^^^^^^^^^^^^ Promise aggregator input
    3 |       
 ---
+
+[TestAwaitThenable/invalid-44 - 1]
+Diagnostic 1: invalidPromiseAggregatorInput (3:13 - 3:19)
+Message: Unexpected iterable of non-Promise (non-"Thenable") values passed to promise aggregator.
+Help: Pass an iterable of Promise-like values, or wrap each synchronous value in `Promise.resolve(...)` before calling the aggregator.
+   2 | declare const numbers: number[];
+   3 | Promise.all(numbers);
+     |             ~~~~~~~
+   4 |       
+  Label: This expression is not Promise-like (3:13 - 3:19)
+   2 | declare const numbers: number[];
+   3 | Promise.all(numbers);
+     |             ^^^^^^^ This expression is not Promise-like
+   4 |       
+---
+
+[TestAwaitThenable/invalid-45 - 1]
+Diagnostic 1: invalidPromiseAggregatorInput (3:13 - 3:19)
+Message: Unexpected iterable of non-Promise (non-"Thenable") values passed to promise aggregator.
+Help: Pass an iterable of Promise-like values, or wrap each synchronous value in `Promise.resolve(...)` before calling the aggregator.
+   2 | declare const numbers: [number, string];
+   3 | Promise.all(numbers);
+     |             ~~~~~~~
+   4 |       
+  Label: This expression is not Promise-like (3:13 - 3:19)
+   2 | declare const numbers: [number, string];
+   3 | Promise.all(numbers);
+     |             ^^^^^^^ This expression is not Promise-like
+   4 |       
+---
+
+[TestAwaitThenable/invalid-46 - 1]
+Diagnostic 1: invalidPromiseAggregatorInput (2:14 - 2:14)
+Message: Unexpected iterable of non-Promise (non-"Thenable") values passed to promise aggregator.
+Help: Pass an iterable of Promise-like values, or wrap each synchronous value in `Promise.resolve(...)` before calling the aggregator.
+   1 | 
+   2 | Promise.all([1, 2]);
+     |              ~
+   3 |       
+  Label: This expression is not Promise-like (2:14 - 2:14)
+   1 | 
+   2 | Promise.all([1, 2]);
+     |              ^ This expression is not Promise-like
+   3 |       
+  Label: Promise aggregator input (2:13 - 2:18)
+   1 | 
+   2 | Promise.all([1, 2]);
+     |             ^^^^^^ Promise aggregator input
+   3 |       
+
+Diagnostic 2: invalidPromiseAggregatorInput (2:17 - 2:17)
+Message: Unexpected iterable of non-Promise (non-"Thenable") values passed to promise aggregator.
+Help: Pass an iterable of Promise-like values, or wrap each synchronous value in `Promise.resolve(...)` before calling the aggregator.
+   1 | 
+   2 | Promise.all([1, 2]);
+     |                 ~
+   3 |       
+  Label: This expression is not Promise-like (2:17 - 2:17)
+   1 | 
+   2 | Promise.all([1, 2]);
+     |                 ^ This expression is not Promise-like
+   3 |       
+  Label: Promise aggregator input (2:13 - 2:18)
+   1 | 
+   2 | Promise.all([1, 2]);
+     |             ^^^^^^ Promise aggregator input
+   3 |       
+---
+
+[TestAwaitThenable/invalid-47 - 1]
+Diagnostic 1: invalidPromiseAggregatorInput (3:13 - 3:19)
+Message: Unexpected iterable of non-Promise (non-"Thenable") values passed to promise aggregator.
+Help: Pass an iterable of Promise-like values, or wrap each synchronous value in `Promise.resolve(...)` before calling the aggregator.
+   2 | declare const numbers: Set<number>;
+   3 | Promise.all(numbers);
+     |             ~~~~~~~
+   4 |       
+  Label: This expression is not Promise-like (3:13 - 3:19)
+   2 | declare const numbers: Set<number>;
+   3 | Promise.all(numbers);
+     |             ^^^^^^^ This expression is not Promise-like
+   4 |       
+---
+
+[TestAwaitThenable/invalid-48 - 1]
+Diagnostic 1: invalidPromiseAggregatorInput (3:15 - 3:21)
+Message: Unexpected iterable of non-Promise (non-"Thenable") values passed to promise aggregator.
+Help: Pass an iterable of Promise-like values, or wrap each synchronous value in `Promise.resolve(...)` before calling the aggregator.
+   2 | function test<T extends Iterable<number>>(numbers: T) {
+   3 |   Promise.all(numbers);
+     |               ~~~~~~~
+   4 | }
+  Label: This expression is not Promise-like (3:15 - 3:21)
+   2 | function test<T extends Iterable<number>>(numbers: T) {
+   3 |   Promise.all(numbers);
+     |               ^^^^^^^ This expression is not Promise-like
+   4 | }
+---
+
+[TestAwaitThenable/invalid-49 - 1]
+Diagnostic 1: invalidPromiseAggregatorInput (2:14 - 2:14)
+Message: Unexpected iterable of non-Promise (non-"Thenable") values passed to promise aggregator.
+Help: Pass an iterable of Promise-like values, or wrap each synchronous value in `Promise.resolve(...)` before calling the aggregator.
+   1 | 
+   2 | Promise.all([1, Promise.resolve(2)]);
+     |              ~
+   3 |       
+  Label: This expression is not Promise-like (2:14 - 2:14)
+   1 | 
+   2 | Promise.all([1, Promise.resolve(2)]);
+     |              ^ This expression is not Promise-like
+   3 |       
+  Label: Promise aggregator input (2:13 - 2:35)
+   1 | 
+   2 | Promise.all([1, Promise.resolve(2)]);
+     |             ^^^^^^^^^^^^^^^^^^^^^^^ Promise aggregator input
+   3 |       
+---
+
+[TestAwaitThenable/invalid-50 - 1]
+Diagnostic 1: invalidPromiseAggregatorInput (2:14 - 2:14)
+Message: Unexpected iterable of non-Promise (non-"Thenable") values passed to promise aggregator.
+Help: Pass an iterable of Promise-like values, or wrap each synchronous value in `Promise.resolve(...)` before calling the aggregator.
+   1 | 
+   2 | Promise.all([1, Promise.resolve(2)]);
+     |              ~
+   3 |       
+  Label: This expression is not Promise-like (2:14 - 2:14)
+   1 | 
+   2 | Promise.all([1, Promise.resolve(2)]);
+     |              ^ This expression is not Promise-like
+   3 |       
+  Label: Promise aggregator input (2:13 - 2:35)
+   1 | 
+   2 | Promise.all([1, Promise.resolve(2)]);
+     |             ^^^^^^^^^^^^^^^^^^^^^^^ Promise aggregator input
+   3 |       
+---
+
+[TestAwaitThenable/invalid-51 - 1]
+Diagnostic 1: await (4:7 - 4:11)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   3 |   let x: number;
+   4 |   ({ [await 1]: x } = { 1: 0 });
+     |       ~~~~~
+   5 | }
+  Label: This expression is not Promise-like (4:13 - 4:13)
+   3 |   let x: number;
+   4 |   ({ [await 1]: x } = { 1: 0 });
+     |             ^ This expression is not Promise-like
+   5 | }
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestAwaitThenable/invalid-52 - 1]
+Diagnostic 1: invalidPromiseAggregatorInput (3:3 - 3:3)
+Message: Unexpected iterable of non-Promise (non-"Thenable") values passed to promise aggregator.
+Help: Pass an iterable of Promise-like values, or wrap each synchronous value in `Promise.resolve(...)` before calling the aggregator.
+   2 | Promise.all(([
+   3 |   1,
+     |   ~
+   4 |   2,
+  Label: This expression is not Promise-like (3:3 - 3:3)
+   2 | Promise.all(([
+   3 |   1,
+     |   ^ This expression is not Promise-like
+   4 |   2,
+  Label: Promise aggregator input (2:14 - 5:1)
+   1 | 
+   2 | Promise.all(([
+     |              ^ Promise aggregator input
+   3 |   1,
+     | ^^^^ Promise aggregator input
+   4 |   2,
+     | ^^^^ Promise aggregator input
+   5 | ]));
+     | ^ Promise aggregator input
+   6 |       
+
+Diagnostic 2: invalidPromiseAggregatorInput (4:3 - 4:3)
+Message: Unexpected iterable of non-Promise (non-"Thenable") values passed to promise aggregator.
+Help: Pass an iterable of Promise-like values, or wrap each synchronous value in `Promise.resolve(...)` before calling the aggregator.
+   3 |   1,
+   4 |   2,
+     |   ~
+   5 | ]));
+  Label: This expression is not Promise-like (4:3 - 4:3)
+   3 |   1,
+   4 |   2,
+     |   ^ This expression is not Promise-like
+   5 | ]));
+  Label: Promise aggregator input (2:14 - 5:1)
+   1 | 
+   2 | Promise.all(([
+     |              ^ Promise aggregator input
+   3 |   1,
+     | ^^^^ Promise aggregator input
+   4 |   2,
+     | ^^^^ Promise aggregator input
+   5 | ]));
+     | ^ Promise aggregator input
+   6 |       
+---
+
+[TestAwaitThenable/invalid-53 - 1]
+Diagnostic 1: awaitUsingOfNonAsyncDisposable (5:5 - 5:9)
+Message: Unexpected `await using` of a value that is not async disposable.
+Help: Use plain `using` for synchronous disposables, or change the value to implement `Symbol.asyncDispose`.
+   4 |   await using d = (
+   5 |     value
+     |     ~~~~~
+   6 |   );
+  Label: This value is not async disposable (5:5 - 5:9)
+   4 |   await using d = (
+   5 |     value
+     |     ^^^^^ This value is not async disposable
+   6 |   );
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestAwaitThenable/invalid-54 - 1]
+Diagnostic 1: invalidPromiseAggregatorInput (2:19 - 2:19)
+Message: Unexpected iterable of non-Promise (non-"Thenable") values passed to promise aggregator.
+Help: Pass an iterable of Promise-like values, or wrap each synchronous value in `Promise.resolve(...)` before calling the aggregator.
+   1 | 
+   2 | Promise[('all')]([1]);
+     |                   ~
+   3 | const method = 'al';
+  Label: This expression is not Promise-like (2:19 - 2:19)
+   1 | 
+   2 | Promise[('all')]([1]);
+     |                   ^ This expression is not Promise-like
+   3 | const method = 'al';
+  Label: Promise aggregator input (2:18 - 2:20)
+   1 | 
+   2 | Promise[('all')]([1]);
+     |                  ^^^ Promise aggregator input
+   3 | const method = 'al';
+
+Diagnostic 2: invalidPromiseAggregatorInput (4:24 - 4:24)
+Message: Unexpected iterable of non-Promise (non-"Thenable") values passed to promise aggregator.
+Help: Pass an iterable of Promise-like values, or wrap each synchronous value in `Promise.resolve(...)` before calling the aggregator.
+   3 | const method = 'al';
+   4 | Promise[method + 'l']([2]);
+     |                        ~
+   5 | Promise[`${method}l`]([3]);
+  Label: This expression is not Promise-like (4:24 - 4:24)
+   3 | const method = 'al';
+   4 | Promise[method + 'l']([2]);
+     |                        ^ This expression is not Promise-like
+   5 | Promise[`${method}l`]([3]);
+  Label: Promise aggregator input (4:23 - 4:25)
+   3 | const method = 'al';
+   4 | Promise[method + 'l']([2]);
+     |                       ^^^ Promise aggregator input
+   5 | Promise[`${method}l`]([3]);
+
+Diagnostic 3: invalidPromiseAggregatorInput (5:24 - 5:24)
+Message: Unexpected iterable of non-Promise (non-"Thenable") values passed to promise aggregator.
+Help: Pass an iterable of Promise-like values, or wrap each synchronous value in `Promise.resolve(...)` before calling the aggregator.
+   4 | Promise[method + 'l']([2]);
+   5 | Promise[`${method}l`]([3]);
+     |                        ~
+   6 | Promise['all' as const]([4]);
+  Label: This expression is not Promise-like (5:24 - 5:24)
+   4 | Promise[method + 'l']([2]);
+   5 | Promise[`${method}l`]([3]);
+     |                        ^ This expression is not Promise-like
+   6 | Promise['all' as const]([4]);
+  Label: Promise aggregator input (5:23 - 5:25)
+   4 | Promise[method + 'l']([2]);
+   5 | Promise[`${method}l`]([3]);
+     |                       ^^^ Promise aggregator input
+   6 | Promise['all' as const]([4]);
+
+Diagnostic 4: invalidPromiseAggregatorInput (6:26 - 6:26)
+Message: Unexpected iterable of non-Promise (non-"Thenable") values passed to promise aggregator.
+Help: Pass an iterable of Promise-like values, or wrap each synchronous value in `Promise.resolve(...)` before calling the aggregator.
+   5 | Promise[`${method}l`]([3]);
+   6 | Promise['all' as const]([4]);
+     |                          ~
+   7 |       
+  Label: This expression is not Promise-like (6:26 - 6:26)
+   5 | Promise[`${method}l`]([3]);
+   6 | Promise['all' as const]([4]);
+     |                          ^ This expression is not Promise-like
+   7 |       
+  Label: Promise aggregator input (6:25 - 6:27)
+   5 | Promise[`${method}l`]([3]);
+   6 | Promise['all' as const]([4]);
+     |                         ^^^ Promise aggregator input
+   7 |       
+---
+
+[TestRemoveAwaitAsyncFunction/invalid-0 - 1]
+Diagnostic 1: await (1:1 - 1:5)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   1 | await async function() {};
+     | ~~~~~
+  Label: This expression is not Promise-like (1:7 - 1:25)
+   1 | await async function() {};
+     |       ^^^^^^^^^^^^^^^^^^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitAsyncFunction/invalid-1 - 1]
+Diagnostic 1: await (1:1 - 1:5)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   1 | await async function named() {};
+     | ~~~~~
+  Label: This expression is not Promise-like (1:7 - 1:31)
+   1 | await async function named() {};
+     |       ^^^^^^^^^^^^^^^^^^^^^^^^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitAsyncFunction/invalid-2 - 1]
+Diagnostic 1: await (1:1 - 1:5)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   1 | await async /* comment */ function() {};
+     | ~~~~~
+  Label: This expression is not Promise-like (1:7 - 1:39)
+   1 | await async /* comment */ function() {};
+     |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitAsyncFunction/invalid-3 - 1]
+Diagnostic 1: await (1:2 - 1:6)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   1 | (await async function() {});
+     |  ~~~~~
+  Label: This expression is not Promise-like (1:8 - 1:26)
+   1 | (await async function() {});
+     |        ^^^^^^^^^^^^^^^^^^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitAsyncFunction/invalid-4 - 1]
+Diagnostic 1: await (1:26 - 1:30)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   1 | const test = async () => await async function() {};
+     |                          ~~~~~
+  Label: This expression is not Promise-like (1:32 - 1:50)
+   1 | const test = async () => await async function() {};
+     |                                ^^^^^^^^^^^^^^^^^^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitStatementBoundary/invalid-0 - 1]
+Diagnostic 1: await (3:1 - 3:5)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   2 | foo()
+   3 | await {};
+     | ~~~~~
+  Label: This expression is not Promise-like (3:7 - 3:8)
+   2 | foo()
+   3 | await {};
+     |       ^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitStatementBoundary/invalid-1 - 1]
+Diagnostic 1: await (3:1 - 3:5)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   2 | foo()
+   3 | await function() {};
+     | ~~~~~
+  Label: This expression is not Promise-like (3:7 - 3:19)
+   2 | foo()
+   3 | await function() {};
+     |       ^^^^^^^^^^^^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitStatementBoundary/invalid-2 - 1]
+Diagnostic 1: await (3:1 - 3:5)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   2 | foo()
+   3 | await async function named() {};
+     | ~~~~~
+  Label: This expression is not Promise-like (3:7 - 3:31)
+   2 | foo()
+   3 | await async function named() {};
+     |       ^^^^^^^^^^^^^^^^^^^^^^^^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitStatementBoundary/invalid-3 - 1]
+Diagnostic 1: await (3:1 - 3:5)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   2 | foo()
+   3 | await class {};
+     | ~~~~~
+  Label: This expression is not Promise-like (3:7 - 3:14)
+   2 | foo()
+   3 | await class {};
+     |       ^^^^^^^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitStatementBoundary/invalid-4 - 1]
+Diagnostic 1: await (3:1 - 3:5)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   2 | foo()
+   3 | await (1);
+     | ~~~~~
+  Label: This expression is not Promise-like (3:7 - 3:9)
+   2 | foo()
+   3 | await (1);
+     |       ^^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitStatementBoundary/invalid-5 - 1]
+Diagnostic 1: await (3:1 - 3:5)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   2 | foo()
+   3 | await // comment
+     | ~~~~~
+   4 |  {};
+  Label: This expression is not Promise-like (4:2 - 4:3)
+   3 | await // comment
+   4 |  {};
+     |  ^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitStatementBoundary/invalid-6 - 1]
+Diagnostic 1: await (3:1 - 3:5)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   2 | const x = {}
+   3 | await {};
+     | ~~~~~
+  Label: This expression is not Promise-like (3:7 - 3:8)
+   2 | const x = {}
+   3 | await {};
+     |       ^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitStatementBoundary/invalid-7 - 1]
+Diagnostic 1: await (3:1 - 3:5)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   2 | foo(); // comment
+   3 | await {};
+     | ~~~~~
+  Label: This expression is not Promise-like (3:7 - 3:8)
+   2 | foo(); // comment
+   3 | await {};
+     |       ^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitStatementBoundary/invalid-8 - 1]
+Diagnostic 1: await (3:1 - 3:5)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   2 | async function test() { foo()
+   3 | await {}; }
+     | ~~~~~
+  Label: This expression is not Promise-like (3:7 - 3:8)
+   2 | async function test() { foo()
+   3 | await {}; }
+     |       ^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitStatementBoundary/invalid-9 - 1]
+Diagnostic 1: await (3:1 - 3:5)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   2 | async function test() { return
+   3 | await {}; }
+     | ~~~~~
+  Label: This expression is not Promise-like (3:7 - 3:8)
+   2 | async function test() { return
+   3 | await {}; }
+     |       ^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitStatementBoundary/invalid-10 - 1]
+Diagnostic 1: await (3:1 - 3:5)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   2 | if (true) foo()
+   3 | await {};
+     | ~~~~~
+  Label: This expression is not Promise-like (3:7 - 3:8)
+   2 | if (true) foo()
+   3 | await {};
+     |       ^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitStatementBoundary/invalid-11 - 1]
+Diagnostic 1: await (3:1 - 3:5)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   2 | switch (x) { case 1: foo()
+   3 | await {}; }
+     | ~~~~~
+  Label: This expression is not Promise-like (3:7 - 3:8)
+   2 | switch (x) { case 1: foo()
+   3 | await {}; }
+     |       ^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitStatementBoundary/invalid-12 - 1]
+Diagnostic 1: await (2:11 - 2:15)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   1 | export {};
+   2 | if (true) await {};
+     |           ~~~~~
+  Label: This expression is not Promise-like (2:17 - 2:18)
+   1 | export {};
+   2 | if (true) await {};
+     |                 ^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitStatementBoundary/invalid-13 - 1]
+Diagnostic 1: await (2:15 - 2:19)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   1 | export {};
+   2 | while (false) await {};
+     |               ~~~~~
+  Label: This expression is not Promise-like (2:21 - 2:22)
+   1 | export {};
+   2 | while (false) await {};
+     |                     ^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitStatementBoundary/invalid-14 - 1]
+Diagnostic 1: await (2:8 - 2:12)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   1 | export {};
+   2 | label: await {};
+     |        ~~~~~
+  Label: This expression is not Promise-like (2:14 - 2:15)
+   1 | export {};
+   2 | label: await {};
+     |              ^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitSyntax/invalid-0 - 1]
+Diagnostic 1: await (1:26 - 1:30)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   1 | const test = async () => await { a: 1 } as const;
+     |                          ~~~~~
+  Label: This expression is not Promise-like (1:32 - 1:39)
+   1 | const test = async () => await { a: 1 } as const;
+     |                                ^^^^^^^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitSyntax/invalid-1 - 1]
+Diagnostic 1: await (1:25 - 1:29)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   1 | async function test() { await { a: 1 }.a + 2; }
+     |                         ~~~~~
+  Label: This expression is not Promise-like (1:31 - 1:40)
+   1 | async function test() { await { a: 1 }.a + 2; }
+     |                               ^^^^^^^^^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitSyntax/invalid-2 - 1]
+Diagnostic 1: await (1:26 - 1:30)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   1 | async function test() { (await { a: 1 }); }
+     |                          ~~~~~
+  Label: This expression is not Promise-like (1:32 - 1:39)
+   1 | async function test() { (await { a: 1 }); }
+     |                                ^^^^^^^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitSyntax/invalid-3 - 1]
+Diagnostic 1: await (1:25 - 1:29)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   1 | async function test() { await ({ a: 1 }); }
+     |                         ~~~~~
+  Label: This expression is not Promise-like (1:31 - 1:40)
+   1 | async function test() { await ({ a: 1 }); }
+     |                               ^^^^^^^^^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitSyntax/invalid-4 - 1]
+Diagnostic 1: await (1:25 - 1:29)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   1 | async function test() { await /* comment */ { a: 1 }; }
+     |                         ~~~~~
+  Label: This expression is not Promise-like (1:45 - 1:52)
+   1 | async function test() { await /* comment */ { a: 1 }; }
+     |                                             ^^^^^^^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitSyntax/invalid-5 - 1]
+Diagnostic 1: await (1:35 - 1:39)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   1 | async function test() { const x = await { a: 1 }; }
+     |                                   ~~~~~
+  Label: This expression is not Promise-like (1:41 - 1:48)
+   1 | async function test() { const x = await { a: 1 }; }
+     |                                         ^^^^^^^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitSyntax/invalid-6 - 1]
+Diagnostic 1: await (1:25 - 1:29)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   1 | async function test() { await (1 + 2) * 3; }
+     |                         ~~~~~
+  Label: This expression is not Promise-like (1:31 - 1:37)
+   1 | async function test() { await (1 + 2) * 3; }
+     |                               ^^^^^^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitSyntax/invalid-7 - 1]
+Diagnostic 1: await (1:25 - 1:29)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   1 | async function test() { await // comment
+     |                         ~~~~~
+   2 |   { a: 1 }; }
+  Label: This expression is not Promise-like (2:3 - 2:10)
+   1 | async function test() { await // comment
+   2 |   { a: 1 }; }
+     |   ^^^^^^^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitTrivia/invalid-0 - 1]
+Diagnostic 1: forAwaitOfNonAsyncIterable (1:25 - 1:68)
+Message: Unexpected `for await...of` of a value that is not async iterable.
+Help: Use `for...of` for synchronous iterables, or change the iterable to implement `Symbol.asyncIterator`.
+   1 | async function test() { for await /* comment */ (const value of [1]) {} }
+     |                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  Label: This value is not async iterable (1:65 - 1:67)
+   1 | async function test() { for await /* comment */ (const value of [1]) {} }
+     |                                                                 ^^^ This value is not async iterable
+  Suggestion 1: [convertToOrdinaryFor] Convert to an ordinary `for...of` loop.
+---
+
+[TestRemoveAwaitTrivia/invalid-1 - 1]
+Diagnostic 1: awaitUsingOfNonAsyncDisposable (1:93 - 1:102)
+Message: Unexpected `await using` of a value that is not async disposable.
+Help: Use plain `using` for synchronous disposables, or change the value to implement `Symbol.asyncDispose`.
+   1 | declare const disposable: Disposable; async function test() { await /* comment */ using d = disposable; }
+     |                                                                                             ~~~~~~~~~~
+  Label: This value is not async disposable (1:93 - 1:102)
+   1 | declare const disposable: Disposable; async function test() { await /* comment */ using d = disposable; }
+     |                                                                                             ^^^^^^^^^^ This value is not async disposable
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitUpstream/invalid-0 - 1]
+Diagnostic 1: await (1:26 - 1:30)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   1 | const test = async () => await { a: 1 };
+     |                          ~~~~~
+  Label: This expression is not Promise-like (1:32 - 1:39)
+   1 | const test = async () => await { a: 1 };
+     |                                ^^^^^^^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitUpstream/invalid-1 - 1]
+Diagnostic 1: await (1:26 - 1:30)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   1 | const test = async () => await { a: 1 }.a;
+     |                          ~~~~~
+  Label: This expression is not Promise-like (1:32 - 1:41)
+   1 | const test = async () => await { a: 1 }.a;
+     |                                ^^^^^^^^^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitUpstream/invalid-2 - 1]
+Diagnostic 1: await (1:26 - 1:30)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   1 | const test = async () => await ({ a: 1 });
+     |                          ~~~~~
+  Label: This expression is not Promise-like (1:32 - 1:41)
+   1 | const test = async () => await ({ a: 1 });
+     |                                ^^^^^^^^^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitUpstream/invalid-3 - 1]
+Diagnostic 1: await (1:27 - 1:31)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   1 | const test = async () => (await { a: 1 });
+     |                           ~~~~~
+  Label: This expression is not Promise-like (1:33 - 1:40)
+   1 | const test = async () => (await { a: 1 });
+     |                                 ^^^^^^^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitUpstream/invalid-4 - 1]
+Diagnostic 1: await (3:34 - 3:38)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   2 | declare const cond: boolean;
+   3 | const test = async () => (cond ? await { a: 1 } : 2);
+     |                                  ~~~~~
+   4 |       
+  Label: This expression is not Promise-like (3:40 - 3:47)
+   2 | declare const cond: boolean;
+   3 | const test = async () => (cond ? await { a: 1 } : 2);
+     |                                        ^^^^^^^^ This expression is not Promise-like
+   4 |       
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitUpstream/invalid-5 - 1]
+Diagnostic 1: await (1:26 - 1:30)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   1 | const test = async () => await /* comment */ 1;
+     |                          ~~~~~
+  Label: This expression is not Promise-like (1:46 - 1:46)
+   1 | const test = async () => await /* comment */ 1;
+     |                                              ^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitUpstream/invalid-6 - 1]
+Diagnostic 1: await (1:26 - 1:30)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   1 | const test = async () => await /* comment */ { a: 1 };
+     |                          ~~~~~
+  Label: This expression is not Promise-like (1:46 - 1:53)
+   1 | const test = async () => await /* comment */ { a: 1 };
+     |                                              ^^^^^^^^ This expression is not Promise-like
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitUpstream/invalid-7 - 1]
+Diagnostic 1: await (3:3 - 3:7)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   2 | async function test() {
+   3 |   await { a: 1 };
+     |   ~~~~~
+   4 | }
+  Label: This expression is not Promise-like (3:9 - 3:16)
+   2 | async function test() {
+   3 |   await { a: 1 };
+     |         ^^^^^^^^ This expression is not Promise-like
+   4 | }
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitUpstream/invalid-8 - 1]
+Diagnostic 1: await (3:3 - 3:7)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   2 | async function test() {
+   3 |   await function () {};
+     |   ~~~~~
+   4 | }
+  Label: This expression is not Promise-like (3:9 - 3:22)
+   2 | async function test() {
+   3 |   await function () {};
+     |         ^^^^^^^^^^^^^^ This expression is not Promise-like
+   4 | }
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---
+
+[TestRemoveAwaitUpstream/invalid-9 - 1]
+Diagnostic 1: await (3:3 - 3:7)
+Message: Unexpected `await` of a non-Promise (non-"Thenable") value.
+Help: Remove `await` if the value is synchronous, or change the expression to return a Promise or Thenable before awaiting it.
+   2 | async function test() {
+   3 |   await class {};
+     |   ~~~~~
+   4 | }
+  Label: This expression is not Promise-like (3:9 - 3:16)
+   2 | async function test() {
+   3 |   await class {};
+     |         ^^^^^^^^ This expression is not Promise-like
+   4 | }
+  Suggestion 1: [removeAwait] Remove unnecessary `await`.
+---

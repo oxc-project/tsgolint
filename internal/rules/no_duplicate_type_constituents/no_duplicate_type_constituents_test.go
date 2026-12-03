@@ -149,6 +149,27 @@ type T = Record<string, A | B>;
 		{
 			Code: "(a: string | undefined) => {};",
 		},
+		{
+			Code: "export class A { constructor(readonly name?: string | undefined) {} }",
+		},
+		{
+			Code: "class A { constructor(public name?: string | undefined) {} }",
+		},
+		{
+			Code: "class A { constructor(protected name?: string | undefined) {} }",
+		},
+		{
+			Code: "class A { constructor(private name?: string | undefined) {} }",
+		},
+		{
+			Code: `
+type U = undefined;
+class A { constructor(private readonly name?: string | U) {} }
+`,
+		},
+		{
+			Code: "type T = (<U extends string>() => U) | (<U = string>() => U);",
+		},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code:   "type T = 1 | 1;",
@@ -198,7 +219,6 @@ type T = Record<string, A | B>;
 		{
 			Code:   "type T = { a: string } | { a: string };",
 			Output: []string{"type T = { a: string }  ;"},
-			Skip:   true,
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "duplicate",
@@ -208,7 +228,6 @@ type T = Record<string, A | B>;
 		{
 			Code:   "type T = { a: string; b: number } | { a: string; b: number };",
 			Output: []string{"type T = { a: string; b: number }  ;"},
-			Skip:   true,
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "duplicate",
@@ -573,7 +592,7 @@ type C = (A | B)      ;
 		{
 			Code: "type A = number & string & (number & string);",
 			Output: []string{"type A = number & string & (  string);",
-				"type A = number & string  ;",
+				"type A = number & string    ;",
 			},
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
@@ -781,6 +800,82 @@ type T = Record<string, A  >;
         }
       `,
 			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessary",
+				},
+			},
+		},
+		{
+			Code:   "class A { constructor(name?: string | undefined) {} }",
+			Output: []string{"class A { constructor(name?: string  ) {} }"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessary",
+				},
+			},
+		},
+		{
+			Code:   "class A { constructor(readonly name?: string | string | undefined) {} }",
+			Output: []string{"class A { constructor(readonly name?: string   | undefined) {} }"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code:   "class A { constructor(readonly name?: string | undefined | undefined) {} }",
+			Output: []string{"class A { constructor(readonly name?: string | undefined  ) {} }"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code:   "type T = `x${string}y` | number | number;",
+			Output: []string{"type T = `x${string}y` | number  ;"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code:   "type T = string | (\n  /* keep */ string\n);",
+			Output: []string{"type T = string  \n  /* keep */ \n;"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+					Line:      2,
+					Column:    14,
+					EndLine:   3,
+					EndColumn: 2,
+				},
+			},
+		},
+		{
+			Code:   "type T = ((value: string) => void) | ((value: string) => void);",
+			Output: []string{"type T = ((value: string) => void)  ;"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code:   "function f(x?: (string | undefined)) {}",
+			Output: []string{"function f(x?: (string  )) {}"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessary",
+				},
+			},
+		},
+		{
+			Code:   "type fn = (a?: ((undefined | number))) => void;",
+			Output: []string{"type fn = (a?: ((  number))) => void;"},
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "unnecessary",

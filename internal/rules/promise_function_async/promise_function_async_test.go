@@ -212,6 +212,25 @@ function overloadingThatIncludeAny(a?: boolean): any | number {
       `,
 			Options: rule_tester.OptionsFromJSON[PromiseFunctionAsyncOptions](`{"allowAny": true}`),
 		},
+		{Code: `
+interface Tag {
+  tag: true;
+}
+interface TaggedPromise extends Promise<number>, Tag {}
+function explicit(p: TaggedPromise): TaggedPromise {
+  return p;
+}
+      `},
+		{
+			Code: `
+const obj = {
+  run() {
+    return Promise.resolve(1);
+  },
+};
+      `,
+			Options: rule_tester.OptionsFromJSON[PromiseFunctionAsyncOptions](`{"checkFunctionExpressions": false}`),
+		},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
@@ -1000,6 +1019,61 @@ function overloadingThatIncludeUnknown(a?: boolean): unknown | number {
 				{
 					MessageId: "missingAsync",
 				},
+			},
+		},
+		{
+			Code: `
+interface Tag {
+  tag: true;
+}
+interface TaggedPromise extends Promise<number>, Tag {}
+function inferred(p: TaggedPromise) {
+  return p;
+}
+      `,
+			Output: []string{`
+interface Tag {
+  tag: true;
+}
+interface TaggedPromise extends Promise<number>, Tag {}
+ async function inferred(p: TaggedPromise) {
+  return p;
+}
+      `},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "missingAsync",
+				},
+			},
+		},
+		{
+			Code: `
+const obj = {
+  run() {
+    return Promise.resolve(1);
+  },
+};
+class Test {
+  run() {
+    return Promise.resolve(1);
+  }
+}
+      `,
+			Output: []string{`
+const obj = {
+   async run() {
+    return Promise.resolve(1);
+  },
+};
+class Test {
+  run() {
+    return Promise.resolve(1);
+  }
+}
+      `},
+			Options: rule_tester.OptionsFromJSON[PromiseFunctionAsyncOptions](`{"checkMethodDeclarations": false}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "missingAsync", Line: 3, Column: 3},
 			},
 		},
 	})

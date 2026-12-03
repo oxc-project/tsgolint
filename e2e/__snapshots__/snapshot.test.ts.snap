@@ -89,7 +89,7 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
         "fixes": [
           {
             "range": {
-              "end": 60,
+              "end": 61,
               "pos": 55,
             },
             "text": "",
@@ -129,7 +129,7 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
         "fixes": [
           {
             "range": {
-              "end": 70,
+              "end": 71,
               "pos": 65,
             },
             "text": "",
@@ -169,7 +169,7 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
         "fixes": [
           {
             "range": {
-              "end": 111,
+              "end": 112,
               "pos": 106,
             },
             "text": "",
@@ -209,10 +209,24 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
         "fixes": [
           {
             "range": {
-              "end": 130,
+              "end": 131,
               "pos": 125,
             },
             "text": "",
+          },
+          {
+            "range": {
+              "end": 131,
+              "pos": 131,
+            },
+            "text": "(",
+          },
+          {
+            "range": {
+              "end": 144,
+              "pos": 144,
+            },
+            "text": ")",
           },
         ],
         "message": {
@@ -249,7 +263,7 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
         "fixes": [
           {
             "range": {
-              "end": 267,
+              "end": 268,
               "pos": 262,
             },
             "text": "",
@@ -361,13 +375,13 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     "file_path": "fixtures/basic/rules/no-base-to-string/index.ts",
     "kind": 0,
     "message": {
-      "description": "'({})' will use Object's default stringification format ('[object Object]') when stringified.",
+      "description": "'{}' will use Object's default stringification format ('[object Object]') when stringified.",
       "help": "Consider picking a property (e.g. \`user.name\`), using a formatter (or \`JSON.stringify\`), or implementing a custom \`toString()\`/\`toLocaleString()\` on the type.",
       "id": "baseToString",
     },
     "range": {
-      "end": 106,
-      "pos": 102,
+      "end": 105,
+      "pos": 103,
     },
     "rule": "no-base-to-string",
   },
@@ -375,13 +389,13 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     "file_path": "fixtures/basic/rules/no-base-to-string/index.ts",
     "kind": 0,
     "message": {
-      "description": "'({foo: 'bar'})' will use Object's default stringification format ('[object Object]') when stringified.",
+      "description": "'{foo: 'bar'}' will use Object's default stringification format ('[object Object]') when stringified.",
       "help": "Consider picking a property (e.g. \`user.name\`), using a formatter (or \`JSON.stringify\`), or implementing a custom \`toString()\`/\`toLocaleString()\` on the type.",
       "id": "baseToString",
     },
     "range": {
-      "end": 133,
-      "pos": 119,
+      "end": 132,
+      "pos": 120,
     },
     "rule": "no-base-to-string",
   },
@@ -389,13 +403,13 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     "file_path": "fixtures/basic/rules/no-base-to-string/index.ts",
     "kind": 0,
     "message": {
-      "description": "'({foo: 'bar'})' will use Object's default stringification format ('[object Object]') when stringified.",
+      "description": "'{foo: 'bar'}' will use Object's default stringification format ('[object Object]') when stringified.",
       "help": "Consider picking a property (e.g. \`user.name\`), using a formatter (or \`JSON.stringify\`), or implementing a custom \`toString()\`/\`toLocaleString()\` on the type.",
       "id": "baseToString",
     },
     "range": {
-      "end": 160,
-      "pos": 146,
+      "end": 159,
+      "pos": 147,
     },
     "rule": "no-base-to-string",
   },
@@ -474,17 +488,9 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
   {
     "file_path": "fixtures/basic/rules/no-confusing-void-expression/index.ts",
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "Type: undefined",
-        "range": {
-          "end": 255,
-          "pos": 245,
-        },
-      },
-    ],
     "message": {
       "description": "Unnecessary conditional, value is always falsy.",
+      "help": "The checked value has type \`undefined\`.",
       "id": "alwaysFalsy",
     },
     "range": {
@@ -496,29 +502,14 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
   {
     "file_path": "fixtures/basic/rules/no-confusing-void-expression/index.ts",
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "Assigned value has type \`error\`.",
-        "range": {
-          "end": 215,
-          "pos": 185,
-        },
-      },
-      {
-        "label": "Target is inferred as \`error\`.",
-        "range": {
-          "end": 182,
-          "pos": 176,
-        },
-      },
-    ],
     "message": {
       "description": "Unsafe assignment of an error typed value.",
+      "help": "Assigned value has type \`error\`, so the target is also inferred as \`error\`. Use a safely typed value or \`unknown\`, and narrow it before use.",
       "id": "anyAssignment",
     },
     "range": {
-      "end": 184,
-      "pos": 183,
+      "end": 215,
+      "pos": 176,
     },
     "rule": "no-unsafe-assignment",
   },
@@ -610,6 +601,44 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     "range": {
       "end": 90,
       "pos": 87,
+    },
+    "rule": "no-duplicate-type-constituents",
+  },
+  {
+    "file_path": "fixtures/basic/rules/no-duplicate-type-constituents/index.ts",
+    "fixes": [
+      {
+        "range": {
+          "end": 154,
+          "pos": 141,
+        },
+        "text": "",
+      },
+      {
+        "range": {
+          "end": 140,
+          "pos": 139,
+        },
+        "text": "",
+      },
+    ],
+    "kind": 0,
+    "labeled_ranges": [
+      {
+        "label": "Type '{ a: string }' is first declared here.",
+        "range": {
+          "end": 138,
+          "pos": 125,
+        },
+      },
+    ],
+    "message": {
+      "description": "Intersection type constituent is duplicated with  { a: string }.",
+      "id": "duplicate",
+    },
+    "range": {
+      "end": 154,
+      "pos": 141,
     },
     "rule": "no-duplicate-type-constituents",
   },
@@ -1028,7 +1057,7 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     },
     "range": {
       "end": 264,
-      "pos": 261,
+      "pos": 262,
     },
     "rule": "require-await",
     "suggestions": [
@@ -1106,6 +1135,19 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
       "pos": 129,
     },
     "rule": "no-for-in-array",
+  },
+  {
+    "file_path": "fixtures/basic/rules/no-generated-empty-object-type/index.ts",
+    "kind": 0,
+    "message": {
+      "description": "This type resolves to \`{}\`, the empty object type. This was likely not intentional.",
+      "id": "noGeneratedEmptyObjectType",
+    },
+    "range": {
+      "end": 61,
+      "pos": 43,
+    },
+    "rule": "no-generated-empty-object-type",
   },
   {
     "file_path": "fixtures/basic/rules/no-implied-eval/index.ts",
@@ -1225,12 +1267,34 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     ],
     "kind": 0,
     "message": {
-      "description": "void operator shouldn't be used on undefined; it should convey that a return value is being ignored",
-      "id": "meaninglessVoidOperator",
+      "description": "void operator is useless here; it should only discard a call's return value",
+      "id": "meaninglessVoidOnNonCall",
     },
     "range": {
       "end": 175,
       "pos": 161,
+    },
+    "rule": "no-meaningless-void-operator",
+  },
+  {
+    "file_path": "fixtures/basic/rules/no-meaningless-void-operator/index.ts",
+    "fixes": [
+      {
+        "range": {
+          "end": 254,
+          "pos": 250,
+        },
+        "text": "",
+      },
+    ],
+    "kind": 0,
+    "message": {
+      "description": "void operator is useless here; it should only discard a call's return value",
+      "id": "meaninglessVoidOnNonCall",
+    },
+    "range": {
+      "end": 274,
+      "pos": 250,
     },
     "rule": "no-meaningless-void-operator",
   },
@@ -1611,29 +1675,13 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
       },
     ],
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "This expression already has the type 'string'",
-        "range": {
-          "end": 120,
-          "pos": 117,
-        },
-      },
-      {
-        "label": "Casting it to 'string' is unnecessary",
-        "range": {
-          "end": 130,
-          "pos": 121,
-        },
-      },
-    ],
     "message": {
       "description": "This assertion is unnecessary since it does not change the type of the expression.",
       "id": "unnecessaryAssertion",
     },
     "range": {
       "end": 130,
-      "pos": 121,
+      "pos": 117,
     },
     "rule": "no-unnecessary-type-assertion",
   },
@@ -1649,29 +1697,13 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
       },
     ],
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "This expression already has the type 'string'",
-        "range": {
-          "end": 248,
-          "pos": 237,
-        },
-      },
-      {
-        "label": "Casting it to 'string' is unnecessary",
-        "range": {
-          "end": 258,
-          "pos": 249,
-        },
-      },
-    ],
     "message": {
       "description": "This assertion is unnecessary since it does not change the type of the expression.",
       "id": "unnecessaryAssertion",
     },
     "range": {
       "end": 258,
-      "pos": 249,
+      "pos": 237,
     },
     "rule": "no-unnecessary-type-assertion",
   },
@@ -1687,29 +1719,13 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
       },
     ],
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "This expression already has the type '42'",
-        "range": {
-          "end": 353,
-          "pos": 350,
-        },
-      },
-      {
-        "label": "Casting it to '42' is unnecessary",
-        "range": {
-          "end": 359,
-          "pos": 354,
-        },
-      },
-    ],
     "message": {
       "description": "This assertion is unnecessary since it does not change the type of the expression.",
       "id": "unnecessaryAssertion",
     },
     "range": {
       "end": 359,
-      "pos": 354,
+      "pos": 350,
     },
     "rule": "no-unnecessary-type-assertion",
   },
@@ -2039,60 +2055,28 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
   {
     "file_path": "fixtures/basic/rules/no-unnecessary-type-parameters/index.ts",
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "Original expression has type \`string\`.",
-        "range": {
-          "end": 127,
-          "pos": 122,
-        },
-      },
-      {
-        "label": "Asserted type is \`any\`.",
-        "range": {
-          "end": 134,
-          "pos": 131,
-        },
-      },
-    ],
     "message": {
       "description": "Unsafe assertion to \`any\` detected.",
-      "help": "Consider using a more specific type to ensure safety.",
+      "help": "The original expression has type \`string\`, and the assertion changes it to \`any\`. Keep the original type or use \`unknown\` and narrow the value before use.",
       "id": "unsafeToAnyTypeAssertion",
     },
     "range": {
       "end": 134,
-      "pos": 128,
+      "pos": 122,
     },
     "rule": "no-unsafe-type-assertion",
   },
   {
     "file_path": "fixtures/basic/rules/no-unnecessary-type-parameters/index.ts",
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "Original expression has type \`any\`.",
-        "range": {
-          "end": 134,
-          "pos": 122,
-        },
-      },
-      {
-        "label": "Asserted type is \`T\`.",
-        "range": {
-          "end": 139,
-          "pos": 138,
-        },
-      },
-    ],
     "message": {
       "description": "Unsafe assertion from \`any\` detected.",
-      "help": "Consider using type guards or a safer assertion.",
+      "help": "The original expression has type \`any\`, and the assertion changes it to \`T\`. Use a type guard to check the value before asserting its type.",
       "id": "unsafeOfAnyTypeAssertion",
     },
     "range": {
       "end": 139,
-      "pos": 135,
+      "pos": 122,
     },
     "rule": "no-unsafe-type-assertion",
   },
@@ -2134,145 +2118,69 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
       },
     ],
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "This expression already has the type 'any'",
-        "range": {
-          "end": 228,
-          "pos": 220,
-        },
-      },
-      {
-        "label": "Casting it to 'any' is unnecessary",
-        "range": {
-          "end": 235,
-          "pos": 229,
-        },
-      },
-    ],
     "message": {
       "description": "This assertion is unnecessary since it does not change the type of the expression.",
       "id": "unnecessaryAssertion",
     },
     "range": {
       "end": 235,
-      "pos": 229,
+      "pos": 220,
     },
     "rule": "no-unnecessary-type-assertion",
   },
   {
     "file_path": "fixtures/basic/rules/no-unsafe-assignment/index.ts",
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "Assigned value has type \`any\`.",
-        "range": {
-          "end": 119,
-          "pos": 111,
-        },
-      },
-      {
-        "label": "Target expects type \`string\`.",
-        "range": {
-          "end": 108,
-          "pos": 102,
-        },
-      },
-    ],
     "message": {
       "description": "Unsafe assignment of an any value.",
+      "help": "Assigned value has type \`any\`; the target has type \`string\`. Use a safely typed value or \`unknown\`, and narrow it before use.",
       "id": "anyAssignment",
     },
     "range": {
-      "end": 110,
-      "pos": 109,
+      "end": 119,
+      "pos": 97,
     },
     "rule": "no-unsafe-assignment",
   },
   {
     "file_path": "fixtures/basic/rules/no-unsafe-assignment/index.ts",
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "Assigned value has type \`any\`.",
-        "range": {
-          "end": 174,
-          "pos": 166,
-        },
-      },
-      {
-        "label": "Target expects type \`number\`.",
-        "range": {
-          "end": 163,
-          "pos": 160,
-        },
-      },
-    ],
     "message": {
       "description": "Unsafe assignment of an any value.",
+      "help": "Assigned value has type \`any\`; the target has type \`number\`. Use a safely typed value or \`unknown\`, and narrow it before use.",
       "id": "anyAssignment",
     },
     "range": {
-      "end": 165,
-      "pos": 164,
+      "end": 174,
+      "pos": 160,
     },
     "rule": "no-unsafe-assignment",
   },
   {
     "file_path": "fixtures/basic/rules/no-unsafe-assignment/index.ts",
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "Assigned value has type \`any\`.",
-        "range": {
-          "end": 235,
-          "pos": 220,
-        },
-      },
-      {
-        "label": "Target expects type \`any\`.",
-        "range": {
-          "end": 218,
-          "pos": 214,
-        },
-      },
-    ],
     "message": {
       "description": "Unsafe assignment of an any value.",
+      "help": "Assigned value has type \`any\`; the target has type \`any\`. Use a safely typed value or \`unknown\`, and narrow it before use.",
       "id": "anyAssignment",
     },
     "range": {
-      "end": 219,
-      "pos": 218,
+      "end": 235,
+      "pos": 214,
     },
     "rule": "no-unsafe-assignment",
   },
   {
     "file_path": "fixtures/basic/rules/no-unsafe-call/index.ts",
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "Assigned value has type \`any\`.",
-        "range": {
-          "end": 180,
-          "pos": 163,
-        },
-      },
-      {
-        "label": "Target is inferred as \`any\`.",
-        "range": {
-          "end": 160,
-          "pos": 154,
-        },
-      },
-    ],
     "message": {
       "description": "Unsafe assignment of an any value.",
+      "help": "Assigned value has type \`any\`, so the target is also inferred as \`any\`. Use a safely typed value or \`unknown\`, and narrow it before use.",
       "id": "anyAssignment",
     },
     "range": {
-      "end": 162,
-      "pos": 161,
+      "end": 180,
+      "pos": 154,
     },
     "rule": "no-unsafe-assignment",
   },
@@ -2381,31 +2289,133 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     "rule": "no-unsafe-member-access",
   },
   {
-    "file_path": "fixtures/basic/rules/no-unsafe-enum-comparison/index.ts",
+    "file_path": "fixtures/basic/rules/no-unsafe-class-instance-assignment/index.ts",
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "Type: Status.Open",
-        "range": {
-          "end": 228,
-          "pos": 217,
-        },
-      },
-      {
-        "label": "Type: Color.Red",
-        "range": {
-          "end": 242,
-          "pos": 233,
-        },
-      },
-    ],
     "message": {
-      "description": "Unnecessary comparison between literal values.",
-      "id": "comparisonBetweenLiteralTypes",
+      "description": "This object literal is used where an instance of class \`Point\` is expected.",
+      "id": "objectLiteral",
+    },
+    "range": {
+      "end": 120,
+      "pos": 104,
+    },
+    "rule": "no-unsafe-class-instance-assignment",
+  },
+  {
+    "file_path": "fixtures/basic/rules/no-unsafe-class-instance-assignment/index.ts",
+    "kind": 0,
+    "message": {
+      "description": "This value is used where an instance of class \`Point\` is expected, but was not created by its constructor.",
+      "id": "nonInstance",
+    },
+    "range": {
+      "end": 200,
+      "pos": 195,
+    },
+    "rule": "no-unsafe-class-instance-assignment",
+  },
+  {
+    "file_path": "fixtures/basic/rules/no-unsafe-enum-assignment/index.ts",
+    "kind": 0,
+    "message": {
+      "description": "The value assigned here does not have a shared enum type with the expected enum 'Fruit'.",
+      "id": "unsafeEnumAssignment",
+    },
+    "range": {
+      "end": 57,
+      "pos": 41,
+    },
+    "rule": "no-unsafe-enum-assignment",
+  },
+  {
+    "file_path": "fixtures/basic/rules/no-unsafe-enum-assignment/index.ts",
+    "kind": 0,
+    "message": {
+      "description": "The value assigned here does not have a shared enum type with the expected enum 'Fruit'.",
+      "id": "unsafeEnumAssignment",
+    },
+    "range": {
+      "end": 85,
+      "pos": 84,
+    },
+    "rule": "no-unsafe-enum-assignment",
+  },
+  {
+    "file_path": "fixtures/basic/rules/no-unsafe-enum-assignment/index.ts",
+    "kind": 0,
+    "message": {
+      "description": "The argument passed here does not have a shared enum type with the expected enum 'Fruit'.",
+      "id": "unsafeEnumArgument",
+    },
+    "range": {
+      "end": 157,
+      "pos": 156,
+    },
+    "rule": "no-unsafe-enum-assignment",
+  },
+  {
+    "file_path": "fixtures/basic/rules/no-unsafe-enum-assignment/index.ts",
+    "kind": 0,
+    "message": {
+      "description": "The value returned here does not have a shared enum type with the expected enum 'Fruit'.",
+      "id": "unsafeEnumReturn",
+    },
+    "range": {
+      "end": 201,
+      "pos": 192,
+    },
+    "rule": "no-unsafe-enum-assignment",
+  },
+  {
+    "file_path": "fixtures/basic/rules/no-unsafe-enum-assignment/index.ts",
+    "kind": 0,
+    "message": {
+      "description": "The value asserted here does not have a shared enum type with the expected enum 'Fruit'.",
+      "id": "unsafeEnumAssertion",
     },
     "range": {
       "end": 232,
-      "pos": 229,
+      "pos": 222,
+    },
+    "rule": "no-unsafe-enum-assignment",
+  },
+  {
+    "file_path": "fixtures/basic/rules/no-unsafe-enum-assignment/index.ts",
+    "kind": 0,
+    "message": {
+      "description": "This mutation can produce a value outside of the expected enum 'Fruit'.",
+      "id": "unsafeEnumMutation",
+    },
+    "range": {
+      "end": 270,
+      "pos": 261,
+    },
+    "rule": "no-unsafe-enum-assignment",
+  },
+  {
+    "file_path": "fixtures/basic/rules/no-unsafe-enum-assignment/index.ts",
+    "kind": 0,
+    "message": {
+      "description": "The computed key used here does not have a shared enum type with the expected enum 'Fruit'.",
+      "id": "unsafeEnumAccess",
+    },
+    "range": {
+      "end": 329,
+      "pos": 328,
+    },
+    "rule": "no-unsafe-enum-assignment",
+  },
+  {
+    "file_path": "fixtures/basic/rules/no-unsafe-enum-comparison/index.ts",
+    "kind": 0,
+    "message": {
+      "description": "Unnecessary comparison between literal values.",
+      "help": "The left side has type \`Status.Open\`, and the right side has type \`Color.Red\`.",
+      "id": "comparisonBetweenLiteralTypes",
+    },
+    "range": {
+      "end": 242,
+      "pos": 217,
     },
     "rule": "no-unnecessary-condition",
   },
@@ -2471,29 +2481,14 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
   {
     "file_path": "fixtures/basic/rules/no-unsafe-member-access/index.ts",
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "Assigned value has type \`any\`.",
-        "range": {
-          "end": 266,
-          "pos": 249,
-        },
-      },
-      {
-        "label": "Target is inferred as \`any\`.",
-        "range": {
-          "end": 246,
-          "pos": 240,
-        },
-      },
-    ],
     "message": {
       "description": "Unsafe assignment of an any value.",
+      "help": "Assigned value has type \`any\`, so the target is also inferred as \`any\`. Use a safely typed value or \`unknown\`, and narrow it before use.",
       "id": "anyAssignment",
     },
     "range": {
-      "end": 248,
-      "pos": 247,
+      "end": 266,
+      "pos": 240,
     },
     "rule": "no-unsafe-assignment",
   },
@@ -2565,28 +2560,13 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
   {
     "file_path": "fixtures/basic/rules/no-unsafe-return/index.ts",
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "Returned expression has type \`any\`.",
-        "range": {
-          "end": 135,
-          "pos": 127,
-        },
-      },
-      {
-        "label": "Function expects return type \`string\`.",
-        "range": {
-          "end": 115,
-          "pos": 109,
-        },
-      },
-    ],
     "message": {
       "description": "Unsafe return of a value of type \`any\`.",
+      "help": "Returned expression has type \`any\`; the function return type is \`string\`. Return a safely typed value or narrow the value before returning it.",
       "id": "unsafeReturn",
     },
     "range": {
-      "end": 126,
+      "end": 136,
       "pos": 120,
     },
     "rule": "no-unsafe-return",
@@ -2594,57 +2574,27 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
   {
     "file_path": "fixtures/basic/rules/no-unsafe-return/index.ts",
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "Returned expression has type \`any\`.",
-        "range": {
-          "end": 197,
-          "pos": 189,
-        },
-      },
-      {
-        "label": "Function expects return type \`number\`.",
-        "range": {
-          "end": 185,
-          "pos": 179,
-        },
-      },
-    ],
     "message": {
       "description": "Unsafe return of a value of type \`any\`.",
+      "help": "Returned expression has type \`any\`; the function return type is \`number\`. Return a safely typed value or narrow the value before returning it.",
       "id": "unsafeReturn",
     },
     "range": {
-      "end": 188,
-      "pos": 186,
+      "end": 197,
+      "pos": 189,
     },
     "rule": "no-unsafe-return",
   },
   {
     "file_path": "fixtures/basic/rules/no-unsafe-return/index.ts",
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "Returned expression has type \`any\`.",
-        "range": {
-          "end": 290,
-          "pos": 282,
-        },
-      },
-      {
-        "label": "Function expects return type \`{ name: string; age: number; }\`.",
-        "range": {
-          "end": 270,
-          "pos": 241,
-        },
-      },
-    ],
     "message": {
       "description": "Unsafe return of a value of type \`any\`.",
+      "help": "Returned expression has type \`any\`; the function return type is \`{ name: string; age: number; }\`. Return a safely typed value or narrow the value before returning it.",
       "id": "unsafeReturn",
     },
     "range": {
-      "end": 281,
+      "end": 291,
       "pos": 275,
     },
     "rule": "no-unsafe-return",
@@ -2652,58 +2602,28 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
   {
     "file_path": "fixtures/basic/rules/no-unsafe-type-assertion/index.ts",
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "Assigned value has type \`any\`.",
-        "range": {
-          "end": 120,
-          "pos": 108,
-        },
-      },
-      {
-        "label": "Target is inferred as \`any\`.",
-        "range": {
-          "end": 105,
-          "pos": 102,
-        },
-      },
-    ],
     "message": {
       "description": "Unsafe assignment of an any value.",
+      "help": "Assigned value has type \`any\`, so the target is also inferred as \`any\`. Use a safely typed value or \`unknown\`, and narrow it before use.",
       "id": "anyAssignment",
     },
     "range": {
-      "end": 107,
-      "pos": 106,
+      "end": 120,
+      "pos": 102,
     },
     "rule": "no-unsafe-assignment",
   },
   {
     "file_path": "fixtures/basic/rules/no-unsafe-type-assertion/index.ts",
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "Assigned value has type \`any\`.",
-        "range": {
-          "end": 289,
-          "pos": 277,
-        },
-      },
-      {
-        "label": "Target is inferred as \`any\`.",
-        "range": {
-          "end": 274,
-          "pos": 265,
-        },
-      },
-    ],
     "message": {
       "description": "Unsafe assignment of an any value.",
+      "help": "Assigned value has type \`any\`, so the target is also inferred as \`any\`. Use a safely typed value or \`unknown\`, and narrow it before use.",
       "id": "anyAssignment",
     },
     "range": {
-      "end": 276,
-      "pos": 275,
+      "end": 289,
+      "pos": 265,
     },
     "rule": "no-unsafe-assignment",
   },
@@ -2723,21 +2643,13 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
   {
     "file_path": "fixtures/basic/rules/no-unsafe-type-assertion/index.ts",
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "Returned expression has type \`any\`.",
-        "range": {
-          "end": 332,
-          "pos": 310,
-        },
-      },
-    ],
     "message": {
       "description": "Unsafe return of a value of type \`any\`.",
+      "help": "Returned expression has type \`any\`. Return a safely typed value or narrow the value before returning it.",
       "id": "unsafeReturn",
     },
     "range": {
-      "end": 309,
+      "end": 333,
       "pos": 303,
     },
     "rule": "no-unsafe-return",
@@ -2745,120 +2657,56 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
   {
     "file_path": "fixtures/basic/rules/no-unsafe-type-assertion/index.ts",
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "Original expression has type \`unknown\`.",
-        "range": {
-          "end": 113,
-          "pos": 108,
-        },
-      },
-      {
-        "label": "Asserted type is \`any\`.",
-        "range": {
-          "end": 120,
-          "pos": 117,
-        },
-      },
-    ],
     "message": {
       "description": "Unsafe assertion to \`any\` detected.",
-      "help": "Consider using a more specific type to ensure safety.",
+      "help": "The original expression has type \`unknown\`, and the assertion changes it to \`any\`. Keep the original type or use \`unknown\` and narrow the value before use.",
       "id": "unsafeToAnyTypeAssertion",
     },
     "range": {
       "end": 120,
-      "pos": 114,
+      "pos": 108,
     },
     "rule": "no-unsafe-type-assertion",
   },
   {
     "file_path": "fixtures/basic/rules/no-unsafe-type-assertion/index.ts",
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "Original expression has type \`unknown\`.",
-        "range": {
-          "end": 165,
-          "pos": 160,
-        },
-      },
-      {
-        "label": "Asserted type is \`any\`.",
-        "range": {
-          "end": 172,
-          "pos": 169,
-        },
-      },
-    ],
     "message": {
       "description": "Unsafe assertion to \`any\` detected.",
-      "help": "Consider using a more specific type to ensure safety.",
+      "help": "The original expression has type \`unknown\`, and the assertion changes it to \`any\`. Keep the original type or use \`unknown\` and narrow the value before use.",
       "id": "unsafeToAnyTypeAssertion",
     },
     "range": {
       "end": 172,
-      "pos": 166,
+      "pos": 160,
     },
     "rule": "no-unsafe-type-assertion",
   },
   {
     "file_path": "fixtures/basic/rules/no-unsafe-type-assertion/index.ts",
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "Original expression has type \`any\`.",
-        "range": {
-          "end": 172,
-          "pos": 160,
-        },
-      },
-      {
-        "label": "Asserted type is \`string\`.",
-        "range": {
-          "end": 182,
-          "pos": 176,
-        },
-      },
-    ],
     "message": {
       "description": "Unsafe assertion from \`any\` detected.",
-      "help": "Consider using type guards or a safer assertion.",
+      "help": "The original expression has type \`any\`, and the assertion changes it to \`string\`. Use a type guard to check the value before asserting its type.",
       "id": "unsafeOfAnyTypeAssertion",
     },
     "range": {
       "end": 182,
-      "pos": 173,
+      "pos": 160,
     },
     "rule": "no-unsafe-type-assertion",
   },
   {
     "file_path": "fixtures/basic/rules/no-unsafe-type-assertion/index.ts",
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "Original expression has type \`unknown\`.",
-        "range": {
-          "end": 282,
-          "pos": 277,
-        },
-      },
-      {
-        "label": "Asserted type is \`any\`.",
-        "range": {
-          "end": 289,
-          "pos": 286,
-        },
-      },
-    ],
     "message": {
       "description": "Unsafe assertion to \`any\` detected.",
-      "help": "Consider using a more specific type to ensure safety.",
+      "help": "The original expression has type \`unknown\`, and the assertion changes it to \`any\`. Keep the original type or use \`unknown\` and narrow the value before use.",
       "id": "unsafeToAnyTypeAssertion",
     },
     "range": {
       "end": 289,
-      "pos": 283,
+      "pos": 277,
     },
     "rule": "no-unsafe-type-assertion",
   },
@@ -2942,7 +2790,7 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
           },
         ],
         "message": {
-          "description": "Remove the default assignment.",
+          "description": "Remove the default value.",
           "id": "removeDefaultAssignment",
         },
       },
@@ -2951,58 +2799,28 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
   {
     "file_path": "fixtures/basic/rules/non-nullable-type-assertion-style/index.ts",
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "Original expression has type \`string | null\`.",
-        "range": {
-          "end": 191,
-          "pos": 186,
-        },
-      },
-      {
-        "label": "Asserted type is \`string\`.",
-        "range": {
-          "end": 201,
-          "pos": 195,
-        },
-      },
-    ],
     "message": {
       "description": "Unsafe type assertion: type 'string' is more narrow than the original type.",
+      "help": "The original expression has type \`string | null\`, and the assertion changes it to \`string\`. Use a type guard to narrow the value before asserting a more specific type.",
       "id": "unsafeTypeAssertion",
     },
     "range": {
       "end": 201,
-      "pos": 192,
+      "pos": 186,
     },
     "rule": "no-unsafe-type-assertion",
   },
   {
     "file_path": "fixtures/basic/rules/non-nullable-type-assertion-style/index.ts",
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "Original expression has type \`number | undefined\`.",
-        "range": {
-          "end": 266,
-          "pos": 261,
-        },
-      },
-      {
-        "label": "Asserted type is \`number\`.",
-        "range": {
-          "end": 276,
-          "pos": 270,
-        },
-      },
-    ],
     "message": {
       "description": "Unsafe type assertion: type 'number' is more narrow than the original type.",
+      "help": "The original expression has type \`number | undefined\`, and the assertion changes it to \`number\`. Use a type guard to narrow the value before asserting a more specific type.",
       "id": "unsafeTypeAssertion",
     },
     "range": {
       "end": 276,
-      "pos": 267,
+      "pos": 261,
     },
     "rule": "no-unsafe-type-assertion",
   },
@@ -3577,29 +3395,13 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
       },
     ],
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "This expression already has the type 'number'",
-        "range": {
-          "end": 173,
-          "pos": 131,
-        },
-      },
-      {
-        "label": "Casting it to 'number' is unnecessary",
-        "range": {
-          "end": 183,
-          "pos": 174,
-        },
-      },
-    ],
     "message": {
       "description": "This assertion is unnecessary since it does not change the type of the expression.",
       "id": "unnecessaryAssertion",
     },
     "range": {
       "end": 183,
-      "pos": 174,
+      "pos": 131,
     },
     "rule": "no-unnecessary-type-assertion",
   },
@@ -3944,7 +3746,7 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     },
     "range": {
       "end": 216,
-      "pos": 213,
+      "pos": 214,
     },
     "rule": "require-await",
     "suggestions": [
@@ -3968,29 +3770,14 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
   {
     "file_path": "fixtures/basic/rules/restrict-plus-operands/index.ts",
     "kind": 0,
-    "labeled_ranges": [
-      {
-        "label": "Assigned value has type \`any\`.",
-        "range": {
-          "end": 16,
-          "pos": 10,
-        },
-      },
-      {
-        "label": "Target is inferred as \`any\`.",
-        "range": {
-          "end": 7,
-          "pos": 4,
-        },
-      },
-    ],
     "message": {
       "description": "Unsafe assignment of an any value.",
+      "help": "Assigned value has type \`any\`, so the target is also inferred as \`any\`. Use a safely typed value or \`unknown\`, and narrow it before use.",
       "id": "anyAssignment",
     },
     "range": {
-      "end": 9,
-      "pos": 8,
+      "end": 16,
+      "pos": 4,
     },
     "rule": "no-unsafe-assignment",
   },
@@ -4216,12 +4003,12 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     "file_path": "fixtures/basic/rules/switch-exhaustiveness-check/index.ts",
     "kind": 0,
     "message": {
-      "description": "Function 'handleStatus' expected a return value.",
-      "id": "missingReturnValue",
+      "description": "Expected to return a value at the end of function 'handleStatus'.",
+      "id": "missingReturn",
     },
     "range": {
-      "end": 337,
-      "pos": 125,
+      "end": 146,
+      "pos": 134,
     },
     "rule": "consistent-return",
   },
@@ -4733,7 +4520,7 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     },
     "range": {
       "end": 264,
-      "pos": 261,
+      "pos": 262,
     },
     "rule": "require-await",
     "suggestions": [
@@ -5092,7 +4879,7 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     },
     "range": {
       "end": 264,
-      "pos": 261,
+      "pos": 262,
     },
     "rule": "require-await",
     "suggestions": [
@@ -5451,7 +5238,7 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     },
     "range": {
       "end": 264,
-      "pos": 261,
+      "pos": 262,
     },
     "rule": "require-await",
     "suggestions": [
@@ -5810,7 +5597,7 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     },
     "range": {
       "end": 264,
-      "pos": 261,
+      "pos": 262,
     },
     "rule": "require-await",
     "suggestions": [
@@ -5912,6 +5699,184 @@ exports[`TSGoLint E2E Snapshot Tests > should report an error if the tsconfig.js
 ]
 `;
 
+exports[`TSGoLint E2E Snapshot Tests > should report global diagnostics against each tsconfig (oxc-project/oxc#27499) 1`] = `
+[
+  {
+    "file_path": "<tmp>/a/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'Array'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/a/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'Boolean'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/a/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'CallableFunction'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/a/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'Function'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/a/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'IArguments'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/a/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'NewableFunction'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/a/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'Number'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/a/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'Object'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/a/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'RegExp'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/a/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'String'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/b/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'Array'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/b/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'Boolean'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/b/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'CallableFunction'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/b/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'Function'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/b/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'IArguments'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/b/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'NewableFunction'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/b/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'Number'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/b/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'Object'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/b/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'RegExp'.",
+      "id": "TS2318",
+    },
+  },
+  {
+    "file_path": "<tmp>/b/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'String'.",
+      "id": "TS2318",
+    },
+  },
+]
+`;
+
+exports[`TSGoLint E2E Snapshot Tests > should report global diagnostics discovered during checking against the tsconfig (oxc-project/oxc#27499) 1`] = `
+[
+  {
+    "file_path": "fixtures/global-and-declaration-diagnostics/checked-globals/tsconfig.json",
+    "kind": 1,
+    "message": {
+      "description": "Cannot find global type 'Disposable'.",
+      "id": "TS2318",
+    },
+  },
+]
+`;
+
 exports[`TSGoLint E2E Snapshot Tests > should report syntactic issues 1`] = `
 [
   {
@@ -5982,6 +5947,67 @@ exports[`TSGoLint E2E Snapshot Tests > should still report lint rule diagnostics
       "pos": 26,
     },
     "rule": "no-floating-promises",
+  },
+]
+`;
+
+exports[`TSGoLint E2E Snapshot Tests > should use a single range on the line targeted by existing disable comments 1`] = `
+[
+  {
+    "file_path": "fixtures/issue-oxc-27534/no-unnecessary-condition.ts",
+    "kind": 0,
+    "message": {
+      "description": "Unnecessary optional chain on a non-nullish value.",
+      "help": "The checked value has type \`string[]\`. Remove the optional chain; the value cannot be \`null\` or \`undefined\`.",
+      "id": "neverOptionalChain",
+    },
+    "range": {
+      "end": 212,
+      "pos": 133,
+    },
+    "rule": "no-unnecessary-condition",
+  },
+  {
+    "file_path": "fixtures/issue-oxc-27534/no-unsafe-assignment.ts",
+    "kind": 0,
+    "message": {
+      "description": "Unsafe assignment of an any value.",
+      "help": "Assigned value has type \`any\`, so the target is also inferred as \`any\`. Use a safely typed value or \`unknown\`, and narrow it before use.",
+      "id": "anyAssignment",
+    },
+    "range": {
+      "end": 196,
+      "pos": 110,
+    },
+    "rule": "no-unsafe-assignment",
+  },
+  {
+    "file_path": "fixtures/issue-oxc-27534/no-unsafe-return.ts",
+    "kind": 0,
+    "message": {
+      "description": "Unsafe return of a value of type \`any\`.",
+      "help": "Returned expression has type \`any\`; the function return type is \`string\`. Return a safely typed value or narrow the value before returning it.",
+      "id": "unsafeReturn",
+    },
+    "range": {
+      "end": 231,
+      "pos": 189,
+    },
+    "rule": "no-unsafe-return",
+  },
+  {
+    "file_path": "fixtures/issue-oxc-27534/no-unsafe-type-assertion.ts",
+    "kind": 0,
+    "message": {
+      "description": "Unsafe type assertion: type '{ id: number; name: string; }' is more narrow than the original type.",
+      "help": "The original expression has type \`{ id: string | number; name: string; }\`, and the assertion changes it to \`{ id: number; name: string; }\`. Use a type guard to narrow the value before asserting a more specific type.",
+      "id": "unsafeTypeAssertion",
+    },
+    "range": {
+      "end": 224,
+      "pos": 153,
+    },
+    "rule": "no-unsafe-type-assertion",
   },
 ]
 `;

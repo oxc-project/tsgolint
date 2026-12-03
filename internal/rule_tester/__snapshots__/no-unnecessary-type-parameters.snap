@@ -748,6 +748,21 @@ Message: Type parameter T is used only once in the function signature.
 ---
 
 [TestNoUnnecessaryTypeParameters/invalid-52 - 1]
+Diagnostic 1: sole (4:30 - 4:30)
+Message: Type parameter N is used only once in the function signature.
+   3 | 
+   4 | function f<P extends string, N>(p: P) {
+     |                              ~
+   5 |   return remap<P, N>(p, null!);
+  Label: This is the only usage of type parameter N in the signature. (5:19 - 5:19)
+   4 | function f<P extends string, N>(p: P) {
+   5 |   return remap<P, N>(p, null!);
+     |                   ^ This is the only usage of type parameter N in the signature.
+   6 | }
+  Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
+---
+
+[TestNoUnnecessaryTypeParameters/invalid-53 - 1]
 Diagnostic 1: sole (1:12 - 1:12)
 Message: Type parameter T is used only once in the function signature.
    1 | type Fn = <T>(value: unknown) => value is T;
@@ -758,7 +773,7 @@ Message: Type parameter T is used only once in the function signature.
   Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
 ---
 
-[TestNoUnnecessaryTypeParameters/invalid-53 - 1]
+[TestNoUnnecessaryTypeParameters/invalid-54 - 1]
 Diagnostic 1: sole (1:12 - 1:27)
 Message: Type parameter T is used only once in the function signature.
    1 | type Fn = <T extends string>() => `a${T}b`;
@@ -769,7 +784,7 @@ Message: Type parameter T is used only once in the function signature.
   Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
 ---
 
-[TestNoUnnecessaryTypeParameters/invalid-54 - 1]
+[TestNoUnnecessaryTypeParameters/invalid-55 - 1]
 Diagnostic 1: sole (2:51 - 2:51)
 Message: Type parameter V is used only once in the function signature.
    1 | 
@@ -784,7 +799,7 @@ Message: Type parameter V is used only once in the function signature.
   Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
 ---
 
-[TestNoUnnecessaryTypeParameters/invalid-55 - 1]
+[TestNoUnnecessaryTypeParameters/invalid-56 - 1]
 Diagnostic 1: sole (2:26 - 2:26)
 Message: Type parameter T is used only once in the function signature.
    1 | 
@@ -799,7 +814,7 @@ Message: Type parameter T is used only once in the function signature.
   Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
 ---
 
-[TestNoUnnecessaryTypeParameters/invalid-56 - 1]
+[TestNoUnnecessaryTypeParameters/invalid-57 - 1]
 Diagnostic 1: sole (3:11 - 3:11)
 Message: Type parameter T is used only once in the function signature.
    2 | interface StorageService {
@@ -814,7 +829,7 @@ Message: Type parameter T is used only once in the function signature.
   Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
 ---
 
-[TestNoUnnecessaryTypeParameters/invalid-57 - 1]
+[TestNoUnnecessaryTypeParameters/invalid-58 - 1]
 Diagnostic 1: sole (1:12 - 1:28)
 Message: Type parameter T is used only once in the function signature.
    1 | type Fn = <T extends keyof T>() => void;
@@ -825,7 +840,7 @@ Message: Type parameter T is used only once in the function signature.
   Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
 ---
 
-[TestNoUnnecessaryTypeParameters/invalid-58 - 1]
+[TestNoUnnecessaryTypeParameters/invalid-59 - 1]
 Diagnostic 1: sole (4:5 - 4:6)
 Message: Type parameter T1 is used only once in the function signature.
    3 | type Equal<X, Y> =
@@ -853,7 +868,7 @@ Message: Type parameter T2 is used only once in the function signature.
   Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
 ---
 
-[TestNoUnnecessaryTypeParameters/invalid-59 - 1]
+[TestNoUnnecessaryTypeParameters/invalid-60 - 1]
 Diagnostic 1: sole (2:12 - 2:24)
 Message: Type parameter T is used only once in the function signature.
    1 | 
@@ -868,7 +883,7 @@ Message: Type parameter T is used only once in the function signature.
   Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
 ---
 
-[TestNoUnnecessaryTypeParameters/invalid-60 - 1]
+[TestNoUnnecessaryTypeParameters/invalid-61 - 1]
 Diagnostic 1: sole (3:8 - 3:23)
 Message: Type parameter T is used only once in the function signature.
    2 | class Joiner {
@@ -883,37 +898,37 @@ Message: Type parameter T is used only once in the function signature.
   Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
 ---
 
-[TestNoUnnecessaryTypeParameters/invalid-61 - 1]
-Diagnostic 1: sole (2:15 - 2:39)
-Message: Type parameter T is used only once in the function signature.
-   1 | 
-   2 | function join<T extends string | number>(els: T[]) {
-     |               ~~~~~~~~~~~~~~~~~~~~~~~~~
-   3 |   return els.map(el => '' + el).join(',');
-  Label: This is the only usage of type parameter T in the signature. (2:47 - 2:47)
-   1 | 
-   2 | function join<T extends string | number>(els: T[]) {
-     |                                               ^ This is the only usage of type parameter T in the signature.
-   3 |   return els.map(el => '' + el).join(',');
-  Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
----
-
 [TestNoUnnecessaryTypeParameters/invalid-62 - 1]
 Diagnostic 1: sole (2:15 - 2:39)
 Message: Type parameter T is used only once in the function signature.
    1 | 
-   2 | function join<T extends string & number>(els: T[]) {
+   2 | function join<T extends string | number>(els: T[]) {
      |               ~~~~~~~~~~~~~~~~~~~~~~~~~
    3 |   return els.map(el => '' + el).join(',');
   Label: This is the only usage of type parameter T in the signature. (2:47 - 2:47)
    1 | 
-   2 | function join<T extends string & number>(els: T[]) {
+   2 | function join<T extends string | number>(els: T[]) {
      |                                               ^ This is the only usage of type parameter T in the signature.
    3 |   return els.map(el => '' + el).join(',');
   Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
 ---
 
 [TestNoUnnecessaryTypeParameters/invalid-63 - 1]
+Diagnostic 1: sole (2:15 - 2:39)
+Message: Type parameter T is used only once in the function signature.
+   1 | 
+   2 | function join<T extends string & number>(els: T[]) {
+     |               ~~~~~~~~~~~~~~~~~~~~~~~~~
+   3 |   return els.map(el => '' + el).join(',');
+  Label: This is the only usage of type parameter T in the signature. (2:47 - 2:47)
+   1 | 
+   2 | function join<T extends string & number>(els: T[]) {
+     |                                               ^ This is the only usage of type parameter T in the signature.
+   3 |   return els.map(el => '' + el).join(',');
+  Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
+---
+
+[TestNoUnnecessaryTypeParameters/invalid-64 - 1]
 Diagnostic 1: sole (2:15 - 2:51)
 Message: Type parameter T is used only once in the function signature.
    1 | 
@@ -928,7 +943,7 @@ Message: Type parameter T is used only once in the function signature.
   Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
 ---
 
-[TestNoUnnecessaryTypeParameters/invalid-64 - 1]
+[TestNoUnnecessaryTypeParameters/invalid-65 - 1]
 Diagnostic 1: sole (2:15 - 2:41)
 Message: Type parameter T is used only once in the function signature.
    1 | 
@@ -943,7 +958,7 @@ Message: Type parameter T is used only once in the function signature.
   Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
 ---
 
-[TestNoUnnecessaryTypeParameters/invalid-65 - 1]
+[TestNoUnnecessaryTypeParameters/invalid-66 - 1]
 Diagnostic 1: sole (2:15 - 2:59)
 Message: Type parameter T is used only once in the function signature.
    1 | 
@@ -958,7 +973,7 @@ Message: Type parameter T is used only once in the function signature.
   Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
 ---
 
-[TestNoUnnecessaryTypeParameters/invalid-66 - 1]
+[TestNoUnnecessaryTypeParameters/invalid-67 - 1]
 Diagnostic 1: sole (5:20 - 5:34)
 Message: Type parameter T is used only once in the function signature.
    4 | type C = string;
@@ -973,7 +988,7 @@ Message: Type parameter T is used only once in the function signature.
   Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
 ---
 
-[TestNoUnnecessaryTypeParameters/invalid-67 - 1]
+[TestNoUnnecessaryTypeParameters/invalid-68 - 1]
 Diagnostic 1: sole (6:20 - 6:48)
 Message: Type parameter T is used only once in the function signature.
    5 | type D = string;
@@ -985,5 +1000,191 @@ Message: Type parameter T is used only once in the function signature.
    6 | declare function f<T extends A extends B ? C : D>(): T | null;
      |                                                      ^ This is the only usage of type parameter T in the signature.
    7 |       
+  Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
+---
+
+[TestNoUnnecessaryTypeParameters/invalid-69 - 1]
+Diagnostic 1: sole (3:5 - 3:5)
+Message: Type parameter T is used only once in the function signature.
+   2 | declare class C {
+   3 |   m<T>(x: { self: C; arg: T }): void;
+     |     ~
+   4 | }
+  Label: This is the only usage of type parameter T in the signature. (3:27 - 3:27)
+   2 | declare class C {
+   3 |   m<T>(x: { self: C; arg: T }): void;
+     |                           ^ This is the only usage of type parameter T in the signature.
+   4 | }
+  Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
+---
+
+[TestNoUnnecessaryTypeParameters/invalid-70 - 1]
+Diagnostic 1: sole (1:22 - 1:43)
+Message: Type parameter T is used only once in the function signature.
+   1 | declare function foo<T extends () => number>(arg: T[]): void;
+     |                      ~~~~~~~~~~~~~~~~~~~~~~
+  Label: This is the only usage of type parameter T in the signature. (1:51 - 1:51)
+   1 | declare function foo<T extends () => number>(arg: T[]): void;
+     |                                                   ^ This is the only usage of type parameter T in the signature.
+  Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
+---
+
+[TestNoUnnecessaryTypeParameters/invalid-71 - 1]
+Diagnostic 1: sole (2:22 - 2:40)
+Message: Type parameter T is used only once in the function signature.
+   1 | interface Foo { a: string; b: number; }
+   2 | declare function foo<T extends keyof Foo>(arg: T[]): void;
+     |                      ~~~~~~~~~~~~~~~~~~~
+  Label: This is the only usage of type parameter T in the signature. (2:48 - 2:48)
+   1 | interface Foo { a: string; b: number; }
+   2 | declare function foo<T extends keyof Foo>(arg: T[]): void;
+     |                                                ^ This is the only usage of type parameter T in the signature.
+  Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
+---
+
+[TestNoUnnecessaryTypeParameters/invalid-72 - 1]
+Diagnostic 1: sole (1:22 - 1:41)
+Message: Type parameter T is used only once in the function signature.
+   1 | declare function foo<T extends () => void>(arg: T | string): void;
+     |                      ~~~~~~~~~~~~~~~~~~~~
+  Label: This is the only usage of type parameter T in the signature. (1:49 - 1:49)
+   1 | declare function foo<T extends () => void>(arg: T | string): void;
+     |                                                 ^ This is the only usage of type parameter T in the signature.
+  Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
+---
+
+[TestNoUnnecessaryTypeParameters/invalid-73 - 1]
+Diagnostic 1: sole (3:22 - 3:36)
+Message: Type parameter T is used only once in the function signature.
+   2 | interface B { y: string; shared: string; }
+   3 | declare function foo<T extends A | B>(k: keyof T): void;
+     |                      ~~~~~~~~~~~~~~~
+  Label: This is the only usage of type parameter T in the signature. (3:48 - 3:48)
+   2 | interface B { y: string; shared: string; }
+   3 | declare function foo<T extends A | B>(k: keyof T): void;
+     |                                                ^ This is the only usage of type parameter T in the signature.
+  Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
+---
+
+[TestNoUnnecessaryTypeParameters/invalid-74 - 1]
+Diagnostic 1: sole (2:22 - 2:44)
+Message: Type parameter T is used only once in the function signature.
+   1 | class Foo {}
+   2 | declare function bar<T extends new () => Foo>(arg: T[]): void;
+     |                      ~~~~~~~~~~~~~~~~~~~~~~~
+  Label: This is the only usage of type parameter T in the signature. (2:52 - 2:52)
+   1 | class Foo {}
+   2 | declare function bar<T extends new () => Foo>(arg: T[]): void;
+     |                                                    ^ This is the only usage of type parameter T in the signature.
+  Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
+---
+
+[TestNoUnnecessaryTypeParameters/invalid-75 - 1]
+Diagnostic 1: sole (1:22 - 1:52)
+Message: Type parameter T is used only once in the function signature.
+   1 | declare function foo<T extends () => Promise<string>>(arg: T extends () => Promise<infer R> ? R : never): void;
+     |                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  Label: This is the only usage of type parameter T in the signature. (1:60 - 1:60)
+   1 | declare function foo<T extends () => Promise<string>>(arg: T extends () => Promise<infer R> ? R : never): void;
+     |                                                            ^ This is the only usage of type parameter T in the signature.
+  Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
+---
+
+[TestNoUnnecessaryTypeParameters/invalid-76 - 1]
+Diagnostic 1: sole (1:22 - 1:48)
+Message: Type parameter T is used only once in the function signature.
+   1 | declare function foo<T extends readonly string[]>(x: T[]): void;
+     |                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  Label: This is the only usage of type parameter T in the signature. (1:54 - 1:54)
+   1 | declare function foo<T extends readonly string[]>(x: T[]): void;
+     |                                                      ^ This is the only usage of type parameter T in the signature.
+  Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
+---
+
+[TestNoUnnecessaryTypeParameters/invalid-77 - 1]
+Diagnostic 1: sole (1:22 - 1:46)
+Message: Type parameter T is used only once in the function signature.
+   1 | declare function foo<T extends string | number>(arg: [T?]): void;
+     |                      ~~~~~~~~~~~~~~~~~~~~~~~~~
+  Label: This is the only usage of type parameter T in the signature. (1:55 - 1:55)
+   1 | declare function foo<T extends string | number>(arg: [T?]): void;
+     |                                                       ^ This is the only usage of type parameter T in the signature.
+  Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
+---
+
+[TestNoUnnecessaryTypeParameters/invalid-78 - 1]
+Diagnostic 1: sole (1:22 - 1:41)
+Message: Type parameter T is used only once in the function signature.
+   1 | declare function foo<T extends () => void>(arg: [T?]): void;
+     |                      ~~~~~~~~~~~~~~~~~~~~
+  Label: This is the only usage of type parameter T in the signature. (1:50 - 1:50)
+   1 | declare function foo<T extends () => void>(arg: [T?]): void;
+     |                                                  ^ This is the only usage of type parameter T in the signature.
+  Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
+---
+
+[TestNoUnnecessaryTypeParameters/invalid-79 - 1]
+Diagnostic 1: sole (1:22 - 1:37)
+Message: Type parameter T is used only once in the function signature.
+   1 | declare function foo<T extends string>(arg: [T?]): void;
+     |                      ~~~~~~~~~~~~~~~~
+  Label: This is the only usage of type parameter T in the signature. (1:46 - 1:46)
+   1 | declare function foo<T extends string>(arg: [T?]): void;
+     |                                              ^ This is the only usage of type parameter T in the signature.
+  Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
+---
+
+[TestNoUnnecessaryTypeParameters/invalid-80 - 1]
+Diagnostic 1: sole (1:28 - 1:28)
+Message: Type parameter T is used only once in the function signature.
+   1 | declare function takeArray<T>(input: Array<T>): void;
+     |                            ~
+  Label: This is the only usage of type parameter T in the signature. (1:44 - 1:44)
+   1 | declare function takeArray<T>(input: Array<T>): void;
+     |                                            ^ This is the only usage of type parameter T in the signature.
+  Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
+---
+
+[TestNoUnnecessaryTypeParameters/invalid-81 - 1]
+Diagnostic 1: sole (1:36 - 1:36)
+Message: Type parameter T is used only once in the function signature.
+   1 | declare function makeReadonlyArray<T>(): ReadonlyArray<T>;
+     |                                    ~
+  Label: This is the only usage of type parameter T in the signature. (1:56 - 1:56)
+   1 | declare function makeReadonlyArray<T>(): ReadonlyArray<T>;
+     |                                                        ^ This is the only usage of type parameter T in the signature.
+  Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
+---
+
+[TestNoUnnecessaryTypeParameters/invalid-82 - 1]
+Diagnostic 1: sole (1:37 - 1:37)
+Message: Type parameter T is used only once in the function signature.
+   1 | declare function takeQualifiedArray<T>(input: globalThis.Array<T>): void;
+     |                                     ~
+  Label: This is the only usage of type parameter T in the signature. (1:64 - 1:64)
+   1 | declare function takeQualifiedArray<T>(input: globalThis.Array<T>): void;
+     |                                                                ^ This is the only usage of type parameter T in the signature.
+  Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
+---
+
+[TestNoUnnecessaryTypeParameters/invalid-83 - 1]
+Diagnostic 1: sole (1:45 - 1:45)
+Message: Type parameter T is used only once in the function signature.
+   1 | declare function takeQualifiedReadonlyArray<T>(input: globalThis.ReadonlyArray<T>): void;
+     |                                             ~
+  Label: This is the only usage of type parameter T in the signature. (1:80 - 1:80)
+   1 | declare function takeQualifiedReadonlyArray<T>(input: globalThis.ReadonlyArray<T>): void;
+     |                                                                                ^ This is the only usage of type parameter T in the signature.
+  Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
+---
+
+[TestNoUnnecessaryTypeParameters/invalid-84 - 1]
+Diagnostic 1: sole (1:45 - 1:45)
+Message: Type parameter T is used only once in the function signature.
+   1 | declare function makeQualifiedReadonlyArray<T>(): globalThis.ReadonlyArray<T>;
+     |                                             ~
+  Label: This is the only usage of type parameter T in the signature. (1:76 - 1:76)
+   1 | declare function makeQualifiedReadonlyArray<T>(): globalThis.ReadonlyArray<T>;
+     |                                                                            ^ This is the only usage of type parameter T in the signature.
   Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
 ---

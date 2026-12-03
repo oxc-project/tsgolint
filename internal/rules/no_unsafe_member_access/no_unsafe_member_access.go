@@ -92,13 +92,17 @@ var NoUnsafeMemberAccessRule = rule.Rule{
 			parent := node.Parent
 			for !ast.IsSourceFile(parent) {
 				// ignore MemberExpressions with ancestors of type `TSClassImplements` or `TSInterfaceHeritage`
-				if ast.IsHeritageClause(parent) {
+				if ast.IsHeritageClause(parent) && (parent.AsHeritageClause().Token == ast.KindImplementsKeyword || ast.IsInterfaceDeclaration(parent.Parent)) {
 					return stateSafe
 				}
 				parent = parent.Parent
 			}
 
 			expression := node.Expression()
+			// Parentheses end an optional chain, so `(a?.b).c` is a separate ChainExpression in ESTree.
+			if inner := ast.SkipParentheses(expression); !ast.IsOptionalChain(inner) {
+				expression = inner
+			}
 			if ast.IsAccessExpression(expression) {
 				objectState := checkMemberExpression(expression)
 				if objectState == stateUnsafe {

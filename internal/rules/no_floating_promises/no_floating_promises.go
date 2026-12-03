@@ -92,17 +92,18 @@ var NoFloatingPromisesRule = rule.Rule{
 
 		addAwait := func(
 			expression *ast.Expression,
-			node *ast.ExpressionStatement,
+			node *ast.Node,
+			rawExpression *ast.Expression,
 		) []rule.RuleFix {
 			if ast.IsVoidExpression(expression) {
 				voidTokenRange := scanner.GetRangeOfTokenAtPosition(ctx.SourceFile, expression.Pos())
 				return []rule.RuleFix{rule.RuleFixReplaceRange(voidTokenRange, "await")}
 			}
-			if isHigherPrecedenceThanUnary(node.Expression) {
-				return []rule.RuleFix{rule.RuleFixInsertBefore(ctx.SourceFile, &node.Node, "await ")}
+			if isHigherPrecedenceThanUnary(rawExpression) {
+				return []rule.RuleFix{rule.RuleFixInsertBefore(ctx.SourceFile, node, "await ")}
 			}
 			return []rule.RuleFix{
-				rule.RuleFixInsertBefore(ctx.SourceFile, &node.Node, "await ("),
+				rule.RuleFixInsertBefore(ctx.SourceFile, node, "await ("),
 				rule.RuleFixInsertAfter(expression, ")"),
 			}
 		}
@@ -219,7 +220,7 @@ var NoFloatingPromisesRule = rule.Rule{
 				callExpression.Expression,
 				opts.AllowForKnownSafeCalls,
 				ctx.Program,
-				t,
+				ctx.TypeChecker,
 			) {
 				return true
 			}
@@ -232,11 +233,12 @@ var NoFloatingPromisesRule = rule.Rule{
 		}
 
 		isAsyncIife := func(node *ast.ExpressionStatement) bool {
-			if !ast.IsCallExpression(node.Expression) {
+			expression := ast.SkipParentheses(node.Expression)
+			if !ast.IsCallExpression(expression) || ast.IsOptionalChain(expression) {
 				return false
 			}
 
-			callee := ast.SkipParentheses(node.Expression.AsCallExpression().Expression)
+			callee := ast.SkipParentheses(expression.AsCallExpression().Expression)
 
 			return ast.IsArrowFunction(callee) || ast.IsFunctionExpression(callee)
 		}
@@ -259,8 +261,10 @@ var NoFloatingPromisesRule = rule.Rule{
 			nonFunctionHandler *ast.Node
 		}
 
-		var isUnhandledPromise func(node *ast.Node) *unhandledPromise
-		isUnhandledPromise = func(node *ast.Node) *unhandledPromise {
+		var isUnhandledPromise func(node *ast.Node, isRoot bool) *unhandledPromise
+		isUnhandledPromise = func(node *ast.Node, isRoot bool) *unhandledPromise {
+			node = ast.SkipParentheses(node)
+
 			if ast.IsAssignmentExpression(node, false) {
 				return nil
 			}
@@ -271,16 +275,16 @@ var NoFloatingPromisesRule = rule.Rule{
 				// Any child in a comma expression could return a potentially unhandled
 				// promise, so we check them all regardless of whether the final returned
 				// value is promise-like.
-				if result := isUnhandledPromise(expr.Left); result != nil {
+				if result := isUnhandledPromise(expr.Left, false); result != nil {
 					return result
 				}
-				return isUnhandledPromise(expr.Right)
+				return isUnhandledPromise(expr.Right, false)
 			}
 
 			if !opts.IgnoreVoid && ast.IsVoidExpression(node) {
 				// Similarly, a `void` expression always returns undefined, so we need to
 				// see what's inside it without checking the type of the overall expression.
-				return isUnhandledPromise(node.Expression())
+				return isUnhandledPromise(node.Expression(), false)
 			}
 
 			// Check the type. At this point it can't be unhandled if it isn't a promise
@@ -305,16 +309,19 @@ var NoFloatingPromisesRule = rule.Rule{
 			}
 
 			if ast.IsCallExpression(node) {
+				// Upstream wraps a nested optional chain in a ChainExpression, which it never treats as a handled call.
+				if !isRoot && ast.IsOptionalChain(node) && ast.IsOutermostOptionalChain(node) {
+					return &unhandledPromise{node: node, t: t}
+				}
+
 				// If the outer expression is a call, a `.catch()` or `.then()` with
 				// rejection handler handles the promise.
 
 				callExpr := node.AsCallExpression()
-				callee := callExpr.Expression
-				if ast.IsAccessExpression(callee) {
-					// TODO(port): getStaticMemberAccessValue -> GetAccessedPropertyName is an
-					// enhancement, we should probably add tests for it
-					// const methodName = getStaticMemberAccessValue(callee, context);
-					methodName, _ := checker.Checker_getAccessedPropertyName(ctx.TypeChecker, callee)
+				callee := ast.SkipParentheses(callExpr.Expression)
+				// A parenthesized optional chain is a ChainExpression callee upstream, not a member access.
+				if ast.IsAccessExpression(callee) && (callee == callExpr.Expression || !ast.IsOptionalChain(callee)) {
+					methodName, _ := utils.GetStaticMemberAccessValue(ctx.TypeChecker, callee)
 
 					if methodName == "catch" && len(callExpr.Arguments.Nodes) >= 1 {
 						if !isKnownArgumentAt(callExpr.Arguments, 0) {
@@ -345,7 +352,7 @@ var NoFloatingPromisesRule = rule.Rule{
 					// `x.finally()` is transparent to resolution of the promise, so check `x`.
 					// ("object" in this context is the `x` in `x.finally()`)
 					if methodName == "finally" {
-						result := isUnhandledPromise(callee.Expression())
+						result := isUnhandledPromise(callee.Expression(), false)
 						if result == nil {
 							return nil
 						}
@@ -363,18 +370,18 @@ var NoFloatingPromisesRule = rule.Rule{
 				expr := node.AsConditionalExpression()
 				// We must be getting the promise-like value from one of the branches of the
 				// ternary. Check them directly.
-				if result := isUnhandledPromise(expr.WhenFalse); result != nil {
+				if result := isUnhandledPromise(expr.WhenFalse, false); result != nil {
 					return result
 				}
-				return isUnhandledPromise(expr.WhenTrue)
+				return isUnhandledPromise(expr.WhenTrue, false)
 			}
 
 			if ast.IsLogicalOrCoalescingBinaryExpression(node) {
 				expr := node.AsBinaryExpression()
-				if result := isUnhandledPromise(expr.Left); result != nil {
+				if result := isUnhandledPromise(expr.Left, false); result != nil {
 					return result
 				}
-				return isUnhandledPromise(expr.Right)
+				return isUnhandledPromise(expr.Right, false)
 			}
 
 			// Anything else is unhandled.
@@ -408,6 +415,70 @@ var NoFloatingPromisesRule = rule.Rule{
 			}
 		}
 
+		checkNode := func(node *ast.Node, rawExpression *ast.Expression, isRoot bool) {
+			expression := ast.SkipParentheses(rawExpression)
+
+			if isKnownSafePromiseReturn(expression) {
+				return
+			}
+
+			result := isUnhandledPromise(expression, isRoot)
+
+			if result == nil {
+				return
+			}
+			if result.promiseArray {
+				var msg rule.RuleMessage
+				if opts.IgnoreVoid {
+					msg = buildFloatingPromiseArrayVoidMessage()
+				} else {
+					msg = buildFloatingPromiseArrayMessage()
+				}
+				ctx.ReportDiagnostic(buildDiagnostic(result, msg))
+			} else if opts.IgnoreVoid {
+				var msg rule.RuleMessage
+				if result.nonFunctionHandler != nil {
+					msg = buildFloatingUselessRejectionHandlerVoidMessage()
+				} else {
+					msg = buildFloatingVoidMessage()
+				}
+
+				ctx.ReportDiagnosticWithSuggestions(buildDiagnostic(result, msg), func() []rule.RuleSuggestion {
+					return []rule.RuleSuggestion{
+						{
+							Message: buildFloatingFixVoidMessage(),
+							FixesArr: func() []rule.RuleFix {
+								if isHigherPrecedenceThanUnary(rawExpression) {
+									return []rule.RuleFix{rule.RuleFixInsertBefore(ctx.SourceFile, node, "void ")}
+								}
+								return []rule.RuleFix{
+									rule.RuleFixInsertBefore(ctx.SourceFile, node, "void ("),
+									rule.RuleFixInsertAfter(expression, ")"),
+								}
+							}(),
+						},
+						{
+							Message:  buildFloatingFixAwaitMessage(),
+							FixesArr: addAwait(expression, node, rawExpression),
+						},
+					}
+				})
+			} else {
+				var msg rule.RuleMessage
+				if result.nonFunctionHandler != nil {
+					msg = buildFloatingUselessRejectionHandlerMessage()
+				} else {
+					msg = buildFloatingMessage()
+				}
+				ctx.ReportDiagnosticWithSuggestions(buildDiagnostic(result, msg), func() []rule.RuleSuggestion {
+					return []rule.RuleSuggestion{{
+						Message:  buildFloatingFixAwaitMessage(),
+						FixesArr: addAwait(expression, node, rawExpression),
+					}}
+				})
+			}
+		}
+
 		return rule.RuleListeners{
 			ast.KindExpressionStatement: func(node *ast.Node) {
 				exprStatement := node.AsExpressionStatement()
@@ -416,66 +487,12 @@ var NoFloatingPromisesRule = rule.Rule{
 					return
 				}
 
-				expression := ast.SkipParentheses(exprStatement.Expression)
-
-				if isKnownSafePromiseReturn(expression) {
-					return
-				}
-
-				result := isUnhandledPromise(expression)
-
-				if result == nil {
-					return
-				}
-				if result.promiseArray {
-					var msg rule.RuleMessage
-					if opts.IgnoreVoid {
-						msg = buildFloatingPromiseArrayVoidMessage()
-					} else {
-						msg = buildFloatingPromiseArrayMessage()
-					}
-					ctx.ReportDiagnostic(buildDiagnostic(result, msg))
-				} else if opts.IgnoreVoid {
-					var msg rule.RuleMessage
-					if result.nonFunctionHandler != nil {
-						msg = buildFloatingUselessRejectionHandlerVoidMessage()
-					} else {
-						msg = buildFloatingVoidMessage()
-					}
-
-					ctx.ReportDiagnosticWithSuggestions(buildDiagnostic(result, msg), func() []rule.RuleSuggestion {
-						return []rule.RuleSuggestion{
-							{
-								Message: buildFloatingFixVoidMessage(),
-								FixesArr: func() []rule.RuleFix {
-									if isHigherPrecedenceThanUnary(exprStatement.Expression) {
-										return []rule.RuleFix{rule.RuleFixInsertBefore(ctx.SourceFile, node, "void ")}
-									}
-									return []rule.RuleFix{
-										rule.RuleFixInsertBefore(ctx.SourceFile, node, "void ("),
-										rule.RuleFixInsertAfter(expression, ")"),
-									}
-								}(),
-							},
-							{
-								Message:  buildFloatingFixAwaitMessage(),
-								FixesArr: addAwait(expression, exprStatement),
-							},
-						}
-					})
-				} else {
-					var msg rule.RuleMessage
-					if result.nonFunctionHandler != nil {
-						msg = buildFloatingUselessRejectionHandlerMessage()
-					} else {
-						msg = buildFloatingMessage()
-					}
-					ctx.ReportDiagnosticWithSuggestions(buildDiagnostic(result, msg), func() []rule.RuleSuggestion {
-						return []rule.RuleSuggestion{{
-							Message:  buildFloatingFixAwaitMessage(),
-							FixesArr: addAwait(expression, exprStatement),
-						}}
-					})
+				checkNode(node, exprStatement.Expression, true)
+			},
+			ast.KindArrowFunction: func(node *ast.Node) {
+				body := node.Body()
+				if ast.IsVoidExpression(ast.SkipParentheses(body)) {
+					checkNode(body, body, false)
 				}
 			},
 		}

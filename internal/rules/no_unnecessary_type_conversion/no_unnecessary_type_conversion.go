@@ -64,6 +64,7 @@ var NoUnnecessaryTypeConversionRule = rule.Rule{
 		}
 
 		isEmptyStringLiteral := func(node *ast.Node) bool {
+			node = ast.SkipParentheses(node)
 			return ast.IsStringLiteral(node) && node.AsStringLiteral().Text == ""
 		}
 
@@ -191,35 +192,37 @@ var NoUnnecessaryTypeConversionRule = rule.Rule{
 
 		reportBinaryPlus := func(node *ast.Node) {
 			expr := node.AsBinaryExpression()
+			left := ast.SkipParentheses(expr.Left)
+			right := ast.SkipParentheses(expr.Right)
 
-			if isEmptyStringLiteral(expr.Right) {
-				leftType := utils.GetConstrainedTypeAtLocation(ctx.TypeChecker, expr.Left)
+			if isEmptyStringLiteral(right) {
+				leftType := ctx.TypeChecker.GetTypeAtLocation(left)
 				if doesUnderlyingTypeMatchFlag(leftType, checker.TypeFlagsStringLike) {
 					ctx.ReportDiagnosticWithSuggestions(
 						buildUnnecessaryTypeConversionDiagnostic(
-							core.NewTextRange(expr.Left.End(), node.End()),
-							utils.TrimNodeTextRange(ctx.SourceFile, expr.Left),
+							core.NewTextRange(left.End(), node.End()),
+							utils.TrimNodeTextRange(ctx.SourceFile, left),
 							ctx.TypeChecker.TypeToString(leftType),
 						),
 						func() []rule.RuleSuggestion {
-							return buildSuggestions(node, "string", expr.Left)
+							return buildSuggestions(node, "string", left)
 						})
 				}
 				return
 			}
 
-			if isEmptyStringLiteral(expr.Left) {
-				rightType := utils.GetConstrainedTypeAtLocation(ctx.TypeChecker, expr.Right)
+			if isEmptyStringLiteral(left) {
+				rightType := ctx.TypeChecker.GetTypeAtLocation(right)
 				if doesUnderlyingTypeMatchFlag(rightType, checker.TypeFlagsStringLike) {
-					rightStart := utils.TrimNodeTextRange(ctx.SourceFile, expr.Right).Pos()
+					rightStart := utils.TrimNodeTextRange(ctx.SourceFile, right).Pos()
 					ctx.ReportDiagnosticWithSuggestions(
 						buildUnnecessaryTypeConversionDiagnostic(
 							core.NewTextRange(utils.TrimNodeTextRange(ctx.SourceFile, node).Pos(), rightStart),
-							utils.TrimNodeTextRange(ctx.SourceFile, expr.Right),
+							utils.TrimNodeTextRange(ctx.SourceFile, right),
 							ctx.TypeChecker.TypeToString(rightType),
 						),
 						func() []rule.RuleSuggestion {
-							return buildSuggestions(node, "string", expr.Right)
+							return buildSuggestions(node, "string", right)
 						},
 					)
 				}
@@ -235,7 +238,7 @@ var NoUnnecessaryTypeConversionRule = rule.Rule{
 				return
 			}
 
-			leftType := utils.GetConstrainedTypeAtLocation(ctx.TypeChecker, expr.Left)
+			leftType := ctx.TypeChecker.GetTypeAtLocation(expr.Left)
 			if !doesUnderlyingTypeMatchFlag(leftType, checker.TypeFlagsStringLike) {
 				return
 			}
@@ -271,11 +274,11 @@ var NoUnnecessaryTypeConversionRule = rule.Rule{
 		}
 
 		reportBuiltInConversionCall := func(node *ast.CallExpression) {
-			if !ast.IsIdentifier(node.Expression) || len(node.Arguments.Nodes) != 1 {
+			callee := ast.SkipParentheses(node.Expression)
+			if !ast.IsIdentifier(callee) || len(node.Arguments.Nodes) != 1 {
 				return
 			}
 
-			callee := node.Expression
 			arg := node.Arguments.Nodes[0]
 			if ast.IsSpreadElement(arg) {
 				return
@@ -306,6 +309,12 @@ var NoUnnecessaryTypeConversionRule = rule.Rule{
 			}
 
 			if !ok {
+				return
+			}
+
+			if symbol := ctx.TypeChecker.GetSymbolAtLocation(callee); symbol != nil && utils.Some(symbol.Declarations, func(declaration *ast.Node) bool {
+				return ast.GetSourceFileOfNode(declaration) == ctx.SourceFile
+			}) {
 				return
 			}
 
@@ -353,7 +362,7 @@ var NoUnnecessaryTypeConversionRule = rule.Rule{
 
 			ctx.ReportDiagnosticWithSuggestions(
 				buildUnnecessaryTypeConversionDiagnostic(
-					core.NewTextRange(memberExpr.Name().Pos(), node.AsNode().End()),
+					utils.TrimNodeTextRange(ctx.SourceFile, memberExpr.Name()).WithEnd(node.AsNode().End()),
 					utils.TrimNodeTextRange(ctx.SourceFile, memberExpr.Expression),
 					ctx.TypeChecker.TypeToString(objectType),
 				),
@@ -369,7 +378,7 @@ var NoUnnecessaryTypeConversionRule = rule.Rule{
 				return
 			}
 
-			argType := utils.GetConstrainedTypeAtLocation(ctx.TypeChecker, expr.Operand)
+			argType := ctx.TypeChecker.GetTypeAtLocation(expr.Operand)
 			if !doesUnderlyingTypeMatchFlag(argType, checker.TypeFlagsNumberLike) {
 				return
 			}
@@ -391,15 +400,15 @@ var NoUnnecessaryTypeConversionRule = rule.Rule{
 
 		reportDoubleBang := func(node *ast.Node) {
 			expr := node.AsPrefixUnaryExpression()
+			outerNode := ast.WalkUpParenthesizedExpressions(node.Parent)
 			if expr.Operator != ast.KindExclamationToken ||
-				!ast.IsPrefixUnaryExpression(node.Parent) ||
-				node.Parent.AsPrefixUnaryExpression().Operator != ast.KindExclamationToken ||
-				node.Parent.AsPrefixUnaryExpression().Operand != node {
+				!ast.IsPrefixUnaryExpression(outerNode) ||
+				outerNode.AsPrefixUnaryExpression().Operator != ast.KindExclamationToken ||
+				ast.SkipParentheses(outerNode.AsPrefixUnaryExpression().Operand) != node {
 				return
 			}
 
-			outerNode := node.Parent
-			argType := utils.GetConstrainedTypeAtLocation(ctx.TypeChecker, expr.Operand)
+			argType := ctx.TypeChecker.GetTypeAtLocation(expr.Operand)
 			if !doesUnderlyingTypeMatchFlag(argType, checker.TypeFlagsBooleanLike) {
 				return
 			}
@@ -420,19 +429,19 @@ var NoUnnecessaryTypeConversionRule = rule.Rule{
 
 		reportDoubleTilde := func(node *ast.Node) {
 			expr := node.AsPrefixUnaryExpression()
+			outerNode := ast.WalkUpParenthesizedExpressions(node.Parent)
 			if expr.Operator != ast.KindTildeToken ||
-				!ast.IsPrefixUnaryExpression(node.Parent) ||
-				node.Parent.AsPrefixUnaryExpression().Operator != ast.KindTildeToken ||
-				node.Parent.AsPrefixUnaryExpression().Operand != node {
+				!ast.IsPrefixUnaryExpression(outerNode) ||
+				outerNode.AsPrefixUnaryExpression().Operator != ast.KindTildeToken ||
+				ast.SkipParentheses(outerNode.AsPrefixUnaryExpression().Operand) != node {
 				return
 			}
 
-			argType := utils.GetConstrainedTypeAtLocation(ctx.TypeChecker, expr.Operand)
+			argType := ctx.TypeChecker.GetTypeAtLocation(expr.Operand)
 			if !isAllNumberLiteralIntegers(argType) {
 				return
 			}
 
-			outerNode := node.Parent
 			outerStart := utils.TrimNodeTextRange(ctx.SourceFile, outerNode).Pos()
 			innerStart := utils.TrimNodeTextRange(ctx.SourceFile, node).Pos()
 			ctx.ReportDiagnosticWithSuggestions(

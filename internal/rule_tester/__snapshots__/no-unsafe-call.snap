@@ -198,3 +198,21 @@ Message: Unsafe call of a(n) `Function` typed value.
      | ~~~~~~
    7 |       
 ---
+
+[TestNoUnsafeCallRule/invalid-21 - 1]
+Diagnostic 1: unsafeCall (4:3 - 4:5)
+Message: Unsafe call of a(n) `any` typed value.
+   3 | (
+   4 |   run
+     |   ~~~
+   5 | )();
+---
+
+[TestNoUnsafeCallRule/invalid-22 - 1]
+Diagnostic 1: unsafeTemplateTag (4:3 - 4:5)
+Message: Unsafe use of a(n) `any` typed template tag.
+   3 | (
+   4 |   tag
+     |   ~~~
+   5 | )`template`;
+---

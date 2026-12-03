@@ -6,7 +6,6 @@ import (
 	"github.com/microsoft/typescript-go/shim/ast"
 	"github.com/microsoft/typescript-go/shim/checker"
 	"github.com/microsoft/typescript-go/shim/core"
-	"github.com/microsoft/typescript-go/shim/scanner"
 	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
@@ -26,36 +25,28 @@ func buildUnsafeReturnAssignmentMessage(sender, receiver string) rule.RuleMessag
 func buildUnsafeReturnThisMessage(t string) rule.RuleMessage {
 	return rule.RuleMessage{
 		Id:          "unsafeReturnThis",
-		Description: fmt.Sprintf("Unsafe return of a value of type `%v`. `this` is typed as `any`.", t),
-		Help:        "You can try to fix this by turning on the `noImplicitThis` compiler option, or adding a `this` parameter to the function.",
+		Description: fmt.Sprintf("Unsafe return of a value of type %v. `this` is typed as `any`.", t),
+		Help:        "Enable `noImplicitThis` or add an explicit `this` parameter to the function.",
 	}
 }
 
 func buildUnsafeReturnDiagnostic(
 	message rule.RuleMessage,
-	primaryRange core.TextRange,
-	returnedRange core.TextRange,
+	reportRange core.TextRange,
 	returnedType string,
-	expectedRange *core.TextRange,
 	expectedType string,
 ) rule.RuleDiagnostic {
-	diagnostic := rule.RuleDiagnostic{
-		Range:   primaryRange,
-		Message: message,
-		LabeledRanges: []rule.RuleLabeledRange{
-			{
-				Label: fmt.Sprintf("Returned expression has type `%s`.", returnedType),
-				Range: returnedRange,
-			},
-		},
+	help := fmt.Sprintf("Returned expression has type `%s`.", returnedType)
+	if expectedType != "" {
+		help = fmt.Sprintf("Returned expression has type `%s`; the function return type is `%s`.", returnedType, expectedType)
 	}
-	if expectedRange != nil {
-		diagnostic.LabeledRanges = append(diagnostic.LabeledRanges, rule.RuleLabeledRange{
-			Label: fmt.Sprintf("Function expects return type `%s`.", expectedType),
-			Range: *expectedRange,
-		})
+	if message.Help != "" {
+		help += " " + message.Help
+	} else {
+		help += " Return a safely typed value or narrow the value before returning it."
 	}
-	return diagnostic
+	message.Help = help
+	return rule.RuleDiagnostic{Range: reportRange, Message: message}
 }
 
 func renderReturnType(typeChecker *checker.Checker, t *checker.Type) string {
@@ -76,23 +67,24 @@ var NoUnsafeReturnRule = rule.Rule{
 
 		checkReturn := func(
 			returnNode *ast.Node,
-			primaryRange core.TextRange,
+			reportingNode *ast.Node,
 		) {
-			t := ctx.TypeChecker.GetTypeAtLocation(returnNode)
-
-			anyType := utils.DiscriminateAnyType(
-				t,
-				ctx.TypeChecker,
-				ctx.Program,
-				returnNode,
-			)
 			functionNode := utils.GetParentFunctionNode(returnNode)
 			if functionNode == nil {
 				return
 			}
 
+			returnNodeType := ctx.TypeChecker.GetTypeAtLocation(returnNode)
+
+			anyType := utils.DiscriminateAnyType(
+				returnNodeType,
+				ctx.TypeChecker,
+				ctx.Program,
+				returnNode,
+			)
+
 			// function has an explicit return type, so ensure it's a safe return
-			returnNodeType := utils.GetConstrainedTypeAtLocation(ctx.TypeChecker, returnNode)
+			constrainedReturnNodeType := utils.GetConstrainedTypeAtLocation(ctx.TypeChecker, returnNode)
 
 			// function expressions will not have their return type modified based on receiver typing
 			// so we have to use the contextual typing in these cases, i.e.
@@ -108,31 +100,21 @@ var NoUnsafeReturnRule = rule.Rule{
 				functionType = ctx.TypeChecker.GetTypeAtLocation(functionNode)
 			}
 			callSignatures := utils.CollectAllCallSignatures(ctx.TypeChecker, functionType)
-			var expectedRange *core.TextRange
-			var expectedType string
-			if returnTypeNode := functionNode.Type(); returnTypeNode != nil {
-				r := utils.TrimNodeTextRange(ctx.SourceFile, returnTypeNode)
-				expectedRange = &r
-				expectedType = renderReturnType(ctx.TypeChecker, ctx.TypeChecker.GetTypeAtLocation(returnTypeNode))
-			} else if usesContextualType {
-				for _, signature := range callSignatures {
-					declaration := checker.Signature_declaration(signature)
-					if declaration == nil || declaration.Type() == nil || ast.GetSourceFileOfNode(declaration) != ctx.SourceFile {
-						continue
-					}
-					r := utils.TrimNodeTextRange(ctx.SourceFile, declaration.Type())
-					expectedRange = &r
-					expectedType = renderReturnType(ctx.TypeChecker, checker.Checker_getReturnTypeOfSignature(ctx.TypeChecker, signature))
-					break
-				}
+			var expectedSignature *checker.Signature
+			if len(callSignatures) > 0 {
+				expectedSignature = callSignatures[0]
 			}
 			report := func(message rule.RuleMessage) {
+				var expectedType string
+				if functionNode.Type() != nil || usesContextualType {
+					if expectedSignature != nil {
+						expectedType = renderReturnType(ctx.TypeChecker, checker.Checker_getReturnTypeOfSignature(ctx.TypeChecker, expectedSignature))
+					}
+				}
 				ctx.ReportDiagnostic(buildUnsafeReturnDiagnostic(
 					message,
-					primaryRange,
-					utils.TrimNodeTextRange(ctx.SourceFile, returnNode),
-					renderReturnType(ctx.TypeChecker, returnNodeType),
-					expectedRange,
+					utils.TrimNodeTextRange(ctx.SourceFile, reportingNode),
+					renderReturnType(ctx.TypeChecker, constrainedReturnNodeType),
 					expectedType,
 				))
 			}
@@ -185,7 +167,7 @@ var NoUnsafeReturnRule = rule.Rule{
 				}
 
 				var typeString string
-				if utils.IsIntrinsicErrorType(returnNodeType) {
+				if utils.IsIntrinsicErrorType(constrainedReturnNodeType) {
 					typeString = "error"
 				} else if anyType == utils.DiscriminatedAnyTypeAny {
 					typeString = "`any`"
@@ -208,12 +190,13 @@ var NoUnsafeReturnRule = rule.Rule{
 				return
 			}
 
-			if len(callSignatures) < 1 {
+			signatures := utils.GetCallSignatures(ctx.TypeChecker, functionType)
+			if len(signatures) < 1 {
 				return
 			}
 
-			signature := callSignatures[0]
-			functionReturnType := checker.Checker_getReturnTypeOfSignature(ctx.TypeChecker, signature)
+			expectedSignature = signatures[0]
+			functionReturnType := checker.Checker_getReturnTypeOfSignature(ctx.TypeChecker, expectedSignature)
 
 			receiver, sender, unsafe := utils.IsUnsafeAssignment(
 				returnNodeType,
@@ -233,7 +216,7 @@ var NoUnsafeReturnRule = rule.Rule{
 			ast.KindArrowFunction: func(node *ast.Node) {
 				body := node.Body()
 				if !ast.IsBlock(body) {
-					checkReturn(body, utils.TrimNodeTextRange(ctx.SourceFile, node.AsArrowFunction().EqualsGreaterThanToken))
+					checkReturn(body, body)
 				}
 			},
 			ast.KindReturnStatement: func(node *ast.Node) {
@@ -242,7 +225,7 @@ var NoUnsafeReturnRule = rule.Rule{
 					return
 				}
 
-				checkReturn(argument, scanner.GetRangeOfTokenAtPosition(ctx.SourceFile, node.Pos()))
+				checkReturn(argument, node)
 			},
 		}
 	},
