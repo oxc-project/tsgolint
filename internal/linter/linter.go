@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -36,9 +37,29 @@ type Fixes struct {
 	FixSuggestions bool
 }
 
+// TypeErrors selects the TypeScript diagnostics reported alongside the lint
+// rule diagnostics. The file selection covers the diagnostics attached to a
+// source file; it does not affect the program creation diagnostics. Global
+// diagnostics are reported with ReportSemantic. A global diagnostic that only
+// checking an unselected file would find is not reported.
 type TypeErrors struct {
 	ReportSyntactic bool
 	ReportSemantic  bool
+	// ReportTypeErrorsForFile optionally selects the files to report the
+	// diagnostics for. A nil callback reports them for every linted file.
+	ReportTypeErrorsForFile func(sourceFile *ast.SourceFile) bool
+}
+
+// filterFiles returns the files TypeScript diagnostics should be reported for.
+// The input slice is returned as-is when no callback selects them.
+func (t TypeErrors) filterFiles(files []*ast.SourceFile) []*ast.SourceFile {
+	if t.ReportTypeErrorsForFile == nil {
+		return files
+	}
+
+	return slices.DeleteFunc(slices.Clone(files), func(file *ast.SourceFile) bool {
+		return !t.ReportTypeErrorsForFile(file)
+	})
 }
 
 type RunLinterOptions struct {
@@ -307,6 +328,15 @@ func newRuleContext(ctxBuilder *ruleContextBuilder) rule.RuleContext {
 }
 
 func reportTypeScriptDiagnostics(program *compiler.Program, files []*ast.SourceFile, typeErrors TypeErrors, onInternalDiagnostic func(d diagnostic.Internal)) {
+	if !typeErrors.ReportSyntactic && !typeErrors.ReportSemantic {
+		return
+	}
+
+	// Left out files report none of the diagnostics attached to them, the
+	// include processor ones included. Type-aware lint rules still run on them,
+	// with a checker.
+	files = typeErrors.filterFiles(files)
+
 	ctx := core.WithRequestID(context.Background(), "__single_run__")
 	var configFilePath *string
 	if path := program.Options().ConfigFilePath; path != "" {
