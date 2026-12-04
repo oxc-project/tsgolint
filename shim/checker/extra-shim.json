@@ -55,6 +55,7 @@
       "GetNonNullableType",
       "IsNullableType",
       "getIndexInfosOfType",
+      "getApplicableIndexInfoForName",
       "isReadonlySymbol",
       "getContextFreeTypeOfExpression",
       "isGenericMappedType"
