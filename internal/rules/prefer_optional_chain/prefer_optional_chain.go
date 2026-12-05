@@ -2169,6 +2169,10 @@ func (processor *chainProcessor) validateAndChainForReporting(chain []Operand) [
 		}
 	}
 
+	if processor.hasStrictNullCheckBeforeTrailingComparison(chain) {
+		return processor.validateChainForReporting(chain[:len(chain)-2], ast.KindAmpersandAmpersandToken)
+	}
+
 	for _, op := range chain {
 		if op.typ == OperandTypeTypeofCheck && op.comparedExpr != nil && !processor.includesNullish(op.comparedExpr) {
 			if len(chain) == 2 {
@@ -2191,6 +2195,35 @@ func (processor *chainProcessor) validateAndChainForReporting(chain []Operand) [
 	}
 
 	return chain
+}
+
+// hasStrictNullCheckBeforeTrailingComparison reports whether the operand right before a
+// trailing comparison is a lone `!== null` check, e.g. `x !== null && x.kind === "a"`.
+//
+// typescript-eslint gathers the trailing comparison separately from the chain, and only keeps a
+// `!== null` operand when another chain operand follows it, so the chain ends before that check.
+// A complementary pair (`x !== undefined && x !== null && x.y === 1`) is still allowed.
+func (processor *chainProcessor) hasStrictNullCheckBeforeTrailingComparison(chain []Operand) bool {
+	if len(chain) < 2 {
+		return false
+	}
+	lastOp := chain[len(chain)-1]
+	if lastOp.typ != OperandTypeComparison || isNullishComparison(lastOp) {
+		return false
+	}
+	prevOp := chain[len(chain)-2]
+	if prevOp.typ != OperandTypeNotStrictEqualNull {
+		return false
+	}
+	if len(chain) >= 3 {
+		pairOp := chain[len(chain)-3]
+		if pairOp.typ == OperandTypeNotStrictEqualUndef &&
+			pairOp.comparedExpr != nil && prevOp.comparedExpr != nil &&
+			processor.compareNodes(pairOp.comparedExpr, prevOp.comparedExpr) == NodeEqual {
+			return false
+		}
+	}
+	return true
 }
 
 // Optional chaining checks for BOTH null AND undefined, so if the chain only checks
