@@ -464,7 +464,7 @@ var NoDeprecatedRule = rule.Rule{
 			return name.Text(), true
 		}
 
-		getContextualObjectLiteralPropertyDeprecation := func(propertyNode *ast.Node, name *ast.Node) (string, *checker.Type, *ast.Symbol, bool, string) {
+		getContextualObjectLiteralPropertyDeprecation := func(propertyNode *ast.Node, name *ast.Node) (string, *checker.Type, []*ast.Node, bool, string) {
 			if propertyNode == nil || propertyNode.Parent == nil || !ast.IsObjectLiteralExpression(propertyNode.Parent) {
 				return "", nil, nil, false, ""
 			}
@@ -484,16 +484,38 @@ var NoDeprecatedRule = rule.Rule{
 			constituents := utils.Filter(utils.UnionTypeParts(contextualType), func(t *checker.Type) bool {
 				return !utils.IsTypeFlagSet(t, checker.TypeFlagsPrimitive)
 			})
-			constituent, isDeprecated, reason := getPropertyDeprecation(constituents, propertyName)
-			if !isDeprecated {
-				return propertyName, nil, nil, false, ""
+			isFromOwnObjectLiteral := func(decl *ast.Node) bool {
+				return decl != nil && (decl == propertyNode || decl.Parent == propertyNode.Parent)
 			}
-			property := checker.Checker_getPropertyOfType(ctx.TypeChecker, constituent, propertyName)
-			return propertyName, constituent, property, true, reason
+			for _, constituent := range constituents {
+				property := checker.Checker_getPropertyOfType(ctx.TypeChecker, constituent, propertyName)
+				if property == nil {
+					continue
+				}
+				var isDeprecated bool
+				var reason string
+				declarations := property.Declarations
+				if slices.ContainsFunc(property.Declarations, isFromOwnObjectLiteral) {
+					declarations = utils.Filter(property.Declarations, func(decl *ast.Node) bool {
+						return !isFromOwnObjectLiteral(decl)
+					})
+					if len(declarations) == 0 {
+						continue
+					}
+					info := getDeclarationsDeprecation(declarations)
+					isDeprecated, reason = info.deprecated, info.reason
+				} else {
+					isDeprecated, reason = getJsDocDeprecation(property)
+				}
+				if isDeprecated {
+					return propertyName, constituent, declarations, true, reason
+				}
+			}
+			return propertyName, nil, nil, false, ""
 		}
 
 		checkObjectLiteralPropertyDeprecation := func(propertyNode *ast.Node, name *ast.Node) {
-			propertyName, contextualType, property, isDeprecated, reason := getContextualObjectLiteralPropertyDeprecation(propertyNode, name)
+			propertyName, contextualType, declarations, isDeprecated, reason := getContextualObjectLiteralPropertyDeprecation(propertyNode, name)
 			if !isDeprecated {
 				return
 			}
@@ -501,7 +523,7 @@ var NoDeprecatedRule = rule.Rule{
 			if len(opts.Allow) > 0 {
 				nameType := ctx.TypeChecker.GetTypeAtLocation(name)
 				propertyNameAllowed := slices.ContainsFunc(opts.Allow, func(specifier utils.TypeOrValueSpecifier) bool {
-					return utils.SymbolMatchesSpecifierNameAndSource(property, propertyName, specifier, ctx.Program)
+					return utils.DeclarationsMatchSpecifierNameAndSource(declarations, propertyName, specifier, ctx.Program)
 				})
 				if utils.TypeMatchesSomeSpecifier(contextualType, opts.Allow, ctx.Program) ||
 					utils.TypeMatchesSomeSpecifier(nameType, opts.Allow, ctx.Program) ||
@@ -687,40 +709,21 @@ var NoDeprecatedRule = rule.Rule{
 					}
 				}
 
-				// Handle shorthand property assignments in object literals
-				if parent.Kind == ast.KindShorthandPropertyAssignment && parent.Parent != nil {
-					parentType := ctx.TypeChecker.GetTypeAtLocation(parent.Parent)
-					if parentType != nil {
-						propertySymbol := ctx.TypeChecker.GetSymbolAtLocation(node)
-						property := checker.Checker_getPropertyOfType(ctx.TypeChecker, parentType, node.Text())
-
-						// Check alias chain first
-						isDeprecated, reason := searchForDeprecationInAliasesChain(propertySymbol, true)
-						if isDeprecated {
-							return true, reason
-						}
-
-						// Check the property on the type
-						isDeprecated, reason = getJsDocDeprecation(property)
-						if isDeprecated {
-							return true, reason
-						}
-
-						// Check the property symbol itself
-						isDeprecated, reason = getJsDocDeprecation(propertySymbol)
-						if isDeprecated {
-							return true, reason
-						}
-
-						// Check shorthand assignment value symbol
-						if propertySymbol != nil && propertySymbol.ValueDeclaration != nil {
-							valueSymbol := checker.Checker_GetShorthandAssignmentValueSymbol(ctx.TypeChecker, propertySymbol.ValueDeclaration)
-							isDeprecated, reason = searchForDeprecationInAliasesChain(valueSymbol, true)
-							if isDeprecated {
+				// Handle shorthand property assignments in object literals.
+				// Contextual property deprecation is checked by the ShorthandPropertyAssignment
+				// listener, so only check the referenced value symbol (and destructuring assignment
+				// target properties) here instead of the shorthand property's own declaration.
+				if parent.Kind == ast.KindShorthandPropertyAssignment && parent.Name() == node && parent.Parent != nil {
+					if ast.IsAssignmentTarget(parent.Parent) {
+						if parentType := ctx.TypeChecker.GetTypeAtLocation(parent.Parent); parentType != nil {
+							property := checker.Checker_getPropertyOfType(ctx.TypeChecker, parentType, node.Text())
+							if isDeprecated, reason := getJsDocDeprecation(property); isDeprecated {
 								return true, reason
 							}
 						}
 					}
+					valueSymbol := checker.Checker_GetShorthandAssignmentValueSymbol(ctx.TypeChecker, parent)
+					return searchForDeprecationInAliasesChain(valueSymbol, true)
 				}
 			}
 

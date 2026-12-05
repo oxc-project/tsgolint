@@ -1601,6 +1601,54 @@ Message: `x` is deprecated.
    9 |       
 ---
 
+[TestNoDeprecatedRule/invalid-172 - 1]
+Diagnostic 1: deprecatedWithReason (18:12 - 18:14)
+Message: `old` is deprecated. Use `current` instead.
+  17 | 
+  18 | void plain.old;
+     |            ~~~
+  19 | void union.old;
+
+Diagnostic 2: deprecatedWithReason (19:12 - 19:14)
+Message: `old` is deprecated. Use `current` instead.
+  18 | void plain.old;
+  19 | void union.old;
+     |            ~~~
+  20 |       
+---
+
+[TestNoDeprecatedRule/invalid-173 - 1]
+Diagnostic 1: deprecatedWithReason (9:3 - 9:5)
+Message: `old` is deprecated. External reason.
+   8 |   /** @deprecated Local note. */
+   9 |   old: 1,
+     |   ~~~
+  10 | };
+
+Diagnostic 2: deprecatedWithReason (18:3 - 18:5)
+Message: `old` is deprecated. External reason.
+  17 |   /** @deprecated Local note. */
+  18 |   old: 1,
+     |   ~~~
+  19 | });
+
+Diagnostic 3: deprecatedWithReason (24:3 - 24:5)
+Message: `old` is deprecated. External reason.
+  23 |   /** @deprecated Local note. */
+  24 |   old,
+     |   ~~~
+  25 | };
+---
+
+[TestNoDeprecatedSelfDeclaredAllowanceSources/invalid-0 - 1]
+Diagnostic 1: deprecatedWithReason (5:3 - 5:5)
+Message: `old` is deprecated. External reason.
+   4 |   /** @deprecated Local note. */
+   5 |   old: 1,
+     |   ~~~
+   6 | });
+---
+
 [TestNoDeprecatedShorthandAllowanceSources/invalid-0 - 1]
 Diagnostic 1: deprecated (2:8 - 2:22)
 Message: `deprecatedValue` is deprecated.

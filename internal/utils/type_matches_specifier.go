@@ -425,10 +425,21 @@ func SymbolMatchesSpecifierNameAndSource(
 	specifier TypeOrValueSpecifier,
 	program *compiler.Program,
 ) bool {
-	if symbol == nil || !slices.Contains(specifier.Name, name) {
+	if symbol == nil {
 		return false
 	}
-	declarations := symbol.Declarations
+	return DeclarationsMatchSpecifierNameAndSource(symbol.Declarations, name, specifier, program)
+}
+
+func DeclarationsMatchSpecifierNameAndSource(
+	declarations []*ast.Node,
+	name string,
+	specifier TypeOrValueSpecifier,
+	program *compiler.Program,
+) bool {
+	if !slices.Contains(specifier.Name, name) {
+		return false
+	}
 	declarationFiles := Map(declarations, func(d *ast.Node) *ast.SourceFile {
 		return ast.GetSourceFileOfNode(d)
 	})

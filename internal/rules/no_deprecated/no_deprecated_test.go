@@ -667,6 +667,74 @@ obj[key];
 obj[(key)];
       `,
 		},
+		{
+			Code: `
+declare function definePlain<T extends Record<string, unknown>>(fields: T): T;
+declare function defineUnion<T extends Record<string, unknown>>(
+  fields: T | { fields: T },
+): T;
+declare function defineReadonly<T extends Record<string, unknown>>(
+  fields: Readonly<T>,
+): T;
+
+export const plain = definePlain({
+  /** @deprecated Use ` + "`current`" + ` instead. */
+  old: 1,
+  current: 2,
+});
+
+export const union = defineUnion({
+  /** @deprecated Use ` + "`current`" + ` instead. */
+  old: 1,
+  current: 2,
+});
+
+export const ro = defineReadonly({
+  /** @deprecated Use ` + "`current`" + ` instead. */
+  old: 1,
+  current: 2,
+});
+      `,
+		},
+		{
+			Code: `
+declare function definePlain<T extends Record<string, unknown>>(fields: T): T;
+
+export const members = definePlain({
+  /** @deprecated */
+  oldMethod() {},
+  /** @deprecated */
+  get oldAcc() {
+    return 1;
+  },
+  set oldAcc(_v: number) {},
+  /** @deprecated */
+  ['oldComputed']: 1,
+});
+
+interface PlainBase {
+  old?: number;
+}
+declare function extendPlain<T extends Record<string, unknown>>(
+  fields: PlainBase & T,
+): PlainBase & T;
+
+export const extended = extendPlain({
+  /** @deprecated Local note. */
+  old: 1,
+});
+
+const old = 1;
+export const shorthandGeneric = definePlain({
+  /** @deprecated Local note. */
+  old,
+});
+export const shorthandPlain = {
+  /** @deprecated Local note. */
+  old,
+};
+      `,
+		},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Tsx: true,
@@ -3241,6 +3309,65 @@ obj[key];
 				{MessageId: "deprecated", Line: 8, Column: 5},
 			},
 		},
+		{
+			Code: `
+declare function definePlain<T extends Record<string, unknown>>(fields: T): T;
+declare function defineUnion<T extends Record<string, unknown>>(
+  fields: T | { fields: T },
+): T;
+
+const plain = definePlain({
+  /** @deprecated Use ` + "`current`" + ` instead. */
+  old: 1,
+  current: 2,
+});
+const union = defineUnion({
+  /** @deprecated Use ` + "`current`" + ` instead. */
+  old: 1,
+  current: 2,
+});
+
+void plain.old;
+void union.old;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 18, Column: 12, EndColumn: 15},
+				{MessageId: "deprecatedWithReason", Line: 19, Column: 12, EndColumn: 15},
+			},
+		},
+		{
+			Code: `
+interface Target {
+  /** @deprecated External reason. */
+  old?: number;
+}
+
+const x: Target = {
+  /** @deprecated Local note. */
+  old: 1,
+};
+
+declare function extendTarget<T extends Record<string, unknown>>(
+  fields: Target & T,
+): Target & T;
+
+export const extendedTarget = extendTarget({
+  /** @deprecated Local note. */
+  old: 1,
+});
+
+const old = 1;
+export const shorthandTarget: Target = {
+  /** @deprecated Local note. */
+  old,
+};
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 9, Column: 3, EndColumn: 6},
+				{MessageId: "deprecatedWithReason", Line: 18, Column: 3, EndColumn: 6},
+				{MessageId: "deprecatedWithReason", Line: 24, Column: 3, EndColumn: 6},
+			},
+		},
 	})
 }
 
@@ -3304,6 +3431,31 @@ func TestNoDeprecatedDestructuredAllowanceSources(t *testing.T) {
 			Files:   files,
 			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./missing.ts","name":"deprecatedValue"}]}`),
 			Errors:  []rule_tester.InvalidTestCaseError{{MessageId: "deprecated", Line: 2}},
+		},
+	})
+}
+
+func TestNoDeprecatedSelfDeclaredAllowanceSources(t *testing.T) {
+	t.Parallel()
+	const code = `import type { Target } from './legacy';
+declare function extendTarget<T extends Record<string, unknown>>(fields: Target & T): Target & T;
+export const extended = extendTarget({
+  /** @deprecated Local note. */
+  old: 1,
+});`
+	files := map[string]string{
+		"legacy.ts": "export interface Target {\n  /** @deprecated External reason. */\n  old?: number;\n}",
+	}
+	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.minimal.json", t, &NoDeprecatedRule, []rule_tester.ValidTestCase{{
+		Code:    code,
+		Files:   files,
+		Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./legacy.ts","name":"old"}]}`),
+	}}, []rule_tester.InvalidTestCase{
+		{
+			Code:    code,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./file.ts","name":"old"}]}`),
+			Errors:  []rule_tester.InvalidTestCaseError{{MessageId: "deprecatedWithReason", Line: 5, Column: 3, EndColumn: 6}},
 		},
 	})
 }
