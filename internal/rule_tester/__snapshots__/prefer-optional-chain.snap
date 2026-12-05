@@ -5532,6 +5532,66 @@ Message: Prefer using an optional chain expression instead, as it's more concise
 ---
 
 [TestPreferOptionalChainRule/invalid-618 - 1]
+Diagnostic 1: preferOptionalChain (1:54 - 1:78)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const g: { a?: { b?: number } } | undefined; g && g.a?.b !== undefined;
+     |                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-619 - 1]
+Diagnostic 1: preferOptionalChain (1:54 - 1:72)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const g: { a?: { b?: number } } | undefined; g && g.a?.b != null;
+     |                                                      ~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-620 - 1]
+Diagnostic 1: preferOptionalChain (1:62 - 1:89)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const g: { a?: { c?: { d?: number } } } | undefined; !g || !g.a || g.a.c?.d !== 1;
+     |                                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-621 - 1]
+Diagnostic 1: preferOptionalChain (1:28 - 1:52)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const thing: true; thing && thing.toString();
+     |                            ~~~~~~~~~~~~~~~~~~~~~~~~~
+  Suggestion 1: [optionalChainSuggest] Change to an optional chain.
+---
+
+[TestPreferOptionalChainRule/invalid-622 - 1]
+Diagnostic 1: preferOptionalChain (1:23 - 1:35)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const s: 'x'; s && s.length;
+     |                       ~~~~~~~~~~~~~
+  Suggestion 1: [optionalChainSuggest] Change to an optional chain.
+---
+
+[TestPreferOptionalChainRule/invalid-623 - 1]
+Diagnostic 1: preferOptionalChain (1:28 - 1:54)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const thing: true; !thing || !thing.toString();
+     |                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-624 - 1]
+Diagnostic 1: preferOptionalChain (1:46 - 1:69)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const box: { flag: boolean } | null; box == null || !box.flag;
+     |                                              ~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-625 - 1]
+Diagnostic 1: preferOptionalChain (4:1 - 4:59)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   3 | declare const region: string;
+   4 | !addr.region || !addr.region.toLowerCase().includes(region);
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   5 | 
+---
+
+[TestPreferOptionalChainRule/invalid-626 - 1]
 Diagnostic 1: preferOptionalChain (3:11 - 3:43)
 Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
    2 |           declare const c: { kind: string } | null | undefined;
@@ -5540,7 +5600,7 @@ Message: Prefer using an optional chain expression instead, as it's more concise
    4 |         
 ---
 
-[TestPreferOptionalChainRule/invalid-619 - 1]
+[TestPreferOptionalChainRule/invalid-627 - 1]
 Diagnostic 1: preferOptionalChain (3:11 - 3:30)
 Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
    2 |           declare const b: { kind: string } | null;
@@ -5550,7 +5610,7 @@ Message: Prefer using an optional chain expression instead, as it's more concise
   Suggestion 1: [optionalChainSuggest] Change to an optional chain.
 ---
 
-[TestPreferOptionalChainRule/invalid-620 - 1]
+[TestPreferOptionalChainRule/invalid-628 - 1]
 Diagnostic 1: preferOptionalChain (3:11 - 3:63)
 Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
    2 |           declare const c: { kind: string } | null | undefined;
@@ -5559,7 +5619,7 @@ Message: Prefer using an optional chain expression instead, as it's more concise
    4 |         
 ---
 
-[TestPreferOptionalChainRule/invalid-621 - 1]
+[TestPreferOptionalChainRule/invalid-629 - 1]
 Diagnostic 1: preferOptionalChain (3:11 - 3:49)
 Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
    2 |           declare const d: { kind: string } | undefined;
@@ -5568,7 +5628,7 @@ Message: Prefer using an optional chain expression instead, as it's more concise
    4 |         
 ---
 
-[TestPreferOptionalChainRule/invalid-622 - 1]
+[TestPreferOptionalChainRule/invalid-630 - 1]
 Diagnostic 1: preferOptionalChain (3:11 - 3:53)
 Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
    2 |           declare const f: { b: { c: { d: number } | null } } | undefined;

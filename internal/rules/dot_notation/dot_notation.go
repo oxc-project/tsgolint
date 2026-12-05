@@ -309,13 +309,12 @@ var DotNotationRule = rule.Rule{
 			}
 
 			if propertySymbol == nil && allowIndexSignaturePropertyAccess {
+				// `x.name` is TS4111 exactly when an index signature applies to `name`;
+				// a key-type flag check misses keys such as `string & {}`.
+				name, _, ok := getComputedPropertyValue(property)
 				objectType := utils.GetNonNullableType(ctx.TypeChecker, ctx.TypeChecker.GetTypeAtLocation(node.Expression()))
-				if objectType != nil {
-					for _, info := range checker.Checker_getIndexInfosOfType(ctx.TypeChecker, objectType) {
-						if utils.IsTypeFlagSet(info.KeyType(), checker.TypeFlagsStringLike) {
-							return true
-						}
-					}
+				if ok && objectType != nil && checker.Checker_getApplicableIndexInfoForName(ctx.TypeChecker, objectType, name) != nil {
+					return true
 				}
 			}
 

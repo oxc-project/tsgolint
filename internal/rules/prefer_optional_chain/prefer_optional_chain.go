@@ -1021,6 +1021,9 @@ func (processor *chainProcessor) compareNodes(left, right *ast.Node) NodeCompari
 	}
 
 	if isNodePrefixOf(left, right) {
+		if !isChainBase(left) {
+			return NodeInvalid
+		}
 		return NodeSubset
 	}
 
@@ -1029,6 +1032,20 @@ func (processor *chainProcessor) compareNodes(left, right *ast.Node) NodeCompari
 	}
 
 	return NodeInvalid
+}
+
+// typescript-eslint only extends chains from these expressions, so literals,
+// type assertions and `this` never start a chain.
+func isChainBase(node *ast.Node) bool {
+	switch unwrapForComparison(node).Kind {
+	case ast.KindIdentifier,
+		ast.KindPropertyAccessExpression,
+		ast.KindElementAccessExpression,
+		ast.KindCallExpression,
+		ast.KindMetaProperty:
+		return true
+	}
+	return false
 }
 
 func (processor *chainProcessor) includesNullish(node *ast.Node) bool {
@@ -1604,6 +1621,12 @@ outer3:
 			return Operand{typ: OperandTypeInvalid, node: node}
 		}
 
+		// Like typescript-eslint, don't extend a chain through a comparison whose
+		// compared side already has its own optional chain.
+		if ast.IsOptionalChain(comparedExpr) {
+			return Operand{typ: OperandTypeInvalid, node: node}
+		}
+
 		return Operand{typ: OperandTypeComparison, node: node, comparedExpr: comparedExpr}
 	}
 
@@ -2129,69 +2152,6 @@ func (processor *chainProcessor) validateAndChainForReporting(chain []Operand) [
 		return nil
 	}
 
-	if len(chain) == 2 {
-		firstOp := chain[0]
-		secondOp := chain[1]
-
-		if processor.containsOptionalChain(secondOp.comparedExpr) {
-			firstParts := processor.flattenForFix(firstOp.comparedExpr)
-			// For comparison operands, use comparedExpr (the access expression) instead of node
-			// so we properly compare the chain structure
-			secondExpr := secondOp.comparedExpr
-			if secondExpr == nil {
-				secondExpr = secondOp.node
-			}
-			secondParts := processor.flattenForFix(secondExpr)
-
-			isRedundantCheck := false
-			if len(secondParts) == len(firstParts)+1 {
-				allMatch := true
-				for i := range firstParts {
-					if firstParts[i].text != secondParts[i].text || firstParts[i].optional != secondParts[i].optional {
-						allMatch = false
-						break
-					}
-				}
-				if allMatch && secondParts[len(secondParts)-1].optional {
-					isRedundantCheck = true
-				}
-			}
-
-			if !isRedundantCheck {
-				if len(secondParts) > len(firstParts) && len(firstParts) > 0 {
-					basesMatch := true
-					for i := range firstParts {
-						if firstParts[i].text != secondParts[i].text {
-							basesMatch = false
-							break
-						}
-					}
-
-					if basesMatch {
-						hasOptionalInExtension := false
-						for i := len(firstParts); i < len(secondParts); i++ {
-							if secondParts[i].optional {
-								hasOptionalInExtension = true
-								break
-							}
-						}
-						if hasOptionalInExtension && secondOp.typ != OperandTypePlain {
-							return nil
-						}
-					}
-				}
-			}
-
-			// When the second operand is a comparison (e.g., foo?.id === null) and already
-			// contains optional chaining, and bases match, skip flagging. Converting
-			// `foo && foo?.id === null` to `foo?.id === null` would change the return type
-			// from `foo | boolean` to just `boolean`.
-			if secondOp.typ == OperandTypeComparison && isRedundantCheck {
-				return nil
-			}
-		}
-	}
-
 	if len(chain) > 0 && chain[0].typ == OperandTypePlain {
 		if chain[0].comparedExpr != nil && processor.hasVoidType(chain[0].comparedExpr) {
 			return nil
@@ -2213,16 +2173,7 @@ func (processor *chainProcessor) validateAndChainForReporting(chain []Operand) [
 		return processor.validateChainForReporting(chain[:len(chain)-2], ast.KindAmpersandAmpersandToken)
 	}
 
-	for i, op := range chain {
-		if op.typ == OperandTypePlain {
-			if i == 0 {
-				if processor.wouldChangeReturnType(op.comparedExpr) {
-					if !processor.opts.AllowPotentiallyUnsafeFixesThatModifyTheReturnTypeIKnowWhatImDoing {
-						return nil
-					}
-				}
-			}
-		}
+	for _, op := range chain {
 		if op.typ == OperandTypeTypeofCheck && op.comparedExpr != nil && !processor.includesNullish(op.comparedExpr) {
 			if len(chain) == 2 {
 				lastOp := chain[len(chain)-1]
@@ -2815,7 +2766,7 @@ func (processor *chainProcessor) validateOrChainForReporting(chain []Operand) []
 	}
 
 	for _, op := range chain {
-		if op.typ == OperandTypePlain || op.typ == OperandTypeNot {
+		if op.typ == OperandTypePlain {
 			if processor.wouldChangeReturnType(op.comparedExpr) && !processor.opts.AllowPotentiallyUnsafeFixesThatModifyTheReturnTypeIKnowWhatImDoing {
 				return nil
 			}
