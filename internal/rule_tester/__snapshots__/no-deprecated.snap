@@ -1601,6 +1601,128 @@ Message: `x` is deprecated.
    9 |       
 ---
 
+[TestNoDeprecatedRule/invalid-172 - 1]
+Diagnostic 1: deprecatedWithReason (10:39 - 10:42)
+Message: `type` is deprecated. Use "image-data" instead.
+   9 | 
+  10 | export const deprecatedPart: Part = { type: 'media', url: 'https://example.com' };
+     |                                       ~~~~
+  11 | export const partialDeprecatedPart: Part = { type: 'media' };
+
+Diagnostic 2: deprecatedWithReason (11:46 - 11:49)
+Message: `type` is deprecated. Use "image-data" instead.
+  10 | export const deprecatedPart: Part = { type: 'media', url: 'https://example.com' };
+  11 | export const partialDeprecatedPart: Part = { type: 'media' };
+     |                                              ~~~~
+  12 |       
+---
+
+[TestNoDeprecatedRule/invalid-173 - 1]
+Diagnostic 1: deprecatedWithReason (10:33 - 10:37)
+Message: `value` is deprecated. Use `next` instead.
+   9 | 
+  10 | const item: Item = { kind: 'b', value: 'old' };
+     |                                 ~~~~~
+  11 |       
+---
+
+[TestNoDeprecatedRule/invalid-174 - 1]
+Diagnostic 1: deprecatedWithReason (9:32 - 9:32)
+Message: `b` is deprecated. Use `c` instead.
+   8 | }
+   9 | const x: A | B = { a: 'hello', b: 'old' };
+     |                                ~
+  10 |       
+---
+
+[TestNoDeprecatedRule/invalid-175 - 1]
+Diagnostic 1: deprecatedWithReason (10:32 - 10:32)
+Message: `b` is deprecated. Use `c` instead.
+   9 | }
+  10 | const x: A | B = { a: 'hello', b: 'old' };
+     |                                ~
+  11 |       
+---
+
+[TestNoDeprecatedRule/invalid-176 - 1]
+Diagnostic 1: deprecatedWithReason (11:35 - 11:39)
+Message: `value` is deprecated. Use `next` instead.
+  10 | declare const maybeLegacy: 'current' | 'legacy';
+  11 | const x: U = { kind: maybeLegacy, value: 'old' };
+     |                                   ~~~~~
+  12 | 
+
+Diagnostic 2: deprecatedWithReason (21:27 - 21:30)
+Message: `type` is deprecated. Use "image-data" instead.
+  20 | 
+  21 | const openMedia: Open = { type: 'media', url: 'https://example.com' };
+     |                           ~~~~
+  22 | 
+
+Diagnostic 3: deprecatedWithReason (32:66 - 32:70)
+Message: `value` is deprecated. Use `next` instead.
+  31 | declare const extra: { kind?: 'legacy' };
+  32 | const spreadLegacy: OpenWithValue = { kind: 'current', ...extra, value: 'x' };
+     |                                                                  ~~~~~
+  33 | 
+
+Diagnostic 4: deprecatedWithReason (35:92 - 35:96)
+Message: `value` is deprecated. Use `next` instead.
+  34 | declare const dynamicKey: 'kind' | 'other';
+  35 | const computedOverwrite: OpenWithValue = { ...{}, kind: 'current', [dynamicKey]: 'legacy', value: 'x' };
+     |                                                                                            ~~~~~
+  36 | 
+
+Diagnostic 5: deprecatedWithReason (47:54 - 47:58)
+Message: `value` is deprecated. Use `next` instead.
+  46 | declare const unionSpread: { kind: 'legacy'; flag: true } | { flag: false };
+  47 | const fromUnionSpread: OptLegacy = { ...unionSpread, value: 'x' };
+     |                                                      ~~~~~
+  48 | 
+
+Diagnostic 6: deprecatedWithReason (52:70 - 52:74)
+Message: `value` is deprecated. Use `next` instead.
+  51 | const kind = 'current' as const;
+  52 | const closedComputed: U = { kind: 'current', [dynamicKey]: 'legacy', value: 'x' };
+     |                                                                      ~~~~~
+  53 | const closedRecord: U = { kind: 'current', ...record, value: 'x' };
+
+Diagnostic 7: deprecatedWithReason (53:55 - 53:59)
+Message: `value` is deprecated. Use `next` instead.
+  52 | const closedComputed: U = { kind: 'current', [dynamicKey]: 'legacy', value: 'x' };
+  53 | const closedRecord: U = { kind: 'current', ...record, value: 'x' };
+     |                                                       ~~~~~
+  54 | const closedShorthand: U = { kind, [dynamicKey]: 'legacy', value: 'x' };
+
+Diagnostic 8: deprecatedWithReason (54:60 - 54:64)
+Message: `value` is deprecated. Use `next` instead.
+  53 | const closedRecord: U = { kind: 'current', ...record, value: 'x' };
+  54 | const closedShorthand: U = { kind, [dynamicKey]: 'legacy', value: 'x' };
+     |                                                            ~~~~~
+  55 | const closedSpreadComputed: U = { ...currentSpread, [dynamicKey]: 'legacy', value: 'x' };
+
+Diagnostic 9: deprecatedWithReason (55:77 - 55:81)
+Message: `value` is deprecated. Use `next` instead.
+  54 | const closedShorthand: U = { kind, [dynamicKey]: 'legacy', value: 'x' };
+  55 | const closedSpreadComputed: U = { ...currentSpread, [dynamicKey]: 'legacy', value: 'x' };
+     |                                                                             ~~~~~
+  56 | 
+
+Diagnostic 10: deprecatedWithReason (58:18 - 58:22)
+Message: `value` is deprecated. Use `next` instead.
+  57 | export function genericOmitted<T extends object>(t: T): OptLegacy {
+  58 |   return { ...t, value: 'x' };
+     |                  ~~~~~
+  59 | }
+
+Diagnostic 11: deprecatedWithReason (62:35 - 62:39)
+Message: `value` is deprecated. Use `next` instead.
+  61 | export function genericOverwritten<T extends object>(t: Partial<T>): U {
+  62 |   return { kind: 'current', ...t, value: 'x' };
+     |                                   ~~~~~
+  63 | }
+---
+
 [TestNoDeprecatedShorthandAllowanceSources/invalid-0 - 1]
 Diagnostic 1: deprecated (2:8 - 2:22)
 Message: `deprecatedValue` is deprecated.
