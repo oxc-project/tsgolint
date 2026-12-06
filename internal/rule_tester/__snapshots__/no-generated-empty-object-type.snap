@@ -88,3 +88,208 @@ Message: This type resolves to `{}`, the empty object type. This was likely not 
      |                                     ~~~~~~~~~~~~~~
    3 |       
 ---
+
+[TestNoGeneratedEmptyObjectTypeRule/invalid-10 - 1]
+Diagnostic 1: noGeneratedEmptyObjectType (2:24 - 2:42)
+Message: This type resolves to `{}`, the empty object type. This was likely not intentional.
+   1 | 
+   2 | type GenericEmpty<T> = Omit<{ a: T }, 'a'>;
+     |                        ~~~~~~~~~~~~~~~~~~~
+   3 | type Unexpected = GenericEmpty<string>;
+
+Diagnostic 2: noGeneratedEmptyObjectType (3:19 - 3:38)
+Message: This type resolves to `{}`, the empty object type. This was likely not intentional.
+   2 | type GenericEmpty<T> = Omit<{ a: T }, 'a'>;
+   3 | type Unexpected = GenericEmpty<string>;
+     |                   ~~~~~~~~~~~~~~~~~~~~
+   4 |       
+---
+
+[TestNoGeneratedEmptyObjectTypeRule/invalid-11 - 1]
+Diagnostic 1: noGeneratedEmptyObjectType (3:19 - 3:49)
+Message: This type resolves to `{}`, the empty object type. This was likely not intentional.
+   2 | type GenericOmit<T, K extends keyof T> = Omit<T, K>;
+   3 | type Unexpected = GenericOmit<{ a: string }, 'a'>;
+     |                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   4 |       
+---
+
+[TestNoGeneratedEmptyObjectTypeRule/invalid-12 - 1]
+Diagnostic 1: noGeneratedEmptyObjectType (4:19 - 4:53)
+Message: This type resolves to `{}`, the empty object type. This was likely not intentional.
+   3 | type Data2 = { b: number };
+   4 | type Unexpected = Omit<Data1, 'a'> & Omit<Data2, 'b'>;
+     |                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   5 |       
+---
+
+[TestNoGeneratedEmptyObjectTypeRule/invalid-13 - 1]
+Diagnostic 1: noGeneratedEmptyObjectType (4:23 - 4:37)
+Message: This type resolves to `{}`, the empty object type. This was likely not intentional.
+   3 | type Data = { a: string };
+   4 | type Unexpected = Box<Omit<Data, 'a'>>;
+     |                       ~~~~~~~~~~~~~~~
+   5 |       
+---
+
+[TestNoGeneratedEmptyObjectTypeRule/invalid-14 - 1]
+Diagnostic 1: noGeneratedEmptyObjectType (3:19 - 3:71)
+Message: This type resolves to `{}`, the empty object type. This was likely not intentional.
+   2 | type Data = { a: string };
+   3 | type Unexpected = (Omit<Data, 'a'> & Omit<Data, 'a'>) & Omit<Data, 'a'>;
+     |                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   4 |       
+---
+
+[TestNoGeneratedEmptyObjectTypeRule/invalid-15 - 1]
+Diagnostic 1: noGeneratedEmptyObjectType (3:19 - 3:71)
+Message: This type resolves to `{}`, the empty object type. This was likely not intentional.
+   2 | type Data = { a: string };
+   3 | type Unexpected = Omit<Data, 'a'> & (Omit<Data, 'a'> & Omit<Data, 'a'>);
+     |                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   4 |       
+---
+
+[TestNoGeneratedEmptyObjectTypeRule/invalid-16 - 1]
+Diagnostic 1: noGeneratedEmptyObjectType (3:20 - 3:34)
+Message: This type resolves to `{}`, the empty object type. This was likely not intentional.
+   2 | type Data = { a: string };
+   3 | type Unexpected = (Omit<Data, 'a'> | { c: number });
+     |                    ~~~~~~~~~~~~~~~
+   4 |       
+---
+
+[TestNoGeneratedEmptyObjectTypeRule/invalid-17 - 1]
+Diagnostic 1: noGeneratedEmptyObjectType (3:21 - 3:35)
+Message: This type resolves to `{}`, the empty object type. This was likely not intentional.
+   2 | type Data = { a: string };
+   3 | type Unexpected = ((Omit<Data, 'a'>));
+     |                     ~~~~~~~~~~~~~~~
+   4 |       
+---
+
+[TestNoGeneratedEmptyObjectTypeRule/invalid-18 - 1]
+Diagnostic 1: noGeneratedEmptyObjectType (3:19 - 3:69)
+Message: This type resolves to `{}`, the empty object type. This was likely not intentional.
+   2 | type Data = { a: string };
+   3 | type Unexpected = (Omit<Data, 'a'> | { c: number }) & Omit<Data, 'a'>;
+     |                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   4 |       
+---
+
+[TestNoGeneratedEmptyObjectTypeRule/invalid-19 - 1]
+Diagnostic 1: noGeneratedEmptyObjectType (3:19 - 3:73)
+Message: This type resolves to `{}`, the empty object type. This was likely not intentional.
+   2 | type Data = { a: string };
+   3 | type Unexpected = (Omit<Data, 'a'> | number) & (Omit<Data, 'a'> | string);
+     |                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   4 |       
+---
+
+[TestNoGeneratedEmptyObjectTypeRule/invalid-20 - 1]
+Diagnostic 1: noGeneratedEmptyObjectType (3:19 - 3:75)
+Message: This type resolves to `{}`, the empty object type. This was likely not intentional.
+   2 | type Data = { a: string };
+   3 | type Unexpected = (Omit<Data, 'a'> | { c: number }) & Record<never, string>;
+     |                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   4 |       
+---
+
+[TestNoGeneratedEmptyObjectTypeRule/invalid-21 - 1]
+Diagnostic 1: noGeneratedEmptyObjectType (3:20 - 3:52)
+Message: This type resolves to `{}`, the empty object type. This was likely not intentional.
+   2 | type Data = { a: string };
+   3 | type Unexpected = (Omit<Data, 'a'> & Omit<Data, 'a'>) | { b: number };
+     |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   4 |       
+---
+
+[TestNoGeneratedEmptyObjectTypeRule/invalid-22 - 1]
+Diagnostic 1: noGeneratedEmptyObjectType (3:25 - 3:39)
+Message: This type resolves to `{}`, the empty object type. This was likely not intentional.
+   2 | type Data = { a: string };
+   3 | type Unexpected = Array<Omit<Data, 'a'>> & { b: number };
+     |                         ~~~~~~~~~~~~~~~
+   4 |       
+---
+
+[TestNoGeneratedEmptyObjectTypeRule/invalid-23 - 1]
+Diagnostic 1: noGeneratedEmptyObjectType (3:19 - 3:40)
+Message: This type resolves to `{}`, the empty object type. This was likely not intentional.
+   2 | interface Empty<T> {}
+   3 | type Unexpected = Partial<Empty<string>>;
+     |                   ~~~~~~~~~~~~~~~~~~~~~~
+   4 |       
+---
+
+[TestNoGeneratedEmptyObjectTypeRule/invalid-24 - 1]
+Diagnostic 1: noGeneratedEmptyObjectType (3:19 - 3:41)
+Message: This type resolves to `{}`, the empty object type. This was likely not intentional.
+   2 | interface Empty<T> {}
+   3 | type Unexpected = Readonly<Empty<string>>;
+     |                   ~~~~~~~~~~~~~~~~~~~~~~~
+   4 |       
+---
+
+[TestNoGeneratedEmptyObjectTypeRule/invalid-25 - 1]
+Diagnostic 1: noGeneratedEmptyObjectType (3:19 - 3:43)
+Message: This type resolves to `{}`, the empty object type. This was likely not intentional.
+   2 | type Data = { a: string };
+   3 | type Unexpected = Omit<Data, 'a'> & unknown;
+     |                   ~~~~~~~~~~~~~~~~~~~~~~~~~
+   4 |       
+---
+
+[TestNoGeneratedEmptyObjectTypeRule/invalid-26 - 1]
+Diagnostic 1: noGeneratedEmptyObjectType (4:19 - 4:65)
+Message: This type resolves to `{}`, the empty object type. This was likely not intentional.
+   3 | type Data2 = { b: number };
+   4 | type Unexpected = (Omit<Data1, 'a'> | Omit<Data2, 'b'>) & unknown;
+     |                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   5 |       
+---
+
+[TestNoGeneratedEmptyObjectTypeRule/invalid-27 - 1]
+Diagnostic 1: noGeneratedEmptyObjectType (5:5 - 5:19)
+Message: This type resolves to `{}`, the empty object type. This was likely not intentional.
+   4 |   | ((Omit<Data, 'a'> | { c: number }) & { b: number })
+   5 |   | Omit<Data, 'a'>;
+     |     ~~~~~~~~~~~~~~~
+   6 |       
+---
+
+[TestNoGeneratedEmptyObjectTypeRule/invalid-28 - 1]
+Diagnostic 1: noGeneratedEmptyObjectType (2:40 - 2:70)
+Message: This type resolves to `{}`, the empty object type. This was likely not intentional.
+   1 | 
+   2 | declare function pickNone<T, U>(value: Pick<T, never> & Pick<U, never>): void;
+     |                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   3 |       
+---
+
+[TestNoGeneratedEmptyObjectTypeRule/invalid-29 - 1]
+Diagnostic 1: noGeneratedEmptyObjectType (3:20 - 3:34)
+Message: This type resolves to `{}`, the empty object type. This was likely not intentional.
+   2 | type Data = { a: string };
+   3 | type Unexpected = [Omit<Data, 'a'>] & [unknown];
+     |                    ~~~~~~~~~~~~~~~
+   4 |       
+---
+
+[TestNoGeneratedEmptyObjectTypeRule/invalid-30 - 1]
+Diagnostic 1: noGeneratedEmptyObjectType (3:24 - 3:38)
+Message: This type resolves to `{}`, the empty object type. This was likely not intentional.
+   2 | type Data = { a: string };
+   3 | type Unexpected = ((x: Omit<Data, 'a'>) => void) & { b: number };
+     |                        ~~~~~~~~~~~~~~~
+   4 |       
+---
+
+[TestNoGeneratedEmptyObjectTypeRule/invalid-31 - 1]
+Diagnostic 1: noGeneratedEmptyObjectType (4:23 - 4:55)
+Message: This type resolves to `{}`, the empty object type. This was likely not intentional.
+   3 | type Data = { a: string };
+   4 | type Unexpected = Box<Omit<Data, 'a'> & Omit<Data, 'a'>>;
+     |                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   5 |       
+---
