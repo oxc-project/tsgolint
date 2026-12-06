@@ -145,6 +145,29 @@ var NoDuplicateTypeConstituentsRule = rule.Rule{
 			}
 		}
 
+		unwrapSingleConstituent := func(node *ast.Node) *ast.Node {
+			for {
+				switch node.Kind {
+				case ast.KindParenthesizedType:
+					node = node.AsParenthesizedTypeNode().Type
+				case ast.KindUnionType:
+					if types := node.AsUnionTypeNode().Types.Nodes; len(types) == 1 {
+						node = types[0]
+						continue
+					}
+					return node
+				case ast.KindIntersectionType:
+					if types := node.AsIntersectionTypeNode().Types.Nodes; len(types) == 1 {
+						node = types[0]
+						continue
+					}
+					return node
+				default:
+					return node
+				}
+			}
+		}
+
 		report := func(
 			withFix bool,
 			unionOrIntersection unionOrIntersection,
@@ -161,7 +184,7 @@ var NoDuplicateTypeConstituentsRule = rule.Rule{
 				}
 			}
 
-			innerNode := ast.SkipTypeParentheses(constituentNode)
+			innerNode := unwrapSingleConstituent(constituentNode)
 			innerRange := utils.TrimNodeTextRange(ctx.SourceFile, innerNode)
 			reportRange := core.NewTextRange(innerRange.Pos(), utils.TrimNodeTextRange(ctx.SourceFile, constituentNode).End())
 
@@ -217,12 +240,22 @@ var NoDuplicateTypeConstituentsRule = rule.Rule{
 					s.Scan()
 				}
 				fixes := []rule.RuleFix{rule.RuleFixRemoveRange(innerRange)}
-				for wrapper := constituentNode; wrapper != innerNode; wrapper = wrapper.AsParenthesizedTypeNode().Type {
+				for wrapper := constituentNode; wrapper != innerNode; {
 					wrapperRange := utils.TrimNodeTextRange(ctx.SourceFile, wrapper)
-					fixes = append(fixes,
-						rule.RuleFixRemoveRange(core.NewTextRange(wrapperRange.Pos(), wrapperRange.Pos()+1)),
-						rule.RuleFixRemoveRange(core.NewTextRange(wrapperRange.End()-1, wrapperRange.End())),
-					)
+					switch wrapper.Kind {
+					case ast.KindParenthesizedType:
+						fixes = append(fixes,
+							rule.RuleFixRemoveRange(core.NewTextRange(wrapperRange.Pos(), wrapperRange.Pos()+1)),
+							rule.RuleFixRemoveRange(core.NewTextRange(wrapperRange.End()-1, wrapperRange.End())),
+						)
+						wrapper = wrapper.AsParenthesizedTypeNode().Type
+					case ast.KindUnionType:
+						fixes = append(fixes, rule.RuleFixRemoveRange(core.NewTextRange(wrapperRange.Pos(), wrapperRange.Pos()+1)))
+						wrapper = wrapper.AsUnionTypeNode().Types.Nodes[0]
+					case ast.KindIntersectionType:
+						fixes = append(fixes, rule.RuleFixRemoveRange(core.NewTextRange(wrapperRange.Pos(), wrapperRange.Pos()+1)))
+						wrapper = wrapper.AsIntersectionTypeNode().Types.Nodes[0]
+					}
 				}
 				if foundBefore {
 					fixes = append(fixes, rule.RuleFixRemoveRange(core.NewTextRange(prevStart, prevStart+1)))
@@ -288,13 +321,47 @@ var NoDuplicateTypeConstituentsRule = rule.Rule{
 			})
 		}
 
+		unwrapNestedConstituents := func(node *ast.Node, unionOrIntersection unionOrIntersection) []*ast.Node {
+			for {
+				withoutParens := ast.SkipTypeParentheses(node)
+				var types []*ast.Node
+				if unionOrIntersection == unionOrIntersection_Union && withoutParens.Kind == ast.KindUnionType {
+					types = withoutParens.AsUnionTypeNode().Types.Nodes
+				} else if unionOrIntersection == unionOrIntersection_Intersection && withoutParens.Kind == ast.KindIntersectionType {
+					types = withoutParens.AsIntersectionTypeNode().Types.Nodes
+				} else {
+					return nil
+				}
+				if len(types) == 1 {
+					node = types[0]
+					continue
+				}
+				return types
+			}
+		}
+
+		var hasNonUndefinedConstituent func(node *ast.Node) bool
+		hasNonUndefinedConstituent = func(node *ast.Node) bool {
+			node = ast.SkipTypeParentheses(node)
+			if node.Kind == ast.KindUnionType {
+				for _, child := range node.AsUnionTypeNode().Types.Nodes {
+					if hasNonUndefinedConstituent(child) {
+						return true
+					}
+				}
+				return false
+			}
+			t := ctx.TypeChecker.GetTypeAtLocation(node)
+			return !utils.IsTypeFlagSet(t, checker.TypeFlagsUndefined)
+		}
+
 		var checkDuplicateRecursively func(
 			withFix bool,
 			unionOrIntersection unionOrIntersection,
 			constituentNode *ast.Node,
 			uniqueConstituents *[]*ast.Node,
 			cachedTypeMap map[*checker.Type]*ast.Node,
-			forEachNodeType func(t *checker.Type, node *ast.Node),
+			forEachNodeType func(withFix bool, t *checker.Type, node *ast.Node) bool,
 		) bool
 		checkDuplicateRecursively = func(
 			withFix bool,
@@ -302,7 +369,7 @@ var NoDuplicateTypeConstituentsRule = rule.Rule{
 			constituentNode *ast.Node,
 			uniqueConstituents *[]*ast.Node,
 			cachedTypeMap map[*checker.Type]*ast.Node,
-			forEachNodeType func(t *checker.Type, node *ast.Node),
+			forEachNodeType func(withFix bool, t *checker.Type, node *ast.Node) bool,
 		) bool {
 			reportDuplicate := func(previous *ast.Node) {
 				report(withFix, unionOrIntersection, buildDuplicateMessage(unionOrIntersection, ctx.SourceFile.Text()[previous.Pos():previous.End()]), constituentNode, previous)
@@ -311,7 +378,7 @@ var NoDuplicateTypeConstituentsRule = rule.Rule{
 			for _, unique := range *uniqueConstituents {
 				if isSameAstNode(unique, constituentNode) {
 					reportDuplicate(unique)
-					return true
+					return withFix
 				}
 			}
 
@@ -322,47 +389,46 @@ var NoDuplicateTypeConstituentsRule = rule.Rule{
 
 			if duplicatedPreviousNode, duplicatedPrevious := cachedTypeMap[t]; duplicatedPrevious {
 				reportDuplicate(duplicatedPreviousNode)
-				return true
+				return withFix
 			}
 
-			if forEachNodeType != nil {
-				forEachNodeType(t, constituentNode)
-			}
-			cachedTypeMap[t] = constituentNode
-			*uniqueConstituents = append(*uniqueConstituents, constituentNode)
-
-			var types []*ast.Node
-			withoutParens := ast.SkipTypeParentheses(constituentNode)
-			if unionOrIntersection == unionOrIntersection_Union && withoutParens.Kind == ast.KindUnionType {
-				types = withoutParens.AsUnionTypeNode().Types.Nodes
-			} else if unionOrIntersection == unionOrIntersection_Intersection && withoutParens.Kind == ast.KindIntersectionType {
-				types = withoutParens.AsIntersectionTypeNode().Types.Nodes
-			} else {
+			if types := unwrapNestedConstituents(constituentNode, unionOrIntersection); types != nil {
+				allPrevRemoved := true
+				for i, constituent := range types {
+					if !checkDuplicateRecursively(
+						i < len(types)-1 || !allPrevRemoved,
+						unionOrIntersection,
+						constituent,
+						uniqueConstituents,
+						cachedTypeMap,
+						forEachNodeType,
+					) {
+						allPrevRemoved = false
+					}
+				}
+				if _, exists := cachedTypeMap[t]; !exists {
+					cachedTypeMap[t] = constituentNode
+				}
+				*uniqueConstituents = append(*uniqueConstituents, constituentNode)
 				return false
 			}
 
-			allPrevRemoved := true
-			for i, constituent := range types {
-				if !checkDuplicateRecursively(
-					i < len(types)-1 || !allPrevRemoved,
-					unionOrIntersection,
-					constituent,
-					uniqueConstituents,
-					cachedTypeMap,
-					forEachNodeType,
-				) {
-					allPrevRemoved = false
-				}
+			removed := false
+			if forEachNodeType != nil {
+				removed = forEachNodeType(withFix, t, constituentNode)
 			}
-			return false
+			cachedTypeMap[t] = constituentNode
+			*uniqueConstituents = append(*uniqueConstituents, constituentNode)
+			return removed
 		}
 
 		checkDuplicate := func(
 			node *ast.Node,
 			forEachNodeType func(
+				withFix bool,
 				constituentNodeType *checker.Type,
 				constituentNode *ast.Node,
-			),
+			) bool,
 		) {
 			cachedTypeMap := map[*checker.Type]*ast.Node{}
 			var uniqueConstituents []*ast.Node
@@ -379,15 +445,18 @@ var NoDuplicateTypeConstituentsRule = rule.Rule{
 				panic(fmt.Sprintf("expected union or intersection, got %v", node.Kind))
 			}
 
-			for _, t := range types {
-				checkDuplicateRecursively(
-					true,
+			allPrevRemoved := true
+			for i, t := range types {
+				if !checkDuplicateRecursively(
+					i < len(types)-1 || !allPrevRemoved,
 					unionOrIntersection,
 					t,
 					&uniqueConstituents,
 					cachedTypeMap,
 					forEachNodeType,
-				)
+				) {
+					allPrevRemoved = false
+				}
 			}
 		}
 
@@ -413,19 +482,23 @@ var NoDuplicateTypeConstituentsRule = rule.Rule{
 					parent = parent.Parent
 				}
 
-				checkDuplicate(node, func(constituentNodeType *checker.Type, constituentNode *ast.Node) {
-					if !ast.IsParameterDeclaration(parent) {
-						return
-					}
+				var forEachNodeType func(withFix bool, constituentNodeType *checker.Type, constituentNode *ast.Node) bool
+				if ast.IsParameterDeclaration(parent) {
 					param := parent.AsParameterDeclaration()
-					if param.QuestionToken == nil || ast.IsParameterPropertyDeclaration(parent, parent.Parent) {
-						return
+					if param.QuestionToken != nil &&
+						!ast.IsParameterPropertyDeclaration(parent, parent.Parent) &&
+						hasNonUndefinedConstituent(node) {
+						forEachNodeType = func(withFix bool, constituentNodeType *checker.Type, constituentNode *ast.Node) bool {
+							if utils.IsTypeFlagSet(constituentNodeType, checker.TypeFlagsUndefined) {
+								report(withFix, unionOrIntersection_Union, buildUnnecessaryMessage(), constituentNode, nil)
+								return withFix
+							}
+							return false
+						}
 					}
-					if utils.IsTypeFlagSet(constituentNodeType, checker.TypeFlagsUndefined) {
-						report(true, unionOrIntersection_Union, buildUnnecessaryMessage(), constituentNode, nil)
-					}
-				})
-				return
+				}
+
+				checkDuplicate(node, forEachNodeType)
 			}
 		}
 

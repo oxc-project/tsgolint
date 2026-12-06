@@ -675,3 +675,417 @@ Message: Explicit undefined is unnecessary on an optional parameter.
    1 | type fn = (a?: ((undefined | number))) => void;
      |                  ~~~~~~~~~
 ---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-56 - 1]
+Diagnostic 1: duplicate (1:20 - 1:25)
+Message: Union type constituent is duplicated with string.
+   1 | type T = (string | string) | number;
+     |                    ~~~~~~
+  Label: Type 'string' is first declared here. (1:11 - 1:16)
+   1 | type T = (string | string) | number;
+     |           ^^^^^^ Type 'string' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-57 - 1]
+Diagnostic 1: duplicate (1:30 - 1:35)
+Message: Union type constituent is duplicated with string.
+   1 | type T = (string | number) | string;
+     |                              ~~~~~~
+  Label: Type 'string' is first declared here. (1:11 - 1:16)
+   1 | type T = (string | number) | string;
+     |           ^^^^^^ Type 'string' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-58 - 1]
+Diagnostic 1: duplicate (1:31 - 1:46)
+Message: Union type constituent is duplicated with  (string | number).
+   1 | type T = (string | number) | (string | number);
+     |                               ~~~~~~~~~~~~~~~~
+  Label: Type '(string | number)' is first declared here. (1:10 - 1:26)
+   1 | type T = (string | number) | (string | number);
+     |          ^^^^^^^^^^^^^^^^^ Type '(string | number)' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-59 - 1]
+Diagnostic 1: duplicate (1:30 - 1:44)
+Message: Union type constituent is duplicated with  (string | never).
+   1 | type T = (string | never) | (string | never);
+     |                              ~~~~~~~~~~~~~~~
+  Label: Type '(string | never)' is first declared here. (1:10 - 1:25)
+   1 | type T = (string | never) | (string | never);
+     |          ^^^^^^^^^^^^^^^^ Type '(string | never)' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-60 - 1]
+Diagnostic 1: duplicate (1:20 - 1:25)
+Message: Union type constituent is duplicated with string.
+   1 | type T = (string | string) | (string | string);
+     |                    ~~~~~~
+  Label: Type 'string' is first declared here. (1:11 - 1:16)
+   1 | type T = (string | string) | (string | string);
+     |           ^^^^^^ Type 'string' is first declared here.
+
+Diagnostic 2: duplicate (1:31 - 1:46)
+Message: Union type constituent is duplicated with  (string | string).
+   1 | type T = (string | string) | (string | string);
+     |                               ~~~~~~~~~~~~~~~~
+  Label: Type '(string | string)' is first declared here. (1:10 - 1:26)
+   1 | type T = (string | string) | (string | string);
+     |          ^^^^^^^^^^^^^^^^^ Type '(string | string)' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-61 - 1]
+Diagnostic 1: duplicate (1:30 - 1:38)
+Message: Union type constituent is duplicated with  undefined.
+   1 | function f(x?: | undefined | undefined) {}
+     |                              ~~~~~~~~~
+  Label: Type 'undefined' is first declared here. (1:18 - 1:26)
+   1 | function f(x?: | undefined | undefined) {}
+     |                  ^^^^^^^^^ Type 'undefined' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-62 - 1]
+Diagnostic 1: duplicate (1:28 - 1:36)
+Message: Union type constituent is duplicated with  undefined.
+   1 | function f(x?: undefined | undefined) {}
+     |                            ~~~~~~~~~
+  Label: Type 'undefined' is first declared here. (1:16 - 1:24)
+   1 | function f(x?: undefined | undefined) {}
+     |                ^^^^^^^^^ Type 'undefined' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-63 - 1]
+Diagnostic 1: unnecessary (1:27 - 1:35)
+Message: Explicit undefined is unnecessary on an optional parameter.
+   1 | function f(x?: | string | undefined) {}
+     |                           ~~~~~~~~~
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-64 - 1]
+Diagnostic 1: unnecessary (1:18 - 1:26)
+Message: Explicit undefined is unnecessary on an optional parameter.
+   1 | function f(x?: | undefined | string) {}
+     |                  ~~~~~~~~~
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-65 - 1]
+Diagnostic 1: unnecessary (1:28 - 1:37)
+Message: Explicit undefined is unnecessary on an optional parameter.
+   1 | function f(x?: string | (| undefined)) {}
+     |                            ~~~~~~~~~~
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-66 - 1]
+Diagnostic 1: unnecessary (1:19 - 1:28)
+Message: Explicit undefined is unnecessary on an optional parameter.
+   1 | function f(x?: (| undefined) | string) {}
+     |                   ~~~~~~~~~~
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-67 - 1]
+Diagnostic 1: unnecessary (1:28 - 1:36)
+Message: Explicit undefined is unnecessary on an optional parameter.
+   1 | function f(x?: string | (| undefined | undefined)) {}
+     |                            ~~~~~~~~~
+
+Diagnostic 2: duplicate (1:40 - 1:48)
+Message: Union type constituent is duplicated with  undefined.
+   1 | function f(x?: string | (| undefined | undefined)) {}
+     |                                        ~~~~~~~~~
+  Label: Type 'undefined' is first declared here. (1:28 - 1:36)
+   1 | function f(x?: string | (| undefined | undefined)) {}
+     |                            ^^^^^^^^^ Type 'undefined' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-68 - 1]
+Diagnostic 1: unnecessary (1:18 - 1:26)
+Message: Explicit undefined is unnecessary on an optional parameter.
+   1 | function f(x?: | undefined | (undefined | never)) {}
+     |                  ~~~~~~~~~
+
+Diagnostic 2: duplicate (1:31 - 1:48)
+Message: Union type constituent is duplicated with  undefined.
+   1 | function f(x?: | undefined | (undefined | never)) {}
+     |                               ~~~~~~~~~~~~~~~~~~
+  Label: Type 'undefined' is first declared here. (1:18 - 1:26)
+   1 | function f(x?: | undefined | (undefined | never)) {}
+     |                  ^^^^^^^^^ Type 'undefined' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-69 - 1]
+Diagnostic 1: duplicate (1:41 - 1:45)
+Message: Union type constituent is duplicated with  never.
+   1 | type T = (((string | never) | number) | never);
+     |                                         ~~~~~
+  Label: Type 'never' is first declared here. (1:22 - 1:26)
+   1 | type T = (((string | never) | number) | never);
+     |                      ^^^^^ Type 'never' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-70 - 1]
+Diagnostic 1: duplicate (1:32 - 1:47)
+Message: Intersection type constituent is duplicated with (string | number).
+   1 | type T = ((string | number) & (string | number));
+     |                                ~~~~~~~~~~~~~~~~
+  Label: Type '(string | number)' is first declared here. (1:11 - 1:27)
+   1 | type T = ((string | number) & (string | number));
+     |           ^^^^^^^^^^^^^^^^^ Type '(string | number)' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-71 - 1]
+Diagnostic 1: duplicate (3:29 - 3:29)
+Message: Union type constituent is duplicated with string.
+   2 | type S = string;
+   3 | type T = (string | never) | S;
+     |                             ~
+   4 | 
+  Label: Type 'string' is first declared here. (3:11 - 3:16)
+   2 | type S = string;
+   3 | type T = (string | never) | S;
+     |           ^^^^^^ Type 'string' is first declared here.
+   4 | 
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-72 - 1]
+Diagnostic 1: duplicate (1:21 - 1:26)
+Message: Union type constituent is duplicated with  string.
+   1 | type T = | string | string;
+     |                     ~~~~~~
+  Label: Type 'string' is first declared here. (1:12 - 1:17)
+   1 | type T = | string | string;
+     |            ^^^^^^ Type 'string' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-73 - 1]
+Diagnostic 1: duplicate (1:21 - 1:26)
+Message: Intersection type constituent is duplicated with  string.
+   1 | type T = & string & string;
+     |                     ~~~~~~
+  Label: Type 'string' is first declared here. (1:12 - 1:17)
+   1 | type T = & string & string;
+     |            ^^^^^^ Type 'string' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-74 - 1]
+Diagnostic 1: duplicate (1:23 - 1:28)
+Message: Union type constituent is duplicated with string.
+   1 | type T = (| (string | string)) | number;
+     |                       ~~~~~~
+  Label: Type 'string' is first declared here. (1:14 - 1:19)
+   1 | type T = (| (string | string)) | number;
+     |              ^^^^^^ Type 'string' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-75 - 1]
+Diagnostic 1: duplicate (1:23 - 1:28)
+Message: Intersection type constituent is duplicated with string.
+   1 | type T = (& (string & string)) & number;
+     |                       ~~~~~~
+  Label: Type 'string' is first declared here. (1:14 - 1:19)
+   1 | type T = (& (string & string)) & number;
+     |              ^^^^^^ Type 'string' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-76 - 1]
+Diagnostic 1: duplicate (1:31 - 1:36)
+Message: Union type constituent is duplicated with  string.
+   1 | type T = string | number | (| string | number);
+     |                               ~~~~~~
+  Label: Type 'string' is first declared here. (1:10 - 1:15)
+   1 | type T = string | number | (| string | number);
+     |          ^^^^^^ Type 'string' is first declared here.
+
+Diagnostic 2: duplicate (1:40 - 1:45)
+Message: Union type constituent is duplicated with  number.
+   1 | type T = string | number | (| string | number);
+     |                                        ~~~~~~
+  Label: Type 'number' is first declared here. (1:19 - 1:24)
+   1 | type T = string | number | (| string | number);
+     |                   ^^^^^^ Type 'number' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-77 - 1]
+Diagnostic 1: duplicate (4:31 - 4:31)
+Message: Union type constituent is duplicated with  string.
+   3 | type N = number;
+   4 | type T = string | number | (| S | N);
+     |                               ~
+   5 | 
+  Label: Type 'string' is first declared here. (4:10 - 4:15)
+   3 | type N = number;
+   4 | type T = string | number | (| S | N);
+     |          ^^^^^^ Type 'string' is first declared here.
+   5 | 
+
+Diagnostic 2: duplicate (4:35 - 4:35)
+Message: Union type constituent is duplicated with  number.
+   3 | type N = number;
+   4 | type T = string | number | (| S | N);
+     |                                   ~
+   5 | 
+  Label: Type 'number' is first declared here. (4:19 - 4:24)
+   3 | type N = number;
+   4 | type T = string | number | (| S | N);
+     |                   ^^^^^^ Type 'number' is first declared here.
+   5 | 
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-78 - 1]
+Diagnostic 1: duplicate (1:28 - 1:33)
+Message: Union type constituent is duplicated with  string.
+   1 | function f(x?: string | (| string | undefined)) {}
+     |                            ~~~~~~
+  Label: Type 'string' is first declared here. (1:16 - 1:21)
+   1 | function f(x?: string | (| string | undefined)) {}
+     |                ^^^^^^ Type 'string' is first declared here.
+
+Diagnostic 2: unnecessary (1:37 - 1:45)
+Message: Explicit undefined is unnecessary on an optional parameter.
+   1 | function f(x?: string | (| string | undefined)) {}
+     |                                     ~~~~~~~~~
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-79 - 1]
+Diagnostic 1: duplicate (1:30 - 1:38)
+Message: Union type constituent is duplicated with  undefined.
+   1 | function f(x?: | undefined | undefined | undefined) {}
+     |                              ~~~~~~~~~
+  Label: Type 'undefined' is first declared here. (1:18 - 1:26)
+   1 | function f(x?: | undefined | undefined | undefined) {}
+     |                  ^^^^^^^^^ Type 'undefined' is first declared here.
+
+Diagnostic 2: duplicate (1:42 - 1:50)
+Message: Union type constituent is duplicated with  undefined.
+   1 | function f(x?: | undefined | undefined | undefined) {}
+     |                                          ~~~~~~~~~
+  Label: Type 'undefined' is first declared here. (1:18 - 1:26)
+   1 | function f(x?: | undefined | undefined | undefined) {}
+     |                  ^^^^^^^^^ Type 'undefined' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-80 - 1]
+Diagnostic 1: duplicate (1:35 - 1:44)
+Message: Union type constituent is duplicated with  (| undefined).
+   1 | function f(x?: (| undefined) | (| undefined)) {}
+     |                                   ~~~~~~~~~~
+  Label: Type '(| undefined)' is first declared here. (1:16 - 1:28)
+   1 | function f(x?: (| undefined) | (| undefined)) {}
+     |                ^^^^^^^^^^^^^ Type '(| undefined)' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-81 - 1]
+Diagnostic 1: unnecessary (1:27 - 1:35)
+Message: Explicit undefined is unnecessary on an optional parameter.
+   1 | function f(x?: | string | undefined | undefined) {}
+     |                           ~~~~~~~~~
+
+Diagnostic 2: duplicate (1:39 - 1:47)
+Message: Union type constituent is duplicated with  undefined.
+   1 | function f(x?: | string | undefined | undefined) {}
+     |                                       ~~~~~~~~~
+  Label: Type 'undefined' is first declared here. (1:27 - 1:35)
+   1 | function f(x?: | string | undefined | undefined) {}
+     |                           ^^^^^^^^^ Type 'undefined' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-82 - 1]
+Diagnostic 1: unnecessary (1:19 - 1:27)
+Message: Explicit undefined is unnecessary on an optional parameter.
+   1 | function f(x?: | (undefined | never) | string) {}
+     |                   ~~~~~~~~~
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-83 - 1]
+Diagnostic 1: unnecessary (1:34 - 1:42)
+Message: Explicit undefined is unnecessary on an optional parameter.
+   1 | function f(x?: /* a */ | /* b */ undefined | /* c */ string) {}
+     |                                  ~~~~~~~~~
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-84 - 1]
+Diagnostic 1: unnecessary (1:35 - 1:43)
+Message: Explicit undefined is unnecessary on an optional parameter.
+   1 | function f(x?: | string /* c */ | undefined) {}
+     |                                   ~~~~~~~~~
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-85 - 1]
+Diagnostic 1: unnecessary (1:43 - 1:60)
+Message: Explicit undefined is unnecessary on an optional parameter.
+   1 | function f(x?: /* a */ (/* b */ | /* c */ undefined /* d */) /* e */ | /* f */ string) {}
+     |                                           ~~~~~~~~~~~~~~~~~~
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-86 - 1]
+Diagnostic 1: duplicate (1:46 - 1:60)
+Message: Intersection type constituent is duplicated with  string.
+   1 | type T = string & /* a */ (/* b */ & /* c */ string /* d */);
+     |                                              ~~~~~~~~~~~~~~~
+  Label: Type 'string' is first declared here. (1:10 - 1:15)
+   1 | type T = string & /* a */ (/* b */ & /* c */ string /* d */);
+     |          ^^^^^^ Type 'string' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-87 - 1]
+Diagnostic 1: duplicate (3:22 - 3:22)
+Message: Union type constituent is duplicated with  U.
+   2 | type U = undefined;
+   3 | function f(x?: | U | U) {}
+     |                      ~
+   4 | 
+  Label: Type 'U' is first declared here. (3:18 - 3:18)
+   2 | type U = undefined;
+   3 | function f(x?: | U | U) {}
+     |                  ^ Type 'U' is first declared here.
+   4 | 
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-88 - 1]
+Diagnostic 1: unnecessary (3:27 - 3:27)
+Message: Explicit undefined is unnecessary on an optional parameter.
+   2 | type U = undefined;
+   3 | function f(x?: | string | U) {}
+     |                           ~
+   4 | 
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-89 - 1]
+Diagnostic 1: duplicate (1:27 - 1:38)
+Message: Union type constituent is duplicated with  (string & {}).
+   1 | type T = (string & {}) | (string & {});
+     |                           ~~~~~~~~~~~~
+  Label: Type '(string & {})' is first declared here. (1:10 - 1:22)
+   1 | type T = (string & {}) | (string & {});
+     |          ^^^^^^^^^^^^^ Type '(string & {})' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-90 - 1]
+Diagnostic 1: unnecessary (1:43 - 1:51)
+Message: Explicit undefined is unnecessary on an optional parameter.
+   1 | function f<T extends undefined>(x?: | T | undefined) {}
+     |                                           ~~~~~~~~~
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-91 - 1]
+Diagnostic 1: unnecessary (1:18 - 1:26)
+Message: Explicit undefined is unnecessary on an optional parameter.
+   1 | function f(x?: | undefined | string) {}
+     |                  ~~~~~~~~~
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-92 - 1]
+Diagnostic 1: duplicate (1:31 - 1:46)
+Message: Intersection type constituent is duplicated with  (string | string).
+   1 | type T = (string | string) & (string | string);
+     |                               ~~~~~~~~~~~~~~~~
+  Label: Type '(string | string)' is first declared here. (1:10 - 1:26)
+   1 | type T = (string | string) & (string | string);
+     |          ^^^^^^^^^^^^^^^^^ Type '(string | string)' is first declared here.
+---
+
+[TestNoDuplicateTypeConstituentsRule/invalid-93 - 1]
+Diagnostic 1: unnecessary (1:18 - 1:26)
+Message: Explicit undefined is unnecessary on an optional parameter.
+   1 | function f(x?: | undefined | string) {}
+     |                  ~~~~~~~~~
+---
