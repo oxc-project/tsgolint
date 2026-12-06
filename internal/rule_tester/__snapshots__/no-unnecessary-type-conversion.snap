@@ -448,3 +448,1409 @@ Message: This type conversion does not change the type or value of the expressio
   Suggestion 1: [suggestRemove] Remove the type conversion.
   Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
 ---
+
+[TestNoUnnecessaryTypeConversion/invalid-34 - 1]
+Diagnostic 1: unnecessaryTypeConversion (1:1 - 1:2)
+Message: This type conversion does not change the type or value of the expression.
+   1 | ~~2147483647;
+     | ~~
+  Label: This expression already has type '2147483647'. (1:3 - 1:12)
+   1 | ~~2147483647;
+     |   ^^^^^^^^^^ This expression already has type '2147483647'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-35 - 1]
+Diagnostic 1: unnecessaryTypeConversion (1:1 - 1:2)
+Message: This type conversion does not change the type or value of the expression.
+   1 | ~~(-2147483648);
+     | ~~
+  Label: This expression already has type '-2147483648'. (1:3 - 1:15)
+   1 | ~~(-2147483648);
+     |   ^^^^^^^^^^^^^ This expression already has type '-2147483648'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-36 - 1]
+Diagnostic 1: unnecessaryTypeConversion (1:1 - 1:2)
+Message: This type conversion does not change the type or value of the expression.
+   1 | ~~-2147483648;
+     | ~~
+  Label: This expression already has type '-2147483648'. (1:3 - 1:13)
+   1 | ~~-2147483648;
+     |   ^^^^^^^^^^^ This expression already has type '-2147483648'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-37 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:1 - 2:2)
+Message: This type conversion does not change the type or value of the expression.
+   1 | declare const x: -2147483648 | 2147483647;
+   2 | ~~x;
+     | ~~
+  Label: This expression already has type '-2147483648 | 2147483647'. (2:3 - 2:3)
+   1 | declare const x: -2147483648 | 2147483647;
+   2 | ~~x;
+     |   ^ This expression already has type '-2147483648 | 2147483647'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-38 - 1]
+Diagnostic 1: unnecessaryTypeConversion (3:11 - 3:17)
+Message: This type conversion does not change the type or value of the expression.
+   2 | declare const cond: boolean;
+   3 | if (cond) s += '';
+     |           ~~~~~~~
+  Label: This expression already has type 'string'. (3:11 - 3:11)
+   2 | declare const cond: boolean;
+   3 | if (cond) s += '';
+     |           ^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-39 - 1]
+Diagnostic 1: unnecessaryTypeConversion (4:11 - 4:17)
+Message: This type conversion does not change the type or value of the expression.
+   3 | declare function use(x: string): void;
+   4 | if (cond) s += ''; else use(s);
+     |           ~~~~~~~
+  Label: This expression already has type 'string'. (4:11 - 4:11)
+   3 | declare function use(x: string): void;
+   4 | if (cond) s += ''; else use(s);
+     |           ^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-40 - 1]
+Diagnostic 1: unnecessaryTypeConversion (4:24 - 4:30)
+Message: This type conversion does not change the type or value of the expression.
+   3 | declare function use(x: string): void;
+   4 | if (cond) use(s); else s += '';
+     |                        ~~~~~~~
+  Label: This expression already has type 'string'. (4:24 - 4:24)
+   3 | declare function use(x: string): void;
+   4 | if (cond) use(s); else s += '';
+     |                        ^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-41 - 1]
+Diagnostic 1: unnecessaryTypeConversion (3:14 - 3:20)
+Message: This type conversion does not change the type or value of the expression.
+   2 | declare const cond: boolean;
+   3 | while (cond) s += '';
+     |              ~~~~~~~
+  Label: This expression already has type 'string'. (3:14 - 3:14)
+   2 | declare const cond: boolean;
+   3 | while (cond) s += '';
+     |              ^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-42 - 1]
+Diagnostic 1: unnecessaryTypeConversion (3:4 - 3:10)
+Message: This type conversion does not change the type or value of the expression.
+   2 | declare const cond: boolean;
+   3 | do s += ''; while (cond);
+     |    ~~~~~~~
+  Label: This expression already has type 'string'. (3:4 - 3:4)
+   2 | declare const cond: boolean;
+   3 | do s += ''; while (cond);
+     |    ^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-43 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:29 - 2:35)
+Message: This type conversion does not change the type or value of the expression.
+   1 | let s = 'a';
+   2 | for (let i = 0; i < 1; i++) s += '';
+     |                             ~~~~~~~
+  Label: This expression already has type 'string'. (2:29 - 2:29)
+   1 | let s = 'a';
+   2 | for (let i = 0; i < 1; i++) s += '';
+     |                             ^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-44 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:8 - 2:14)
+Message: This type conversion does not change the type or value of the expression.
+   1 | let s = 'a';
+   2 | label: s += '';
+     |        ~~~~~~~
+  Label: This expression already has type 'string'. (2:8 - 2:8)
+   1 | let s = 'a';
+   2 | label: s += '';
+     |        ^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-45 - 1]
+Diagnostic 1: unnecessaryTypeConversion (3:13 - 3:19)
+Message: This type conversion does not change the type or value of the expression.
+   2 | declare const cond: boolean;
+   3 | if (cond) { s += ''; }
+     |             ~~~~~~~
+  Label: This expression already has type 'string'. (3:13 - 3:13)
+   2 | declare const cond: boolean;
+   3 | if (cond) { s += ''; }
+     |             ^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-46 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:24 - 2:30)
+Message: This type conversion does not change the type or value of the expression.
+   1 | let s = 'a';
+   2 | switch (s) { case 'a': s += ''; break; }
+     |                        ~~~~~~~
+  Label: This expression already has type 'string'. (2:24 - 2:24)
+   1 | let s = 'a';
+   2 | switch (s) { case 'a': s += ''; break; }
+     |                        ^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-47 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:11 - 2:16)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const s = 'a';
+   2 | const r = String(s)!;
+     |           ~~~~~~
+  Label: This expression already has type '"a"'. (2:18 - 2:18)
+   1 | const s = 'a';
+   2 | const r = String(s)!;
+     |                  ^ This expression already has type '"a"'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-48 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:20 - 2:25)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const s = 'a';
+   2 | const r = <unknown>String(s);
+     |                    ~~~~~~
+  Label: This expression already has type '"a"'. (2:27 - 2:27)
+   1 | const s = 'a';
+   2 | const r = <unknown>String(s);
+     |                           ^ This expression already has type '"a"'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-49 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:18 - 2:23)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const n = 1;
+   2 | const r = typeof Number(n);
+     |                  ~~~~~~
+  Label: This expression already has type '1'. (2:25 - 2:25)
+   1 | const n = 1;
+   2 | const r = typeof Number(n);
+     |                         ^ This expression already has type '1'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-50 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:16 - 2:21)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const s = 'a';
+   2 | const r = void String(s);
+     |                ~~~~~~
+  Label: This expression already has type '"a"'. (2:23 - 2:23)
+   1 | const s = 'a';
+   2 | const r = void String(s);
+     |                       ^ This expression already has type '"a"'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-51 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:1 - 2:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const a = 1
+   2 | String('x' + 'y')
+     | ~~~~~~
+  Label: This expression already has type 'string'. (2:8 - 2:16)
+   1 | const a = 1
+   2 | String('x' + 'y')
+     |        ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-52 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:1 - 2:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const b = 1
+   2 | '' + ('x' + 'y')
+     | ~~~~~~
+  Label: This expression already has type 'string'. (2:7 - 2:15)
+   1 | const b = 1
+   2 | '' + ('x' + 'y')
+     |       ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-53 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:1 - 2:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const s = 'a'
+   2 | String(s).length
+     | ~~~~~~
+  Label: This expression already has type '"a"'. (2:8 - 2:8)
+   1 | const s = 'a'
+   2 | String(s).length
+     |        ^ This expression already has type '"a"'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-54 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:1 - 2:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const a = 1
+   2 | String({} as unknown as string)
+     | ~~~~~~
+  Label: This expression already has type 'string'. (2:8 - 2:30)
+   1 | const a = 1
+   2 | String({} as unknown as string)
+     |        ^^^^^^^^^^^^^^^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-55 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:1 - 2:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const a = 1
+   2 | String(`hello`)
+     | ~~~~~~
+  Label: This expression already has type '"hello"'. (2:8 - 2:14)
+   1 | const a = 1
+   2 | String(`hello`)
+     |        ^^^^^^^ This expression already has type '"hello"'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-56 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:1 - 2:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const a = 1
+   2 | String(['x'][0])
+     | ~~~~~~
+  Label: This expression already has type 'string'. (2:8 - 2:15)
+   1 | const a = 1
+   2 | String(['x'][0])
+     |        ^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-57 - 1]
+Diagnostic 1: unnecessaryTypeConversion (4:1 - 4:6)
+Message: This type conversion does not change the type or value of the expression.
+   3 | if (cond) foo()
+   4 | String('x' + 'y')
+     | ~~~~~~
+  Label: This expression already has type 'string'. (4:8 - 4:16)
+   3 | if (cond) foo()
+   4 | String('x' + 'y')
+     |        ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-58 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:1 - 2:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const a = 1;
+   2 | String('x' + 'y')
+     | ~~~~~~
+  Label: This expression already has type 'string'. (2:8 - 2:16)
+   1 | const a = 1;
+   2 | String('x' + 'y')
+     |        ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-59 - 1]
+Diagnostic 1: unnecessaryTypeConversion (4:1 - 4:6)
+Message: This type conversion does not change the type or value of the expression.
+   3 | if (cond) { foo() }
+   4 | String('x' + 'y')
+     | ~~~~~~
+  Label: This expression already has type 'string'. (4:8 - 4:16)
+   3 | if (cond) { foo() }
+   4 | String('x' + 'y')
+     |        ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-60 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:11 - 2:16)
+Message: This type conversion does not change the type or value of the expression.
+   1 | declare const cond: boolean
+   2 | if (cond) String('x' + 'y')
+     |           ~~~~~~
+  Label: This expression already has type 'string'. (2:18 - 2:26)
+   1 | declare const cond: boolean
+   2 | if (cond) String('x' + 'y')
+     |                  ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-61 - 1]
+Diagnostic 1: unnecessaryTypeConversion (1:1 - 1:2)
+Message: This type conversion does not change the type or value of the expression.
+   1 | ~~0;
+     | ~~
+  Label: This expression already has type '0'. (1:3 - 1:3)
+   1 | ~~0;
+     |   ^ This expression already has type '0'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-62 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:1 - 2:2)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const enum E { Small = 1 }
+   2 | ~~E.Small;
+     | ~~
+  Label: This expression already has type 'E'. (2:3 - 2:9)
+   1 | const enum E { Small = 1 }
+   2 | ~~E.Small;
+     |   ^^^^^^^ This expression already has type 'E'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-63 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:1 - 2:2)
+Message: This type conversion does not change the type or value of the expression.
+   1 | declare const x: 1e2;
+   2 | ~~x;
+     | ~~
+  Label: This expression already has type '100'. (2:3 - 2:3)
+   1 | declare const x: 1e2;
+   2 | ~~x;
+     |   ^ This expression already has type '100'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-64 - 1]
+Diagnostic 1: unnecessaryTypeConversion (4:11 - 4:17)
+Message: This type conversion does not change the type or value of the expression.
+   3 | declare function use(x: string): void;
+   4 | if (cond) s += ''
+     |           ~~~~~~~
+   5 | else use(s);
+  Label: This expression already has type 'string'. (4:11 - 4:11)
+   3 | declare function use(x: string): void;
+   4 | if (cond) s += ''
+     |           ^ This expression already has type 'string'.
+   5 | else use(s);
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-65 - 1]
+Diagnostic 1: unnecessaryTypeConversion (3:4 - 3:10)
+Message: This type conversion does not change the type or value of the expression.
+   2 | declare const cond: boolean;
+   3 | do s += ''
+     |    ~~~~~~~
+   4 | while (cond);
+  Label: This expression already has type 'string'. (3:4 - 3:4)
+   2 | declare const cond: boolean;
+   3 | do s += ''
+     |    ^ This expression already has type 'string'.
+   4 | while (cond);
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-66 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:10 - 2:16)
+Message: This type conversion does not change the type or value of the expression.
+   1 | let s = 'a';
+   2 | for (;;) s += '';
+     |          ~~~~~~~
+  Label: This expression already has type 'string'. (2:10 - 2:10)
+   1 | let s = 'a';
+   2 | for (;;) s += '';
+     |          ^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-67 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:22 - 2:28)
+Message: This type conversion does not change the type or value of the expression.
+   1 | let s = 'a';
+   2 | for (const x of [1]) s += '';
+     |                      ~~~~~~~
+  Label: This expression already has type 'string'. (2:22 - 2:22)
+   1 | let s = 'a';
+   2 | for (const x of [1]) s += '';
+     |                      ^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-68 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:27 - 2:33)
+Message: This type conversion does not change the type or value of the expression.
+   1 | let s = 'a';
+   2 | for (const k in { a: 1 }) s += '';
+     |                           ~~~~~~~
+  Label: This expression already has type 'string'. (2:27 - 2:27)
+   1 | let s = 'a';
+   2 | for (const k in { a: 1 }) s += '';
+     |                           ^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-69 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:23 - 2:29)
+Message: This type conversion does not change the type or value of the expression.
+   1 | let s = 'a';
+   2 | switch (s) { default: s += ''; }
+     |                       ~~~~~~~
+  Label: This expression already has type 'string'. (2:23 - 2:23)
+   1 | let s = 'a';
+   2 | switch (s) { default: s += ''; }
+     |                       ^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-70 - 1]
+Diagnostic 1: unnecessaryTypeConversion (3:1 - 3:7)
+Message: This type conversion does not change the type or value of the expression.
+   2 | const a = 1
+   3 | s += '';
+     | ~~~~~~~
+   4 | ('x' + 'y')
+  Label: This expression already has type 'string'. (3:1 - 3:1)
+   2 | const a = 1
+   3 | s += '';
+     | ^ This expression already has type 'string'.
+   4 | ('x' + 'y')
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-71 - 1]
+Diagnostic 1: unnecessaryTypeConversion (3:1 - 3:7)
+Message: This type conversion does not change the type or value of the expression.
+   2 | const a = 1
+   3 | s += '';
+     | ~~~~~~~
+   4 | [1, 2].forEach(() => {})
+  Label: This expression already has type 'string'. (3:1 - 3:1)
+   2 | const a = 1
+   3 | s += '';
+     | ^ This expression already has type 'string'.
+   4 | [1, 2].forEach(() => {})
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-72 - 1]
+Diagnostic 1: unnecessaryTypeConversion (3:1 - 3:7)
+Message: This type conversion does not change the type or value of the expression.
+   2 | const a = 1
+   3 | s += '';
+     | ~~~~~~~
+   4 | `hi`
+  Label: This expression already has type 'string'. (3:1 - 3:1)
+   2 | const a = 1
+   3 | s += '';
+     | ^ This expression already has type 'string'.
+   4 | `hi`
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-73 - 1]
+Diagnostic 1: unnecessaryTypeConversion (3:1 - 3:7)
+Message: This type conversion does not change the type or value of the expression.
+   2 | const a = 1
+   3 | s += '';
+     | ~~~~~~~
+   4 | `${s}`
+  Label: This expression already has type 'string'. (3:1 - 3:1)
+   2 | const a = 1
+   3 | s += '';
+     | ^ This expression already has type 'string'.
+   4 | `${s}`
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-74 - 1]
+Diagnostic 1: unnecessaryTypeConversion (3:1 - 3:7)
+Message: This type conversion does not change the type or value of the expression.
+   2 | const a = 1
+   3 | s += '';
+     | ~~~~~~~
+   4 | /a/.source
+  Label: This expression already has type 'string'. (3:1 - 3:1)
+   2 | const a = 1
+   3 | s += '';
+     | ^ This expression already has type 'string'.
+   4 | /a/.source
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-75 - 1]
+Diagnostic 1: unnecessaryTypeConversion (3:1 - 3:7)
+Message: This type conversion does not change the type or value of the expression.
+   2 | const a = 1
+   3 | s += '';
+     | ~~~~~~~
+   4 | /=a/.source
+  Label: This expression already has type 'string'. (3:1 - 3:1)
+   2 | const a = 1
+   3 | s += '';
+     | ^ This expression already has type 'string'.
+   4 | /=a/.source
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-76 - 1]
+Diagnostic 1: unnecessaryTypeConversion (3:1 - 3:7)
+Message: This type conversion does not change the type or value of the expression.
+   2 | const a = 1
+   3 | s += '';
+     | ~~~~~~~
+   4 | +s
+  Label: This expression already has type 'string'. (3:1 - 3:1)
+   2 | const a = 1
+   3 | s += '';
+     | ^ This expression already has type 'string'.
+   4 | +s
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-77 - 1]
+Diagnostic 1: unnecessaryTypeConversion (3:1 - 3:7)
+Message: This type conversion does not change the type or value of the expression.
+   2 | const a = 1
+   3 | s += '';
+     | ~~~~~~~
+   4 | -a
+  Label: This expression already has type 'string'. (3:1 - 3:1)
+   2 | const a = 1
+   3 | s += '';
+     | ^ This expression already has type 'string'.
+   4 | -a
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-78 - 1]
+Diagnostic 1: unnecessaryTypeConversion (3:1 - 3:7)
+Message: This type conversion does not change the type or value of the expression.
+   2 | const a = 1
+   3 | s += '';
+     | ~~~~~~~
+   4 | <string>s
+  Label: This expression already has type 'string'. (3:1 - 3:1)
+   2 | const a = 1
+   3 | s += '';
+     | ^ This expression already has type 'string'.
+   4 | <string>s
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-79 - 1]
+Diagnostic 1: unnecessaryTypeConversion (3:1 - 3:7)
+Message: This type conversion does not change the type or value of the expression.
+   2 | const a = 1;
+   3 | s += '';
+     | ~~~~~~~
+   4 | ('x' + 'y')
+  Label: This expression already has type 'string'. (3:1 - 3:1)
+   2 | const a = 1;
+   3 | s += '';
+     | ^ This expression already has type 'string'.
+   4 | ('x' + 'y')
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-80 - 1]
+Diagnostic 1: unnecessaryTypeConversion (3:1 - 3:7)
+Message: This type conversion does not change the type or value of the expression.
+   2 | const a = 1
+   3 | s += '';
+     | ~~~~~~~
+   4 | s.length
+  Label: This expression already has type 'string'. (3:1 - 3:1)
+   2 | const a = 1
+   3 | s += '';
+     | ^ This expression already has type 'string'.
+   4 | s.length
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-81 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:12 - 2:17)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const s = 'a';
+   2 | const r = (String(s))!;
+     |            ~~~~~~
+  Label: This expression already has type '"a"'. (2:19 - 2:19)
+   1 | const s = 'a';
+   2 | const r = (String(s))!;
+     |                   ^ This expression already has type '"a"'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-82 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:8 - 2:13)
+Message: This type conversion does not change the type or value of the expression.
+   1 | declare const obj: Record<string, string>;
+   2 | delete String(obj.a);
+     |        ~~~~~~
+  Label: This expression already has type 'string'. (2:15 - 2:19)
+   1 | declare const obj: Record<string, string>;
+   2 | delete String(obj.a);
+     |               ^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-83 - 1]
+Diagnostic 1: unnecessaryTypeConversion (3:12 - 3:17)
+Message: This type conversion does not change the type or value of the expression.
+   2 | const s = 'a';
+   3 | delete obj[String(s)];
+     |            ~~~~~~
+  Label: This expression already has type '"a"'. (3:19 - 3:19)
+   2 | const s = 'a';
+   3 | delete obj[String(s)];
+     |                   ^ This expression already has type '"a"'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-84 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:11 - 2:16)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const s = 'a';
+   2 | const r = String(s) as unknown;
+     |           ~~~~~~
+  Label: This expression already has type '"a"'. (2:18 - 2:18)
+   1 | const s = 'a';
+   2 | const r = String(s) as unknown;
+     |                  ^ This expression already has type '"a"'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-85 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:11 - 2:16)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const s = 'a';
+   2 | const r = String(s) satisfies unknown;
+     |           ~~~~~~
+  Label: This expression already has type '"a"'. (2:18 - 2:18)
+   1 | const s = 'a';
+   2 | const r = String(s) satisfies unknown;
+     |                  ^ This expression already has type '"a"'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-86 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:11 - 2:16)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const n = 1;
+   2 | const r = Number(n) ** 2;
+     |           ~~~~~~
+  Label: This expression already has type '1'. (2:18 - 2:18)
+   1 | const n = 1;
+   2 | const r = Number(n) ** 2;
+     |                  ^ This expression already has type '1'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-87 - 1]
+Diagnostic 1: unnecessaryTypeConversion (1:44 - 1:49)
+Message: This type conversion does not change the type or value of the expression.
+   1 | async function f(s: string) { return await String(s); }
+     |                                            ~~~~~~
+  Label: This expression already has type 'string'. (1:51 - 1:51)
+   1 | async function f(s: string) { return await String(s); }
+     |                                                   ^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-88 - 1]
+Diagnostic 1: unnecessaryTypeConversion (1:11 - 1:16)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const r = Number(1).toFixed();
+     |           ~~~~~~
+  Label: This expression already has type '1'. (1:18 - 1:18)
+   1 | const r = Number(1).toFixed();
+     |                  ^ This expression already has type '1'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-89 - 1]
+Diagnostic 1: unnecessaryTypeConversion (1:11 - 1:16)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const r = Number(1_000).toFixed();
+     |           ~~~~~~
+  Label: This expression already has type '1000'. (1:18 - 1:22)
+   1 | const r = Number(1_000).toFixed();
+     |                  ^^^^^ This expression already has type '1000'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-90 - 1]
+Diagnostic 1: unnecessaryTypeConversion (1:11 - 1:16)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const r = Number(1.5).toFixed();
+     |           ~~~~~~
+  Label: This expression already has type '1.5'. (1:18 - 1:20)
+   1 | const r = Number(1.5).toFixed();
+     |                  ^^^ This expression already has type '1.5'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-91 - 1]
+Diagnostic 1: unnecessaryTypeConversion (1:11 - 1:16)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const r = Number(1)?.toFixed();
+     |           ~~~~~~
+  Label: This expression already has type '1'. (1:18 - 1:18)
+   1 | const r = Number(1)?.toFixed();
+     |                  ^ This expression already has type '1'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-92 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:1 - 2:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const a = 1
+   2 | Number(2).toFixed()
+     | ~~~~~~
+  Label: This expression already has type '2'. (2:8 - 2:8)
+   1 | const a = 1
+   2 | Number(2).toFixed()
+     |        ^ This expression already has type '2'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-93 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:11 - 2:16)
+Message: This type conversion does not change the type or value of the expression.
+   1 | declare const Ctor: { new (): string };
+   2 | const r = String(new Ctor).length;
+     |           ~~~~~~
+  Label: This expression already has type 'string'. (2:18 - 2:25)
+   1 | declare const Ctor: { new (): string };
+   2 | const r = String(new Ctor).length;
+     |                  ^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-94 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:11 - 2:16)
+Message: This type conversion does not change the type or value of the expression.
+   1 | declare const Ctor: { new (): string };
+   2 | const r = String(new Ctor()).length;
+     |           ~~~~~~
+  Label: This expression already has type 'string'. (2:18 - 2:27)
+   1 | declare const Ctor: { new (): string };
+   2 | const r = String(new Ctor()).length;
+     |                  ^^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-95 - 1]
+Diagnostic 1: unnecessaryTypeConversion (1:1 - 1:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | String({ a: 'x' }.a);
+     | ~~~~~~
+  Label: This expression already has type 'string'. (1:8 - 1:19)
+   1 | String({ a: 'x' }.a);
+     |        ^^^^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-96 - 1]
+Diagnostic 1: unnecessaryTypeConversion (1:1 - 1:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | String({ a: 'x' }.a).length;
+     | ~~~~~~
+  Label: This expression already has type 'string'. (1:8 - 1:19)
+   1 | String({ a: 'x' }.a).length;
+     |        ^^^^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-97 - 1]
+Diagnostic 1: unnecessaryTypeConversion (1:17 - 1:22)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const f = () => String({ a: 'x' }.a);
+     |                 ~~~~~~
+  Label: This expression already has type 'string'. (1:24 - 1:35)
+   1 | const f = () => String({ a: 'x' }.a);
+     |                        ^^^^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-98 - 1]
+Diagnostic 1: unnecessaryTypeConversion (1:1 - 1:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | String(function () { return 'x'; }());
+     | ~~~~~~
+  Label: This expression already has type 'string'. (1:8 - 1:36)
+   1 | String(function () { return 'x'; }());
+     |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-99 - 1]
+Diagnostic 1: unnecessaryTypeConversion (1:1 - 1:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | String(async function () {}.name);
+     | ~~~~~~
+  Label: This expression already has type 'string'. (1:8 - 1:32)
+   1 | String(async function () {}.name);
+     |        ^^^^^^^^^^^^^^^^^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-100 - 1]
+Diagnostic 1: unnecessaryTypeConversion (1:1 - 1:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | String(class { static a = 'x'; }.a);
+     | ~~~~~~
+  Label: This expression already has type 'string'. (1:8 - 1:34)
+   1 | String(class { static a = 'x'; }.a);
+     |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-101 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:1 - 2:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | declare function dec(c: any): any;
+   2 | String(@dec class { static a = 'x'; }.a);
+     | ~~~~~~
+  Label: This expression already has type 'string'. (2:8 - 2:39)
+   1 | declare function dec(c: any): any;
+   2 | String(@dec class { static a = 'x'; }.a);
+     |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-102 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:1 - 2:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const a = 1
+   2 | String({ a: 'x' }.a)
+     | ~~~~~~
+  Label: This expression already has type 'string'. (2:8 - 2:19)
+   1 | const a = 1
+   2 | String({ a: 'x' }.a)
+     |        ^^^^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-103 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:17 - 2:17)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const n = 1;
+   2 | const r = typeof+n;
+     |                 ~
+  Label: This expression already has type '1'. (2:18 - 2:18)
+   1 | const n = 1;
+   2 | const r = typeof+n;
+     |                  ^ This expression already has type '1'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-104 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:22 - 2:22)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const n = 1;
+   2 | function f() { return+n; }
+     |                      ~
+  Label: This expression already has type '1'. (2:23 - 2:23)
+   1 | const n = 1;
+   2 | function f() { return+n; }
+     |                       ^ This expression already has type '1'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-105 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:22 - 2:26)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const s = 'a';
+   2 | function f() { return'' + s; }
+     |                      ~~~~~
+  Label: This expression already has type '"a"'. (2:27 - 2:27)
+   1 | const s = 'a';
+   2 | function f() { return'' + s; }
+     |                           ^ This expression already has type '"a"'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-106 - 1]
+Diagnostic 1: unnecessaryTypeConversion (1:15 - 1:20)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const r = (10/Number(/a/.source.length));
+     |               ~~~~~~
+  Label: This expression already has type 'number'. (1:22 - 1:38)
+   1 | const r = (10/Number(/a/.source.length));
+     |                      ^^^^^^^^^^^^^^^^^ This expression already has type 'number'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-107 - 1]
+Diagnostic 1: unnecessaryTypeConversion (1:18 - 1:23)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const r = /* c */Number(/a/.source.length);
+     |                  ~~~~~~
+  Label: This expression already has type 'number'. (1:25 - 1:41)
+   1 | const r = /* c */Number(/a/.source.length);
+     |                         ^^^^^^^^^^^^^^^^^ This expression already has type 'number'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-108 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:11 - 2:16)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const s = 'a';
+   2 | const r = String(s)as unknown;
+     |           ~~~~~~
+  Label: This expression already has type '"a"'. (2:18 - 2:18)
+   1 | const s = 'a';
+   2 | const r = String(s)as unknown;
+     |                  ^ This expression already has type '"a"'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-109 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:13 - 2:16)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const s = 'a';
+   2 | const r = s + ''in { a: 1 };
+     |             ~~~~
+  Label: This expression already has type '"a"'. (2:11 - 2:11)
+   1 | const s = 'a';
+   2 | const r = s + ''in { a: 1 };
+     |           ^ This expression already has type '"a"'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-110 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:1 - 2:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const a = 1
+   2 | String(/a/.source)
+     | ~~~~~~
+  Label: This expression already has type 'string'. (2:8 - 2:17)
+   1 | const a = 1
+   2 | String(/a/.source)
+     |        ^^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-111 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:1 - 2:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const a = 1
+   2 | Number(-1)
+     | ~~~~~~
+  Label: This expression already has type '-1'. (2:8 - 2:9)
+   1 | const a = 1
+   2 | Number(-1)
+     |        ^^ This expression already has type '-1'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-112 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:1 - 2:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const a = 1
+   2 | String('x' + 'y').length
+     | ~~~~~~
+  Label: This expression already has type 'string'. (2:8 - 2:16)
+   1 | const a = 1
+   2 | String('x' + 'y').length
+     |        ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-113 - 1]
+Diagnostic 1: unnecessaryTypeConversion (3:1 - 3:6)
+Message: This type conversion does not change the type or value of the expression.
+   2 | /* comment */
+   3 | String('x' + 'y')
+     | ~~~~~~
+  Label: This expression already has type 'string'. (3:8 - 3:16)
+   2 | /* comment */
+   3 | String('x' + 'y')
+     |        ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-114 - 1]
+Diagnostic 1: unnecessaryTypeConversion (3:5 - 3:10)
+Message: This type conversion does not change the type or value of the expression.
+   2 | const a = 1
+   3 | foo(String('x' + 'y'))
+     |     ~~~~~~
+  Label: This expression already has type 'string'. (3:12 - 3:20)
+   2 | const a = 1
+   3 | foo(String('x' + 'y'))
+     |            ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-115 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:1 - 2:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | function f() {}
+   2 | String('x' + 'y')
+     | ~~~~~~
+  Label: This expression already has type 'string'. (2:8 - 2:16)
+   1 | function f() {}
+   2 | String('x' + 'y')
+     |        ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-116 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:1 - 2:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | declare function f(): void
+   2 | String('x' + 'y')
+     | ~~~~~~
+  Label: This expression already has type 'string'. (2:8 - 2:16)
+   1 | declare function f(): void
+   2 | String('x' + 'y')
+     |        ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-117 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:1 - 2:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | const f = function() {}
+   2 | String('x' + 'y')
+     | ~~~~~~
+  Label: This expression already has type 'string'. (2:8 - 2:16)
+   1 | const f = function() {}
+   2 | String('x' + 'y')
+     |        ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-118 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:1 - 2:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | class C {}
+   2 | String('x' + 'y')
+     | ~~~~~~
+  Label: This expression already has type 'string'. (2:8 - 2:16)
+   1 | class C {}
+   2 | String('x' + 'y')
+     |        ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-119 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:1 - 2:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | interface I {}
+   2 | String('x' + 'y')
+     | ~~~~~~
+  Label: This expression already has type 'string'. (2:8 - 2:16)
+   1 | interface I {}
+   2 | String('x' + 'y')
+     |        ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-120 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:1 - 2:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | enum E { A }
+   2 | String('x' + 'y')
+     | ~~~~~~
+  Label: This expression already has type 'string'. (2:8 - 2:16)
+   1 | enum E { A }
+   2 | String('x' + 'y')
+     |        ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-121 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:1 - 2:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | namespace N {}
+   2 | String('x' + 'y')
+     | ~~~~~~
+  Label: This expression already has type 'string'. (2:8 - 2:16)
+   1 | namespace N {}
+   2 | String('x' + 'y')
+     |        ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-122 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:1 - 2:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | namespace A.B {}
+   2 | String('x' + 'y')
+     | ~~~~~~
+  Label: This expression already has type 'string'. (2:8 - 2:16)
+   1 | namespace A.B {}
+   2 | String('x' + 'y')
+     |        ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-123 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:1 - 2:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | switch (1) {}
+   2 | String('x' + 'y')
+     | ~~~~~~
+  Label: This expression already has type 'string'. (2:8 - 2:16)
+   1 | switch (1) {}
+   2 | String('x' + 'y')
+     |        ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-124 - 1]
+Diagnostic 1: unnecessaryTypeConversion (2:1 - 2:6)
+Message: This type conversion does not change the type or value of the expression.
+   1 | try {} catch {}
+   2 | String('x' + 'y')
+     | ~~~~~~
+  Label: This expression already has type 'string'. (2:8 - 2:16)
+   1 | try {} catch {}
+   2 | String('x' + 'y')
+     |        ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-125 - 1]
+Diagnostic 1: unnecessaryTypeConversion (3:1 - 3:6)
+Message: This type conversion does not change the type or value of the expression.
+   2 | do {} while (cond)
+   3 | String('x' + 'y')
+     | ~~~~~~
+  Label: This expression already has type 'string'. (3:8 - 3:16)
+   2 | do {} while (cond)
+   3 | String('x' + 'y')
+     |        ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-126 - 1]
+Diagnostic 1: unnecessaryTypeConversion (4:1 - 4:6)
+Message: This type conversion does not change the type or value of the expression.
+   3 | if (cond) { foo() } else foo()
+   4 | String('x' + 'y')
+     | ~~~~~~
+  Label: This expression already has type 'string'. (4:8 - 4:16)
+   3 | if (cond) { foo() } else foo()
+   4 | String('x' + 'y')
+     |        ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-127 - 1]
+Diagnostic 1: unnecessaryTypeConversion (4:1 - 4:6)
+Message: This type conversion does not change the type or value of the expression.
+   3 | if (cond) foo(); else { foo() }
+   4 | String('x' + 'y')
+     | ~~~~~~
+  Label: This expression already has type 'string'. (4:8 - 4:16)
+   3 | if (cond) foo(); else { foo() }
+   4 | String('x' + 'y')
+     |        ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-128 - 1]
+Diagnostic 1: unnecessaryTypeConversion (4:1 - 4:6)
+Message: This type conversion does not change the type or value of the expression.
+   3 | while (cond) { foo() }
+   4 | String('x' + 'y')
+     | ~~~~~~
+  Label: This expression already has type 'string'. (4:8 - 4:16)
+   3 | while (cond) { foo() }
+   4 | String('x' + 'y')
+     |        ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-129 - 1]
+Diagnostic 1: unnecessaryTypeConversion (4:1 - 4:6)
+Message: This type conversion does not change the type or value of the expression.
+   3 | while (cond) foo()
+   4 | String('x' + 'y')
+     | ~~~~~~
+  Label: This expression already has type 'string'. (4:8 - 4:16)
+   3 | while (cond) foo()
+   4 | String('x' + 'y')
+     |        ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-130 - 1]
+Diagnostic 1: unnecessaryTypeConversion (3:1 - 3:6)
+Message: This type conversion does not change the type or value of the expression.
+   2 | for (let i = 0; i < 1; i++) { foo() }
+   3 | String('x' + 'y')
+     | ~~~~~~
+  Label: This expression already has type 'string'. (3:8 - 3:16)
+   2 | for (let i = 0; i < 1; i++) { foo() }
+   3 | String('x' + 'y')
+     |        ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-131 - 1]
+Diagnostic 1: unnecessaryTypeConversion (3:1 - 3:6)
+Message: This type conversion does not change the type or value of the expression.
+   2 | for (const k in { a: 1 }) { foo() }
+   3 | String('x' + 'y')
+     | ~~~~~~
+  Label: This expression already has type 'string'. (3:8 - 3:16)
+   2 | for (const k in { a: 1 }) { foo() }
+   3 | String('x' + 'y')
+     |        ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-132 - 1]
+Diagnostic 1: unnecessaryTypeConversion (3:1 - 3:6)
+Message: This type conversion does not change the type or value of the expression.
+   2 | for (const v of [1]) { foo() }
+   3 | String('x' + 'y')
+     | ~~~~~~
+  Label: This expression already has type 'string'. (3:8 - 3:16)
+   2 | for (const v of [1]) { foo() }
+   3 | String('x' + 'y')
+     |        ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-133 - 1]
+Diagnostic 1: unnecessaryTypeConversion (3:1 - 3:6)
+Message: This type conversion does not change the type or value of the expression.
+   2 | label: { foo() }
+   3 | String('x' + 'y')
+     | ~~~~~~
+  Label: This expression already has type 'string'. (3:8 - 3:16)
+   2 | label: { foo() }
+   3 | String('x' + 'y')
+     |        ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
+
+[TestNoUnnecessaryTypeConversion/invalid-134 - 1]
+Diagnostic 1: unnecessaryTypeConversion (3:1 - 3:6)
+Message: This type conversion does not change the type or value of the expression.
+   2 | label: foo()
+   3 | String('x' + 'y')
+     | ~~~~~~
+  Label: This expression already has type 'string'. (3:8 - 3:16)
+   2 | label: foo()
+   3 | String('x' + 'y')
+     |        ^^^^^^^^^ This expression already has type 'string'.
+  Suggestion 1: [suggestRemove] Remove the type conversion.
+  Suggestion 2: [suggestSatisfies] Instead, assert that the value satisfies the primitive type.
+---
