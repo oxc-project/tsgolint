@@ -2383,6 +2383,21 @@ Message: `old` is deprecated. Base reason.
      |                                              ~~~
 ---
 
+[TestNoDeprecatedSelfDeclaredAllowanceSources/invalid-10 - 1]
+Diagnostic 1: deprecatedWithReason (3:57 - 3:59)
+Message: `old` is deprecated. A reason.
+   2 | import type { DerivedCommonOther } from './derived-common-other';
+   3 | export const ab: InheritCommon & DerivedCommonOther = { old: 1 };
+     |                                                         ~~~
+   4 | export const ba: DerivedCommonOther & InheritCommon = { old: 2 };
+
+Diagnostic 2: deprecatedWithReason (4:57 - 4:59)
+Message: `old` is deprecated. A reason.
+   3 | export const ab: InheritCommon & DerivedCommonOther = { old: 1 };
+   4 | export const ba: DerivedCommonOther & InheritCommon = { old: 2 };
+     |                                                         ~~~
+---
+
 [TestNoDeprecatedShorthandAllowanceSources/invalid-0 - 1]
 Diagnostic 1: deprecated (2:8 - 2:22)
 Message: `deprecatedValue` is deprecated.

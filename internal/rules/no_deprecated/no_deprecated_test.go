@@ -4604,6 +4604,10 @@ export const reversed: Derived & Patch = { old: 2 };`
 import type { Derived } from './derived';
 export const ab: InheritDirect & Derived = { old: 1 };
 export const ba: Derived & InheritDirect = { old: 2 };`
+	const sharedBaseIntersectionCode = `import type { InheritCommon } from './inherit-common';
+import type { DerivedCommonOther } from './derived-common-other';
+export const ab: InheritCommon & DerivedCommonOther = { old: 1 };
+export const ba: DerivedCommonOther & InheritCommon = { old: 2 };`
 	const multiUnionCode = `import type { First } from './first';
 import type { Second } from './second';
 declare function each<T>(values: readonly (First | Second | T)[]): T;
@@ -4624,19 +4628,23 @@ import type { DerivedC } from './derived-c';
 export const abc: DerivedA & DerivedB & DerivedC = { old: 1 };
 export const cba: DerivedC & DerivedB & DerivedA = { old: 2 };`
 	files := map[string]string{
-		"legacy.ts":         "export interface Target {\n  /** @deprecated External reason. */\n  old?: number;\n}",
-		"patch.ts":          "export interface Patch {\n  /** @deprecated Patch reason. */\n  old?: number;\n}",
-		"base.ts":           "export interface Base {\n  /** @deprecated Base reason. */\n  old?: number;\n}",
-		"derived.ts":        "import type { Base } from './base';\nexport interface Derived extends Base {\n  old?: number;\n}",
-		"inherit-direct.ts": "import type { Base } from './base';\nexport interface InheritDirect extends Base {\n  /** @inheritDoc @deprecated Direct reason. */\n  old?: number;\n}",
-		"derived-a.ts":      "import type { Base } from './base';\nexport interface DerivedA extends Base {\n  old?: number;\n}",
-		"derived-b.ts":      "import type { Base } from './base';\nexport interface DerivedB extends Base {\n  old?: number;\n}",
-		"derived-c.ts":      "import type { Base } from './base';\nexport interface DerivedC extends Base {\n  old?: number;\n}",
-		"first.ts":          "export interface First {\n  /** @deprecated First reason. */\n  old?: number;\n}",
-		"second.ts":         "export interface Second {\n  /** @deprecated Second reason. */\n  old?: number;\n}",
-		"config.ts":         "import type { Target } from './legacy';\nexport type Config = Target | { current: number };",
-		"origin.ts":         "/** @deprecated Origin reason. */\nexport const old: number = 1;",
-		"barrel.ts":         "export { old } from './origin';",
+		"legacy.ts":               "export interface Target {\n  /** @deprecated External reason. */\n  old?: number;\n}",
+		"patch.ts":                "export interface Patch {\n  /** @deprecated Patch reason. */\n  old?: number;\n}",
+		"base.ts":                 "export interface Base {\n  /** @deprecated Base reason. */\n  old?: number;\n}",
+		"derived.ts":              "import type { Base } from './base';\nexport interface Derived extends Base {\n  old?: number;\n}",
+		"inherit-direct.ts":       "import type { Base } from './base';\nexport interface InheritDirect extends Base {\n  /** @inheritDoc @deprecated Direct reason. */\n  old?: number;\n}",
+		"common.ts":               "export interface Common {\n  old: number;\n}",
+		"other.ts":                "export interface Other {\n  /** @deprecated Other reason. */\n  old: number;\n}",
+		"inherit-common.ts":       "import type { Common } from './common';\nexport interface InheritCommon extends Common {\n  /** @inheritDoc @deprecated A reason. */\n  old: number;\n}",
+		"derived-common-other.ts": "import type { Common } from './common';\nimport type { Other } from './other';\nexport interface DerivedCommonOther extends Common, Other {\n  old: number;\n}",
+		"derived-a.ts":            "import type { Base } from './base';\nexport interface DerivedA extends Base {\n  old?: number;\n}",
+		"derived-b.ts":            "import type { Base } from './base';\nexport interface DerivedB extends Base {\n  old?: number;\n}",
+		"derived-c.ts":            "import type { Base } from './base';\nexport interface DerivedC extends Base {\n  old?: number;\n}",
+		"first.ts":                "export interface First {\n  /** @deprecated First reason. */\n  old?: number;\n}",
+		"second.ts":               "export interface Second {\n  /** @deprecated Second reason. */\n  old?: number;\n}",
+		"config.ts":               "import type { Target } from './legacy';\nexport type Config = Target | { current: number };",
+		"origin.ts":               "/** @deprecated Origin reason. */\nexport const old: number = 1;",
+		"barrel.ts":               "export { old } from './origin';",
 	}
 	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.minimal.json", t, &NoDeprecatedRule, []rule_tester.ValidTestCase{
 		{
@@ -4693,6 +4701,11 @@ export const cba: DerivedC & DerivedB & DerivedA = { old: 2 };`
 			Code:    inheritDocIntersectionCode,
 			Files:   files,
 			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./inherit-direct.ts","name":"old"},{"from":"file","path":"./derived.ts","name":"old"}]}`),
+		},
+		{
+			Code:    sharedBaseIntersectionCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./inherit-common.ts","name":"old"}]}`),
 		},
 	}, []rule_tester.InvalidTestCase{
 		{
@@ -4778,6 +4791,14 @@ export const cba: DerivedC & DerivedB & DerivedA = { old: 2 };`
 			Errors: []rule_tester.InvalidTestCaseError{
 				{MessageId: "deprecatedWithReason", Line: 3, Column: 46, EndColumn: 49},
 				{MessageId: "deprecatedWithReason", Line: 4, Column: 46, EndColumn: 49},
+			},
+		},
+		{
+			Code:  sharedBaseIntersectionCode,
+			Files: files,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 3, Column: 57, EndColumn: 60},
+				{MessageId: "deprecatedWithReason", Line: 4, Column: 57, EndColumn: 60},
 			},
 		},
 	})

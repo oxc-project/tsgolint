@@ -172,7 +172,7 @@ var NoDeprecatedRule = rule.Rule{
 
 		// getBaseDeprecation ports the tag lookup of TypeScript's findBaseOfDeclaration. It returns
 		// false when no base type has a member that declaration can inherit tags from.
-		getBaseDeprecation := func(declaration *ast.Node, seen *[]*ast.Symbol) (deprecationInfo, bool) {
+		getBaseDeprecation := func(declaration *ast.Node) (deprecationInfo, bool) {
 			container := declaration.Parent
 			if container != nil && ast.IsConstructorDeclaration(container) {
 				container = container.Parent
@@ -192,6 +192,7 @@ var NoDeprecatedRule = rule.Rule{
 			}
 
 			isStatic := ast.HasStaticModifier(declaration)
+			var seen []*ast.Symbol
 			for _, superTypeNode := range superTypeNodes {
 				baseType := ctx.TypeChecker.GetTypeAtLocation(superTypeNode)
 				// A class's extends type carries the derived `this` type, and resolving its members
@@ -203,10 +204,10 @@ var NoDeprecatedRule = rule.Rule{
 					baseType = ctx.TypeChecker.GetTypeOfSymbol(baseType.Symbol())
 				}
 				property := checker.Checker_getPropertyOfType(ctx.TypeChecker, baseType, declaration.Symbol().Name)
-				if property == nil || slices.Contains(*seen, property) {
+				if property == nil || slices.Contains(seen, property) {
 					continue
 				}
-				*seen = append(*seen, property)
+				seen = append(seen, property)
 
 				if ast.IsAccessor(declaration) {
 					if info := getAccessorDeprecation(property, declaration.Kind); info.hasTags {
@@ -253,10 +254,9 @@ var NoDeprecatedRule = rule.Rule{
 				return own
 			}
 
-			var seen []*ast.Symbol
 			var inherited *deprecationInfo
 			for _, declaration := range declarations {
-				info, found := getBaseDeprecation(declaration, &seen)
+				info, found := getBaseDeprecation(declaration)
 				if !found {
 					continue
 				}
@@ -575,8 +575,7 @@ var NoDeprecatedRule = rule.Rule{
 						continue
 					}
 					if checkedBases {
-						var seen []*ast.Symbol
-						if baseInfo, found := getBaseDeprecation(decl, &seen); found && baseInfo.deprecated {
+						if baseInfo, found := getBaseDeprecation(decl); found && baseInfo.deprecated {
 							if !isDeclarationsAllowed([]*ast.Node{decl}) {
 								return true, baseInfo.reason
 							}
