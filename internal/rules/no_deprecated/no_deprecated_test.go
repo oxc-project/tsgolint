@@ -4610,16 +4610,27 @@ import type { Second } from './second';
 export const firstThenSecond: First & Second = { old: 1 };
 export const secondThenFirst: Second & First = { old: 2 };`
 	const barrelReexportCode = `export const value: typeof import('./barrel') = { old: 1 };`
+	const barrelIntersectionCode = `declare function extendBarrel<T>(fields: typeof import('./barrel') & T): T;
+export const explicitInter: typeof import('./barrel') & { old: number } = { old: 2 };
+export const genericInter = extendBarrel({ old: 3 });`
+	const inheritedTriadCode = `import type { DerivedA } from './derived-a';
+import type { DerivedB } from './derived-b';
+import type { DerivedC } from './derived-c';
+export const abc: DerivedA & DerivedB & DerivedC = { old: 1 };
+export const cba: DerivedC & DerivedB & DerivedA = { old: 2 };`
 	files := map[string]string{
-		"legacy.ts":  "export interface Target {\n  /** @deprecated External reason. */\n  old?: number;\n}",
-		"patch.ts":   "export interface Patch {\n  /** @deprecated Patch reason. */\n  old?: number;\n}",
-		"base.ts":    "export interface Base {\n  /** @deprecated Base reason. */\n  old?: number;\n}",
-		"derived.ts": "import type { Base } from './base';\nexport interface Derived extends Base {\n  old?: number;\n}",
-		"first.ts":   "export interface First {\n  /** @deprecated First reason. */\n  old?: number;\n}",
-		"second.ts":  "export interface Second {\n  /** @deprecated Second reason. */\n  old?: number;\n}",
-		"config.ts":  "import type { Target } from './legacy';\nexport type Config = Target | { current: number };",
-		"origin.ts":  "/** @deprecated Origin reason. */\nexport const old = 1;",
-		"barrel.ts":  "export { old } from './origin';",
+		"legacy.ts":    "export interface Target {\n  /** @deprecated External reason. */\n  old?: number;\n}",
+		"patch.ts":     "export interface Patch {\n  /** @deprecated Patch reason. */\n  old?: number;\n}",
+		"base.ts":      "export interface Base {\n  /** @deprecated Base reason. */\n  old?: number;\n}",
+		"derived.ts":   "import type { Base } from './base';\nexport interface Derived extends Base {\n  old?: number;\n}",
+		"derived-a.ts": "import type { Base } from './base';\nexport interface DerivedA extends Base {\n  old?: number;\n}",
+		"derived-b.ts": "import type { Base } from './base';\nexport interface DerivedB extends Base {\n  old?: number;\n}",
+		"derived-c.ts": "import type { Base } from './base';\nexport interface DerivedC extends Base {\n  old?: number;\n}",
+		"first.ts":     "export interface First {\n  /** @deprecated First reason. */\n  old?: number;\n}",
+		"second.ts":    "export interface Second {\n  /** @deprecated Second reason. */\n  old?: number;\n}",
+		"config.ts":    "import type { Target } from './legacy';\nexport type Config = Target | { current: number };",
+		"origin.ts":    "/** @deprecated Origin reason. */\nexport const old: number = 1;",
+		"barrel.ts":    "export { old } from './origin';",
 	}
 	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.minimal.json", t, &NoDeprecatedRule, []rule_tester.ValidTestCase{
 		{
@@ -4662,6 +4673,16 @@ export const secondThenFirst: Second & First = { old: 2 };`
 			Files:   files,
 			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./origin.ts","name":"old"}]}`),
 		},
+		{
+			Code:    barrelIntersectionCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./origin.ts","name":"old"}]}`),
+		},
+		{
+			Code:    inheritedTriadCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./derived-a.ts","name":"old"},{"from":"file","path":"./derived-b.ts","name":"old"},{"from":"file","path":"./derived-c.ts","name":"old"}]}`),
+		},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code:    singleCode,
@@ -4702,6 +4723,32 @@ export const secondThenFirst: Second & First = { old: 2 };`
 			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./barrel.ts","name":"old"}]}`),
 			Errors: []rule_tester.InvalidTestCaseError{
 				{MessageId: "deprecatedWithReason", Line: 1, Column: 51, EndColumn: 54},
+			},
+		},
+		{
+			Code:  barrelIntersectionCode,
+			Files: files,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 2, Column: 77, EndColumn: 80},
+				{MessageId: "deprecatedWithReason", Line: 3, Column: 44, EndColumn: 47},
+			},
+		},
+		{
+			Code:    barrelIntersectionCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./barrel.ts","name":"old"}]}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 2, Column: 77, EndColumn: 80},
+				{MessageId: "deprecatedWithReason", Line: 3, Column: 44, EndColumn: 47},
+			},
+		},
+		{
+			Code:    inheritedTriadCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./derived-a.ts","name":"old"},{"from":"file","path":"./derived-b.ts","name":"old"}]}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 4, Column: 54, EndColumn: 57},
+				{MessageId: "deprecatedWithReason", Line: 5, Column: 54, EndColumn: 57},
 			},
 		},
 	})

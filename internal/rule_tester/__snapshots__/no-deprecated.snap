@@ -2308,6 +2308,51 @@ Message: `old` is deprecated. Origin reason.
      |                                                   ~~~
 ---
 
+[TestNoDeprecatedSelfDeclaredAllowanceSources/invalid-5 - 1]
+Diagnostic 1: deprecatedWithReason (2:77 - 2:79)
+Message: `old` is deprecated. Origin reason.
+   1 | declare function extendBarrel<T>(fields: typeof import('./barrel') & T): T;
+   2 | export const explicitInter: typeof import('./barrel') & { old: number } = { old: 2 };
+     |                                                                             ~~~
+   3 | export const genericInter = extendBarrel({ old: 3 });
+
+Diagnostic 2: deprecatedWithReason (3:44 - 3:46)
+Message: `old` is deprecated. Origin reason.
+   2 | export const explicitInter: typeof import('./barrel') & { old: number } = { old: 2 };
+   3 | export const genericInter = extendBarrel({ old: 3 });
+     |                                            ~~~
+---
+
+[TestNoDeprecatedSelfDeclaredAllowanceSources/invalid-6 - 1]
+Diagnostic 1: deprecatedWithReason (2:77 - 2:79)
+Message: `old` is deprecated. Origin reason.
+   1 | declare function extendBarrel<T>(fields: typeof import('./barrel') & T): T;
+   2 | export const explicitInter: typeof import('./barrel') & { old: number } = { old: 2 };
+     |                                                                             ~~~
+   3 | export const genericInter = extendBarrel({ old: 3 });
+
+Diagnostic 2: deprecatedWithReason (3:44 - 3:46)
+Message: `old` is deprecated. Origin reason.
+   2 | export const explicitInter: typeof import('./barrel') & { old: number } = { old: 2 };
+   3 | export const genericInter = extendBarrel({ old: 3 });
+     |                                            ~~~
+---
+
+[TestNoDeprecatedSelfDeclaredAllowanceSources/invalid-7 - 1]
+Diagnostic 1: deprecatedWithReason (4:54 - 4:56)
+Message: `old` is deprecated. Base reason.
+   3 | import type { DerivedC } from './derived-c';
+   4 | export const abc: DerivedA & DerivedB & DerivedC = { old: 1 };
+     |                                                      ~~~
+   5 | export const cba: DerivedC & DerivedB & DerivedA = { old: 2 };
+
+Diagnostic 2: deprecatedWithReason (5:54 - 5:56)
+Message: `old` is deprecated. Base reason.
+   4 | export const abc: DerivedA & DerivedB & DerivedC = { old: 1 };
+   5 | export const cba: DerivedC & DerivedB & DerivedA = { old: 2 };
+     |                                                      ~~~
+---
+
 [TestNoDeprecatedShorthandAllowanceSources/invalid-0 - 1]
 Diagnostic 1: deprecated (2:8 - 2:22)
 Message: `deprecatedValue` is deprecated.

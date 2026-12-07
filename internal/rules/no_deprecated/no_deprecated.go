@@ -527,6 +527,16 @@ var NoDeprecatedRule = rule.Rule{
 			isFromOwnObjectLiteral := func(decl *ast.Node) bool {
 				return decl != nil && (decl == propertyNode || decl.Parent == propertyNode.Parent)
 			}
+			getAliasDeclarationDeprecation := func(decl *ast.Node) deprecationInfo {
+				if decl == nil {
+					return deprecationInfo{}
+				}
+				sym := decl.Symbol()
+				if sym == nil || !utils.IsSymbolFlagSet(sym, ast.SymbolFlagsAlias) {
+					return deprecationInfo{}
+				}
+				return searchForDeprecationInfoInAliasesChain(sym, true)
+			}
 			isDeclarationsAllowed := func(declarations []*ast.Node) bool {
 				return slices.ContainsFunc(opts.Allow, func(specifier utils.TypeOrValueSpecifier) bool {
 					return utils.DeclarationsMatchSpecifierNameAndSource(declarations, propertyName, specifier, ctx.Program)
@@ -559,25 +569,27 @@ var NoDeprecatedRule = rule.Rule{
 				// deprecated declaration, nor hide another inherited deprecation when no direct
 				// tag suppressed inheritance.
 				hasDirectDeprecation := checker.Checker_IsDeprecatedDeclaration(ctx.TypeChecker, info.declaration)
-				if hasDirectDeprecation {
-					for _, decl := range declarations {
-						if decl == info.declaration || !checker.Checker_IsDeprecatedDeclaration(ctx.TypeChecker, decl) {
-							continue
-						}
-						if !isDeclarationsAllowed([]*ast.Node{decl}) {
-							return true, getJsDocDeprecationFromNode(decl)
-						}
-					}
-					return false, ""
-				}
-				var seen []*ast.Symbol
 				for _, decl := range declarations {
 					if decl == info.declaration {
 						continue
 					}
-					baseInfo, found := getBaseDeprecation(decl, &seen)
-					if found && baseInfo.deprecated && !isDeclarationsAllowed([]*ast.Node{decl}) {
-						return true, baseInfo.reason
+					if checker.Checker_IsDeprecatedDeclaration(ctx.TypeChecker, decl) {
+						if !isDeclarationsAllowed([]*ast.Node{decl}) {
+							return true, getJsDocDeprecationFromNode(decl)
+						}
+						continue
+					}
+					if aliasInfo := getAliasDeclarationDeprecation(decl); aliasInfo.deprecated {
+						if aliasInfo.declaration != nil && aliasInfo.declaration != info.declaration && !isDeclarationsAllowed([]*ast.Node{aliasInfo.declaration}) {
+							return true, aliasInfo.reason
+						}
+						continue
+					}
+					if !hasDirectDeprecation {
+						var seen []*ast.Symbol
+						if baseInfo, found := getBaseDeprecation(decl, &seen); found && baseInfo.deprecated && !isDeclarationsAllowed([]*ast.Node{decl}) {
+							return true, baseInfo.reason
+						}
 					}
 				}
 				return false, ""
@@ -602,6 +614,14 @@ var NoDeprecatedRule = rule.Rule{
 						info = searchForDeprecationInfoInAliasesChain(property, true)
 					} else {
 						info = getSymbolDeprecation(property)
+					}
+					if !info.deprecated {
+						for _, decl := range declarations {
+							if aliasInfo := getAliasDeclarationDeprecation(decl); aliasInfo.deprecated {
+								info = aliasInfo
+								break
+							}
+						}
 					}
 					if isDeprecated, reason := findUnallowedDeprecation(constituent, declarations, info); isDeprecated {
 						return true, reason
