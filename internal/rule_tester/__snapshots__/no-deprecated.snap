@@ -2132,35 +2132,63 @@ Message: `code` is deprecated. Use `status` instead.
   11 | export const assignableFirst = each([legacy, { code: 500, name: 'a' }]);
   12 | export const assignableSecond = each([{ code: 500, name: 'a' }, legacy]);
      |                                         ~~~~
-  13 | 
+  13 | export const assignableMultiple = each([legacy, { code: 400, name: 'a' }, { code: 500, name: 'b' }]);
 
-Diagnostic 3: deprecatedWithReason (26:61 - 26:63)
+Diagnostic 3: deprecatedWithReason (13:51 - 13:54)
+Message: `code` is deprecated. Use `status` instead.
+  12 | export const assignableSecond = each([{ code: 500, name: 'a' }, legacy]);
+  13 | export const assignableMultiple = each([legacy, { code: 400, name: 'a' }, { code: 500, name: 'b' }]);
+     |                                                   ~~~~
+  14 | 
+
+Diagnostic 4: deprecatedWithReason (13:77 - 13:80)
+Message: `code` is deprecated. Use `status` instead.
+  12 | export const assignableSecond = each([{ code: 500, name: 'a' }, legacy]);
+  13 | export const assignableMultiple = each([legacy, { code: 400, name: 'a' }, { code: 500, name: 'b' }]);
+     |                                                                             ~~~~
+  14 | 
+
+Diagnostic 5: deprecatedWithReason (27:61 - 27:63)
 Message: `old` is deprecated. From Target.
-  25 | 
-  26 | export const intersectionFirst = extendTargetEach([other, { old: 1, code: 500 }]);
+  26 | 
+  27 | export const intersectionFirst = extendTargetEach([other, { old: 1, code: 500 }]);
      |                                                             ~~~
-  27 | export const intersectionSecond = extendTargetEach([{ old: 1, code: 500 }, other]);
+  28 | export const intersectionSecond = extendTargetEach([{ old: 1, code: 500 }, other]);
 
-Diagnostic 4: deprecatedWithReason (27:55 - 27:57)
+Diagnostic 6: deprecatedWithReason (28:55 - 28:57)
 Message: `old` is deprecated. From Target.
-  26 | export const intersectionFirst = extendTargetEach([other, { old: 1, code: 500 }]);
-  27 | export const intersectionSecond = extendTargetEach([{ old: 1, code: 500 }, other]);
+  27 | export const intersectionFirst = extendTargetEach([other, { old: 1, code: 500 }]);
+  28 | export const intersectionSecond = extendTargetEach([{ old: 1, code: 500 }, other]);
      |                                                       ~~~
-  28 | 
+  29 | export const intersectionMultiple = extendTargetEach([other, { old: 1, code: 400 }, { old: 2, code: 500 }]);
 
-Diagnostic 5: deprecatedWithReason (32:3 - 32:5)
+Diagnostic 7: deprecatedWithReason (29:64 - 29:66)
 Message: `old` is deprecated. From Target.
-  31 |   /** @deprecated Local note. */
-  32 |   old: 1,
-     |   ~~~
-  33 | });
+  28 | export const intersectionSecond = extendTargetEach([{ old: 1, code: 500 }, other]);
+  29 | export const intersectionMultiple = extendTargetEach([other, { old: 1, code: 400 }, { old: 2, code: 500 }]);
+     |                                                                ~~~
+  30 | 
 
-Diagnostic 6: deprecatedWithReason (37:55 - 37:58)
+Diagnostic 8: deprecatedWithReason (29:87 - 29:89)
+Message: `old` is deprecated. From Target.
+  28 | export const intersectionSecond = extendTargetEach([{ old: 1, code: 500 }, other]);
+  29 | export const intersectionMultiple = extendTargetEach([other, { old: 1, code: 400 }, { old: 2, code: 500 }]);
+     |                                                                                       ~~~
+  30 | 
+
+Diagnostic 9: deprecatedWithReason (34:3 - 34:5)
+Message: `old` is deprecated. From Target.
+  33 |   /** @deprecated Local note. */
+  34 |   old: 1,
+     |   ~~~
+  35 | });
+
+Diagnostic 10: deprecatedWithReason (39:55 - 39:58)
 Message: `code` is deprecated. Local var.
-  36 | const code = 500;
-  37 | export const shorthandDeprecatedVar = each([legacy, { code }]);
+  38 | const code = 500;
+  39 | export const shorthandDeprecatedVar = each([legacy, { code }]);
      |                                                       ~~~~
-  38 |       
+  40 |       
 ---
 
 [TestNoDeprecatedSelfDeclaredAllowanceSources/invalid-0 - 1]

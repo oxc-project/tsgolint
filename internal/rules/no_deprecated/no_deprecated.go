@@ -460,6 +460,32 @@ var NoDeprecatedRule = rule.Rule{
 			return name.Text(), true
 		}
 
+		type contextualConstituentsKey struct {
+			objectLiteral  *ast.Node
+			contextualType *checker.Type
+		}
+		assignableConstituents := map[contextualConstituentsKey][]*checker.Type{}
+		getAssignableConstituents := func(objectLiteral *ast.Node, contextualType *checker.Type, constituents []*checker.Type) []*checker.Type {
+			key := contextualConstituentsKey{objectLiteral: objectLiteral, contextualType: contextualType}
+			if cached, ok := assignableConstituents[key]; ok {
+				return cached
+			}
+			objectType := ctx.TypeChecker.GetTypeAtLocation(objectLiteral)
+			if objectType == nil {
+				assignableConstituents[key] = constituents
+				return constituents
+			}
+			assignable := utils.Filter(constituents, func(constituent *checker.Type) bool {
+				return checker.Checker_isTypeAssignableTo(ctx.TypeChecker, objectType, constituent)
+			})
+			if len(assignable) > 0 {
+				assignableConstituents[key] = assignable
+				return assignable
+			}
+			assignableConstituents[key] = constituents
+			return constituents
+		}
+
 		getContextualObjectLiteralPropertyDeprecation := func(propertyNode *ast.Node, name *ast.Node) (string, *checker.Type, []*ast.Node, bool, string) {
 			if propertyNode == nil || propertyNode.Parent == nil || !ast.IsObjectLiteralExpression(propertyNode.Parent) {
 				return "", nil, nil, false, ""
@@ -483,49 +509,63 @@ var NoDeprecatedRule = rule.Rule{
 			isFromOwnObjectLiteral := func(decl *ast.Node) bool {
 				return decl != nil && (decl == propertyNode || decl.Parent == propertyNode.Parent)
 			}
-			var (
-				deprecatedConstituent  *checker.Type
-				deprecatedDeclarations []*ast.Node
-				deprecatedFound        bool
-				deprecatedReason       string
-			)
-			for _, constituent := range constituents {
-				property := checker.Checker_getPropertyOfType(ctx.TypeChecker, constituent, propertyName)
-				if property == nil {
-					continue
+			findDeprecatedConstituent := func(candidates []*checker.Type) (*checker.Type, []*ast.Node, bool, string) {
+				var (
+					deprecatedConstituent  *checker.Type
+					deprecatedDeclarations []*ast.Node
+					deprecatedFound        bool
+					deprecatedReason       string
+				)
+				for _, constituent := range candidates {
+					property := checker.Checker_getPropertyOfType(ctx.TypeChecker, constituent, propertyName)
+					if property == nil {
+						continue
+					}
+					// If a constituent's property is declared only by this object literal
+					// (e.g. a generic union inferred from sibling arguments), the literal
+					// satisfies that constituent itself rather than a sibling's deprecated member.
+					if len(property.Declarations) > 0 && utils.Every(property.Declarations, isFromOwnObjectLiteral) {
+						return nil, nil, false, ""
+					}
+					if deprecatedFound {
+						continue
+					}
+					var isDeprecated bool
+					var reason string
+					declarations := property.Declarations
+					if slices.ContainsFunc(property.Declarations, isFromOwnObjectLiteral) {
+						declarations = utils.Filter(property.Declarations, func(decl *ast.Node) bool {
+							return !isFromOwnObjectLiteral(decl)
+						})
+						info := getDeclarationsDeprecation(declarations)
+						isDeprecated, reason = info.deprecated, info.reason
+					} else {
+						isDeprecated, reason = searchForDeprecationInAliasesChain(property, true)
+					}
+					if isDeprecated {
+						deprecatedConstituent = constituent
+						deprecatedDeclarations = declarations
+						deprecatedFound = true
+						deprecatedReason = reason
+					}
 				}
-				// If a constituent's property is declared only by this object literal
-				// (e.g. a generic union inferred from sibling arguments), the literal
-				// satisfies that constituent itself rather than a sibling's deprecated member.
-				if len(property.Declarations) > 0 && utils.Every(property.Declarations, isFromOwnObjectLiteral) {
-					return propertyName, nil, nil, false, ""
-				}
-				if deprecatedFound {
-					continue
-				}
-				var isDeprecated bool
-				var reason string
-				declarations := property.Declarations
-				if slices.ContainsFunc(property.Declarations, isFromOwnObjectLiteral) {
-					declarations = utils.Filter(property.Declarations, func(decl *ast.Node) bool {
-						return !isFromOwnObjectLiteral(decl)
-					})
-					info := getDeclarationsDeprecation(declarations)
-					isDeprecated, reason = info.deprecated, info.reason
-				} else {
-					isDeprecated, reason = searchForDeprecationInAliasesChain(property, true)
-				}
-				if isDeprecated {
-					deprecatedConstituent = constituent
-					deprecatedDeclarations = declarations
-					deprecatedFound = true
-					deprecatedReason = reason
+				return deprecatedConstituent, deprecatedDeclarations, deprecatedFound, deprecatedReason
+			}
+
+			constituent, declarations, isDeprecated, reason := findDeprecatedConstituent(constituents)
+			if !isDeprecated {
+				return propertyName, nil, nil, false, ""
+			}
+			if len(constituents) > 1 {
+				narrowed := getAssignableConstituents(propertyNode.Parent, contextualType, constituents)
+				if len(narrowed) < len(constituents) {
+					constituent, declarations, isDeprecated, reason = findDeprecatedConstituent(narrowed)
+					if !isDeprecated {
+						return propertyName, nil, nil, false, ""
+					}
 				}
 			}
-			if deprecatedFound {
-				return propertyName, deprecatedConstituent, deprecatedDeclarations, true, deprecatedReason
-			}
-			return propertyName, nil, nil, false, ""
+			return propertyName, constituent, declarations, true, reason
 		}
 
 		checkObjectLiteralPropertyDeprecation := func(propertyNode *ast.Node, name *ast.Node) {

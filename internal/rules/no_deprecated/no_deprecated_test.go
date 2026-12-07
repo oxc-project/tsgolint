@@ -1139,6 +1139,8 @@ declare function eachReadonly<T>(cases: readonly Readonly<T>[]): T;
 
 export const inferredFirst = each([legacy, { code: 500 }]);
 export const inferredSecond = each([{ code: 500 }, legacy]);
+export const inferredMultipleFirst = each([legacy, { code: 400 }, { code: 500 }]);
+export const inferredMultipleSecond = each([{ code: 400 }, { code: 500 }, legacy]);
 export const rowsFirst = testEach([
   ['legacy', legacy],
   ['plain object', { code: 500 }],
@@ -1147,8 +1149,14 @@ export const rowsSecond = testEach([
   ['plain object', { code: 500 }],
   ['legacy', legacy],
 ]);
+export const rowsMultiple = testEach([
+  ['legacy', legacy],
+  ['plain 400', { code: 400 }],
+  ['plain 500', { code: 500 }],
+]);
 export const readonlyFirst = eachReadonly([legacy, { code: 500 }]);
 export const readonlySecond = eachReadonly([{ code: 500 }, legacy]);
+export const readonlyMultiple = eachReadonly([legacy, { code: 400 }, { code: 500 }]);
 
 const code = 500;
 export const shorthandSibling = each([legacy, { code }]);
@@ -4391,6 +4399,7 @@ declare function each<T>(cases: readonly T[]): T;
 
 export const assignableFirst = each([legacy, { code: 500, name: 'a' }]);
 export const assignableSecond = each([{ code: 500, name: 'a' }, legacy]);
+export const assignableMultiple = each([legacy, { code: 400, name: 'a' }, { code: 500, name: 'b' }]);
 
 interface Target {
   /** @deprecated From Target. */
@@ -4406,6 +4415,7 @@ declare function extendTargetEach<T>(items: readonly (Target & T)[]): T;
 
 export const intersectionFirst = extendTargetEach([other, { old: 1, code: 500 }]);
 export const intersectionSecond = extendTargetEach([{ old: 1, code: 500 }, other]);
+export const intersectionMultiple = extendTargetEach([other, { old: 1, code: 400 }, { old: 2, code: 500 }]);
 
 declare function extendUnion<T>(fields: (Target & T) | { fields: T }): T;
 export const intersectionUnion = extendUnion({
@@ -4420,10 +4430,14 @@ export const shorthandDeprecatedVar = each([legacy, { code }]);
 			Errors: []rule_tester.InvalidTestCaseError{
 				{MessageId: "deprecatedWithReason", Line: 11, Column: 48, EndColumn: 52},
 				{MessageId: "deprecatedWithReason", Line: 12, Column: 41, EndColumn: 45},
-				{MessageId: "deprecatedWithReason", Line: 26, Column: 61, EndColumn: 64},
-				{MessageId: "deprecatedWithReason", Line: 27, Column: 55, EndColumn: 58},
-				{MessageId: "deprecatedWithReason", Line: 32, Column: 3, EndColumn: 6},
-				{MessageId: "deprecatedWithReason", Line: 37, Column: 55, EndColumn: 59},
+				{MessageId: "deprecatedWithReason", Line: 13, Column: 51, EndColumn: 55},
+				{MessageId: "deprecatedWithReason", Line: 13, Column: 77, EndColumn: 81},
+				{MessageId: "deprecatedWithReason", Line: 27, Column: 61, EndColumn: 64},
+				{MessageId: "deprecatedWithReason", Line: 28, Column: 55, EndColumn: 58},
+				{MessageId: "deprecatedWithReason", Line: 29, Column: 64, EndColumn: 67},
+				{MessageId: "deprecatedWithReason", Line: 29, Column: 87, EndColumn: 90},
+				{MessageId: "deprecatedWithReason", Line: 34, Column: 3, EndColumn: 6},
+				{MessageId: "deprecatedWithReason", Line: 39, Column: 55, EndColumn: 59},
 			},
 		},
 	})
