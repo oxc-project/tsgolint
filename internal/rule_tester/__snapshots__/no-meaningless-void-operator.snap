@@ -139,3 +139,32 @@ Message: void operator shouldn't be used on void; it should convey that a return
      | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
    2 | /** @returns {void} */
 ---
+
+[TestNoMeaninglessVoidOperatorRule/invalid-18 - 1]
+Diagnostic 1: meaninglessVoidOperator (4:10 - 5:9)
+Message: void operator shouldn't be used on void; it should convey that a return value is being ignored
+   3 | function f(): void {
+   4 |   return void
+     |          ~~~~
+   5 |     foo();
+     | ~~~~~~~~~
+   6 | }
+---
+
+[TestNoMeaninglessVoidOperatorRule/invalid-19 - 1]
+Diagnostic 1: meaninglessVoidOperator (4:10 - 4:27)
+Message: void operator shouldn't be used on void; it should convey that a return value is being ignored
+   3 | function f(): void {
+   4 |   return void /* a */ foo();
+     |          ~~~~~~~~~~~~~~~~~~
+   5 | }
+
+Diagnostic 2: meaninglessVoidOperator (7:10 - 8:9)
+Message: void operator shouldn't be used on void; it should convey that a return value is being ignored
+   6 | function g(): void {
+   7 |   return void // b
+     |          ~~~~~~~~~
+   8 |     foo();
+     | ~~~~~~~~~
+   9 | }
+---

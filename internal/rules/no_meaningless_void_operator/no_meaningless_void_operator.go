@@ -26,7 +26,14 @@ func buildRemoveVoidMessage() rule.RuleMessage {
 }
 
 func removeVoidKeyword(ctx rule.RuleContext, node, arg *ast.Node) []rule.RuleFix {
-	keyword := utils.TrimNodeTextRange(ctx.SourceFile, node).WithEnd(arg.Pos())
+	keyword := utils.TrimNodeTextRange(ctx.SourceFile, node)
+	operandStart := utils.TrimNodeTextRange(ctx.SourceFile, arg).Pos()
+	comments := strings.TrimLeftFunc(ctx.SourceFile.Text()[keyword.Pos()+len("void"):operandStart], utils.IsStrWhiteSpace)
+	// A line break left after `return` or `yield` would end the statement before the operand.
+	if strings.ContainsAny(comments, "\n\r\u2028\u2029") {
+		comments = ""
+	}
+	keyword = keyword.WithEnd(operandStart - len(comments))
 	statement := node.Parent
 	if !ast.IsExpressionStatement(statement) {
 		return []rule.RuleFix{rule.RuleFixRemoveRange(keyword)}
