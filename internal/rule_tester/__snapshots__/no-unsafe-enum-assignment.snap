@@ -1432,3 +1432,12 @@ Message: The value assigned here does not have a shared enum type with the expec
      |       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
   16 | 
 ---
+
+[TestNoUnsafeEnumAssignmentRule/invalid-157 - 1]
+Diagnostic 1: unsafeEnumAssignment (7:7 - 7:50)
+Message: The value assigned here does not have a shared enum type with the expected enum 'Fruit'.
+   6 | declare const numbers: number[] | readonly number[];
+   7 | const fruits: Fruit[] | readonly Fruit[] = numbers;
+     |       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   8 |       
+---
