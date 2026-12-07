@@ -68,6 +68,12 @@ func IsSymbolFromDefaultLibrary(
 	return false
 }
 
+// IsGlobalReference reports whether identifier refers to a global binding, such as the
+// built-in `undefined`, `NaN` or `RegExp`, rather than to a declaration that shadows it.
+func IsGlobalReference(typeChecker *checker.Checker, identifier *ast.Node) bool {
+	return typeChecker.ResolveName(identifier.Text(), identifier, ast.SymbolFlagsValue, true /*excludeGlobals*/) == nil
+}
+
 /**
  * @example
  * ```ts
