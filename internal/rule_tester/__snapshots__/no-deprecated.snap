@@ -2080,6 +2080,324 @@ Message: `val` is deprecated.
    5 |       
 ---
 
+[TestNoDeprecatedRule/invalid-212 - 1]
+Diagnostic 1: deprecatedWithReason (18:12 - 18:14)
+Message: `old` is deprecated. Use `current` instead.
+  17 | 
+  18 | void plain.old;
+     |            ~~~
+  19 | void union.old;
+
+Diagnostic 2: deprecatedWithReason (19:12 - 19:14)
+Message: `old` is deprecated. Use `current` instead.
+  18 | void plain.old;
+  19 | void union.old;
+     |            ~~~
+  20 |       
+---
+
+[TestNoDeprecatedRule/invalid-213 - 1]
+Diagnostic 1: deprecatedWithReason (9:3 - 9:5)
+Message: `old` is deprecated. External reason.
+   8 |   /** @deprecated Local note. */
+   9 |   old: 1,
+     |   ~~~
+  10 | };
+
+Diagnostic 2: deprecatedWithReason (18:3 - 18:5)
+Message: `old` is deprecated. External reason.
+  17 |   /** @deprecated Local note. */
+  18 |   old: 1,
+     |   ~~~
+  19 | });
+
+Diagnostic 3: deprecatedWithReason (24:3 - 24:5)
+Message: `old` is deprecated. External reason.
+  23 |   /** @deprecated Local note. */
+  24 |   old,
+     |   ~~~
+  25 | };
+---
+
+[TestNoDeprecatedRule/invalid-214 - 1]
+Diagnostic 1: deprecatedWithReason (11:48 - 11:51)
+Message: `code` is deprecated. Use `status` instead.
+  10 | 
+  11 | export const assignableFirst = each([legacy, { code: 500, name: 'a' }]);
+     |                                                ~~~~
+  12 | export const assignableSecond = each([{ code: 500, name: 'a' }, legacy]);
+
+Diagnostic 2: deprecatedWithReason (12:41 - 12:44)
+Message: `code` is deprecated. Use `status` instead.
+  11 | export const assignableFirst = each([legacy, { code: 500, name: 'a' }]);
+  12 | export const assignableSecond = each([{ code: 500, name: 'a' }, legacy]);
+     |                                         ~~~~
+  13 | export const assignableMultiple = each([legacy, { code: 400, name: 'a' }, { code: 500, name: 'b' }]);
+
+Diagnostic 3: deprecatedWithReason (13:51 - 13:54)
+Message: `code` is deprecated. Use `status` instead.
+  12 | export const assignableSecond = each([{ code: 500, name: 'a' }, legacy]);
+  13 | export const assignableMultiple = each([legacy, { code: 400, name: 'a' }, { code: 500, name: 'b' }]);
+     |                                                   ~~~~
+  14 | 
+
+Diagnostic 4: deprecatedWithReason (13:77 - 13:80)
+Message: `code` is deprecated. Use `status` instead.
+  12 | export const assignableSecond = each([{ code: 500, name: 'a' }, legacy]);
+  13 | export const assignableMultiple = each([legacy, { code: 400, name: 'a' }, { code: 500, name: 'b' }]);
+     |                                                                             ~~~~
+  14 | 
+
+Diagnostic 5: deprecatedWithReason (27:61 - 27:63)
+Message: `old` is deprecated. From Target.
+  26 | 
+  27 | export const intersectionFirst = extendTargetEach([other, { old: 1, code: 500 }]);
+     |                                                             ~~~
+  28 | export const intersectionSecond = extendTargetEach([{ old: 1, code: 500 }, other]);
+
+Diagnostic 6: deprecatedWithReason (28:55 - 28:57)
+Message: `old` is deprecated. From Target.
+  27 | export const intersectionFirst = extendTargetEach([other, { old: 1, code: 500 }]);
+  28 | export const intersectionSecond = extendTargetEach([{ old: 1, code: 500 }, other]);
+     |                                                       ~~~
+  29 | export const intersectionMultiple = extendTargetEach([other, { old: 1, code: 400 }, { old: 2, code: 500 }]);
+
+Diagnostic 7: deprecatedWithReason (29:64 - 29:66)
+Message: `old` is deprecated. From Target.
+  28 | export const intersectionSecond = extendTargetEach([{ old: 1, code: 500 }, other]);
+  29 | export const intersectionMultiple = extendTargetEach([other, { old: 1, code: 400 }, { old: 2, code: 500 }]);
+     |                                                                ~~~
+  30 | 
+
+Diagnostic 8: deprecatedWithReason (29:87 - 29:89)
+Message: `old` is deprecated. From Target.
+  28 | export const intersectionSecond = extendTargetEach([{ old: 1, code: 500 }, other]);
+  29 | export const intersectionMultiple = extendTargetEach([other, { old: 1, code: 400 }, { old: 2, code: 500 }]);
+     |                                                                                       ~~~
+  30 | 
+
+Diagnostic 9: deprecatedWithReason (34:3 - 34:5)
+Message: `old` is deprecated. From Target.
+  33 |   /** @deprecated Local note. */
+  34 |   old: 1,
+     |   ~~~
+  35 | });
+
+Diagnostic 10: deprecatedWithReason (39:55 - 39:58)
+Message: `code` is deprecated. Local var.
+  38 | const code = 500;
+  39 | export const shorthandDeprecatedVar = each([legacy, { code }]);
+     |                                                       ~~~~
+  40 | 
+
+Diagnostic 11: deprecatedWithReason (45:62 - 45:65)
+Message: `code` is deprecated. Old shape.
+  44 | };
+  45 | export const fromDeprecatedShape: typeof deprecatedShape = { code: 500 };
+     |                                                              ~~~~
+  46 | 
+
+Diagnostic 12: deprecatedWithReason (52:56 - 52:59)
+Message: `code` is deprecated. Old defined.
+  51 | });
+  52 | export const fromDefinedShape: typeof definedShape = { code: 500 };
+     |                                                        ~~~~
+  53 | 
+
+Diagnostic 13: deprecatedWithReason (54:75 - 54:78)
+Message: `code` is deprecated. Old shape.
+  53 | 
+  54 | export const externalDeprecatedSibling = each([legacy, deprecatedShape, { code: 500 }]);
+     |                                                                           ~~~~
+  55 | 
+
+Diagnostic 14: deprecatedWithReason (63:5 - 63:7)
+Message: `old` is deprecated. From target.
+  62 |   },
+  63 |   { old: 2 },
+     |     ~~~
+  64 | );
+
+Diagnostic 15: deprecatedWithReason (75:5 - 75:7)
+Message: `old` is deprecated. Use current.
+  74 |   'entry',
+  75 |   { old: 2 },
+     |     ~~~
+  76 | );
+
+Diagnostic 16: deprecatedWithReason (80:5 - 80:8)
+Message: `code` is deprecated. Use `status` instead.
+  79 | export const explicitUnionLegacyBoth = eachLegacy([
+  80 |   { code: 400, name: 'a' },
+     |     ~~~~
+  81 |   { code: 500, name: 'b' },
+
+Diagnostic 17: deprecatedWithReason (81:5 - 81:8)
+Message: `code` is deprecated. Use `status` instead.
+  80 |   { code: 400, name: 'a' },
+  81 |   { code: 500, name: 'b' },
+     |     ~~~~
+  82 | ]);
+
+Diagnostic 18: deprecatedWithReason (84:5 - 84:8)
+Message: `code` is deprecated. Use `status` instead.
+  83 | export const explicitUnionLegacyMixed = eachLegacy([
+  84 |   { code: 400, name: 'a' },
+     |     ~~~~
+  85 |   { code: 500 },
+---
+
+[TestNoDeprecatedSelfDeclaredAllowanceSources/invalid-0 - 1]
+Diagnostic 1: deprecatedWithReason (5:3 - 5:5)
+Message: `old` is deprecated. External reason.
+   4 |   /** @deprecated Local note. */
+   5 |   old: 1,
+     |   ~~~
+   6 | });
+---
+
+[TestNoDeprecatedSelfDeclaredAllowanceSources/invalid-1 - 1]
+Diagnostic 1: deprecatedWithReason (4:5 - 4:7)
+Message: `old` is deprecated. External reason.
+   3 | export const extended = extend([
+   4 |   { old: 1, code: 400 },
+     |     ~~~
+   5 |   { old: 2, code: 500 },
+
+Diagnostic 2: deprecatedWithReason (5:5 - 5:7)
+Message: `old` is deprecated. External reason.
+   4 |   { old: 1, code: 400 },
+   5 |   { old: 2, code: 500 },
+     |     ~~~
+   6 | ]);
+---
+
+[TestNoDeprecatedSelfDeclaredAllowanceSources/invalid-2 - 1]
+Diagnostic 1: deprecatedWithReason (4:30 - 4:32)
+Message: `old` is deprecated. Second reason.
+   3 | declare function each<T>(values: readonly (First | Second | T)[]): T;
+   4 | export const items = each([{ old: 1 }, { old: 2 }]);
+     |                              ~~~
+
+Diagnostic 2: deprecatedWithReason (4:42 - 4:44)
+Message: `old` is deprecated. Second reason.
+   3 | declare function each<T>(values: readonly (First | Second | T)[]): T;
+   4 | export const items = each([{ old: 1 }, { old: 2 }]);
+     |                                          ~~~
+---
+
+[TestNoDeprecatedSelfDeclaredAllowanceSources/invalid-3 - 1]
+Diagnostic 1: deprecatedWithReason (3:50 - 3:52)
+Message: `old` is deprecated. Second reason.
+   2 | import type { Second } from './second';
+   3 | export const firstThenSecond: First & Second = { old: 1 };
+     |                                                  ~~~
+   4 | export const secondThenFirst: Second & First = { old: 2 };
+
+Diagnostic 2: deprecatedWithReason (4:50 - 4:52)
+Message: `old` is deprecated. Second reason.
+   3 | export const firstThenSecond: First & Second = { old: 1 };
+   4 | export const secondThenFirst: Second & First = { old: 2 };
+     |                                                  ~~~
+---
+
+[TestNoDeprecatedSelfDeclaredAllowanceSources/invalid-4 - 1]
+Diagnostic 1: deprecatedWithReason (1:51 - 1:53)
+Message: `old` is deprecated. Origin reason.
+   1 | export const value: typeof import('./barrel') = { old: 1 };
+     |                                                   ~~~
+---
+
+[TestNoDeprecatedSelfDeclaredAllowanceSources/invalid-5 - 1]
+Diagnostic 1: deprecatedWithReason (2:77 - 2:79)
+Message: `old` is deprecated. Origin reason.
+   1 | declare function extendBarrel<T>(fields: typeof import('./barrel') & T): T;
+   2 | export const explicitInter: typeof import('./barrel') & { old: number } = { old: 2 };
+     |                                                                             ~~~
+   3 | export const genericInter = extendBarrel({ old: 3 });
+
+Diagnostic 2: deprecatedWithReason (3:44 - 3:46)
+Message: `old` is deprecated. Origin reason.
+   2 | export const explicitInter: typeof import('./barrel') & { old: number } = { old: 2 };
+   3 | export const genericInter = extendBarrel({ old: 3 });
+     |                                            ~~~
+---
+
+[TestNoDeprecatedSelfDeclaredAllowanceSources/invalid-6 - 1]
+Diagnostic 1: deprecatedWithReason (2:77 - 2:79)
+Message: `old` is deprecated. Origin reason.
+   1 | declare function extendBarrel<T>(fields: typeof import('./barrel') & T): T;
+   2 | export const explicitInter: typeof import('./barrel') & { old: number } = { old: 2 };
+     |                                                                             ~~~
+   3 | export const genericInter = extendBarrel({ old: 3 });
+
+Diagnostic 2: deprecatedWithReason (3:44 - 3:46)
+Message: `old` is deprecated. Origin reason.
+   2 | export const explicitInter: typeof import('./barrel') & { old: number } = { old: 2 };
+   3 | export const genericInter = extendBarrel({ old: 3 });
+     |                                            ~~~
+---
+
+[TestNoDeprecatedSelfDeclaredAllowanceSources/invalid-7 - 1]
+Diagnostic 1: deprecatedWithReason (4:54 - 4:56)
+Message: `old` is deprecated. Base reason.
+   3 | import type { DerivedC } from './derived-c';
+   4 | export const abc: DerivedA & DerivedB & DerivedC = { old: 1 };
+     |                                                      ~~~
+   5 | export const cba: DerivedC & DerivedB & DerivedA = { old: 2 };
+
+Diagnostic 2: deprecatedWithReason (5:54 - 5:56)
+Message: `old` is deprecated. Base reason.
+   4 | export const abc: DerivedA & DerivedB & DerivedC = { old: 1 };
+   5 | export const cba: DerivedC & DerivedB & DerivedA = { old: 2 };
+     |                                                      ~~~
+---
+
+[TestNoDeprecatedSelfDeclaredAllowanceSources/invalid-8 - 1]
+Diagnostic 1: deprecatedWithReason (3:46 - 3:48)
+Message: `old` is deprecated. Base reason.
+   2 | import type { Derived } from './derived';
+   3 | export const ab: InheritDirect & Derived = { old: 1 };
+     |                                              ~~~
+   4 | export const ba: Derived & InheritDirect = { old: 2 };
+
+Diagnostic 2: deprecatedWithReason (4:46 - 4:48)
+Message: `old` is deprecated. Base reason.
+   3 | export const ab: InheritDirect & Derived = { old: 1 };
+   4 | export const ba: Derived & InheritDirect = { old: 2 };
+     |                                              ~~~
+---
+
+[TestNoDeprecatedSelfDeclaredAllowanceSources/invalid-9 - 1]
+Diagnostic 1: deprecatedWithReason (3:46 - 3:48)
+Message: `old` is deprecated. Base reason.
+   2 | import type { Derived } from './derived';
+   3 | export const ab: InheritDirect & Derived = { old: 1 };
+     |                                              ~~~
+   4 | export const ba: Derived & InheritDirect = { old: 2 };
+
+Diagnostic 2: deprecatedWithReason (4:46 - 4:48)
+Message: `old` is deprecated. Base reason.
+   3 | export const ab: InheritDirect & Derived = { old: 1 };
+   4 | export const ba: Derived & InheritDirect = { old: 2 };
+     |                                              ~~~
+---
+
+[TestNoDeprecatedSelfDeclaredAllowanceSources/invalid-10 - 1]
+Diagnostic 1: deprecatedWithReason (3:57 - 3:59)
+Message: `old` is deprecated. A reason.
+   2 | import type { DerivedCommonOther } from './derived-common-other';
+   3 | export const ab: InheritCommon & DerivedCommonOther = { old: 1 };
+     |                                                         ~~~
+   4 | export const ba: DerivedCommonOther & InheritCommon = { old: 2 };
+
+Diagnostic 2: deprecatedWithReason (4:57 - 4:59)
+Message: `old` is deprecated. A reason.
+   3 | export const ab: InheritCommon & DerivedCommonOther = { old: 1 };
+   4 | export const ba: DerivedCommonOther & InheritCommon = { old: 2 };
+     |                                                         ~~~
+---
+
 [TestNoDeprecatedShorthandAllowanceSources/invalid-0 - 1]
 Diagnostic 1: deprecated (2:8 - 2:22)
 Message: `deprecatedValue` is deprecated.
