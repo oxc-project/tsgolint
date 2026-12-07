@@ -311,7 +311,8 @@ var NoUnnecessaryTypeAssertionRule = rule.Rule{
 				(len(checker.Checker_getPropertiesOfType(ctx.TypeChecker, t)) == 0 &&
 					len(utils.GetCallSignatures(ctx.TypeChecker, t)) == 0 &&
 					len(utils.GetConstructSignatures(ctx.TypeChecker, t)) == 0 &&
-					len(checker.Checker_getIndexInfosOfType(ctx.TypeChecker, t)) == 0)
+					ctx.TypeChecker.GetStringIndexType(t) == nil &&
+					ctx.TypeChecker.GetNumberIndexType(t) == nil)
 		}
 
 		hasPhantomTypeArguments := func(t *checker.Type) bool {
