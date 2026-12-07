@@ -2353,6 +2353,36 @@ Message: `old` is deprecated. Base reason.
      |                                                      ~~~
 ---
 
+[TestNoDeprecatedSelfDeclaredAllowanceSources/invalid-8 - 1]
+Diagnostic 1: deprecatedWithReason (3:46 - 3:48)
+Message: `old` is deprecated. Base reason.
+   2 | import type { Derived } from './derived';
+   3 | export const ab: InheritDirect & Derived = { old: 1 };
+     |                                              ~~~
+   4 | export const ba: Derived & InheritDirect = { old: 2 };
+
+Diagnostic 2: deprecatedWithReason (4:46 - 4:48)
+Message: `old` is deprecated. Base reason.
+   3 | export const ab: InheritDirect & Derived = { old: 1 };
+   4 | export const ba: Derived & InheritDirect = { old: 2 };
+     |                                              ~~~
+---
+
+[TestNoDeprecatedSelfDeclaredAllowanceSources/invalid-9 - 1]
+Diagnostic 1: deprecatedWithReason (3:46 - 3:48)
+Message: `old` is deprecated. Base reason.
+   2 | import type { Derived } from './derived';
+   3 | export const ab: InheritDirect & Derived = { old: 1 };
+     |                                              ~~~
+   4 | export const ba: Derived & InheritDirect = { old: 2 };
+
+Diagnostic 2: deprecatedWithReason (4:46 - 4:48)
+Message: `old` is deprecated. Base reason.
+   3 | export const ab: InheritDirect & Derived = { old: 1 };
+   4 | export const ba: Derived & InheritDirect = { old: 2 };
+     |                                              ~~~
+---
+
 [TestNoDeprecatedShorthandAllowanceSources/invalid-0 - 1]
 Diagnostic 1: deprecated (2:8 - 2:22)
 Message: `deprecatedValue` is deprecated.

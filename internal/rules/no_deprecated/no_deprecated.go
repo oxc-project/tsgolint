@@ -132,10 +132,11 @@ var NoDeprecatedRule = rule.Rule{
 		}
 
 		type deprecationInfo struct {
-			hasTags     bool
-			deprecated  bool
-			reason      string
-			declaration *ast.Node
+			hasTags      bool
+			deprecated   bool
+			reason       string
+			declaration  *ast.Node
+			checkedBases bool
 		}
 		type accessorKey struct {
 			symbol *ast.Symbol
@@ -262,16 +263,18 @@ var NoDeprecatedRule = rule.Rule{
 				own.hasTags = own.hasTags || info.hasTags
 				if info.deprecated {
 					inherited = &deprecationInfo{
-						hasTags:     true,
-						deprecated:  true,
-						reason:      info.reason,
-						declaration: declaration,
+						hasTags:      true,
+						deprecated:   true,
+						reason:       info.reason,
+						declaration:  declaration,
+						checkedBases: true,
 					}
 				}
 			}
 			if inherited != nil {
 				return *inherited
 			}
+			own.checkedBases = true
 			return own
 		}
 
@@ -542,7 +545,7 @@ var NoDeprecatedRule = rule.Rule{
 					return utils.DeclarationsMatchSpecifierNameAndSource(declarations, propertyName, specifier, ctx.Program)
 				})
 			}
-			findUnallowedDeprecation := func(constituent *checker.Type, declarations []*ast.Node, info deprecationInfo) (bool, string) {
+			findUnallowedDeprecation := func(constituent *checker.Type, declarations []*ast.Node, info deprecationInfo, checkedBases bool) (bool, string) {
 				if !info.deprecated {
 					return false, ""
 				}
@@ -565,13 +568,20 @@ var NoDeprecatedRule = rule.Rule{
 					return false, ""
 				}
 				// In an intersection with multiple merged declarations (e.g. `First & Second`),
-				// allowing one directly deprecated declaration must not hide another directly
-				// deprecated declaration, nor hide another inherited deprecation when no direct
-				// tag suppressed inheritance.
-				hasDirectDeprecation := checker.Checker_IsDeprecatedDeclaration(ctx.TypeChecker, info.declaration)
+				// allowing one deprecated declaration must not hide another deprecated declaration
+				// (direct, aliased, or inherited when the initial lookup checked base members).
 				for _, decl := range declarations {
 					if decl == info.declaration {
 						continue
+					}
+					if checkedBases {
+						var seen []*ast.Symbol
+						if baseInfo, found := getBaseDeprecation(decl, &seen); found && baseInfo.deprecated {
+							if !isDeclarationsAllowed([]*ast.Node{decl}) {
+								return true, baseInfo.reason
+							}
+							continue
+						}
 					}
 					if checker.Checker_IsDeprecatedDeclaration(ctx.TypeChecker, decl) {
 						if !isDeclarationsAllowed([]*ast.Node{decl}) {
@@ -582,13 +592,6 @@ var NoDeprecatedRule = rule.Rule{
 					if aliasInfo := getAliasDeclarationDeprecation(decl); aliasInfo.deprecated {
 						if aliasInfo.declaration != nil && aliasInfo.declaration != info.declaration && !isDeclarationsAllowed([]*ast.Node{aliasInfo.declaration}) {
 							return true, aliasInfo.reason
-						}
-						continue
-					}
-					if !hasDirectDeprecation {
-						var seen []*ast.Symbol
-						if baseInfo, found := getBaseDeprecation(decl, &seen); found && baseInfo.deprecated && !isDeclarationsAllowed([]*ast.Node{decl}) {
-							return true, baseInfo.reason
 						}
 					}
 				}
@@ -601,6 +604,7 @@ var NoDeprecatedRule = rule.Rule{
 						continue
 					}
 					var info deprecationInfo
+					checkedBases := false
 					declarations := property.Declarations
 					if slices.ContainsFunc(property.Declarations, isFromOwnObjectLiteral) {
 						declarations = utils.Filter(property.Declarations, func(decl *ast.Node) bool {
@@ -610,10 +614,12 @@ var NoDeprecatedRule = rule.Rule{
 							continue
 						}
 						info = getDeclarationsDeprecation(declarations)
+						checkedBases = info.checkedBases
 					} else if utils.IsSymbolFlagSet(property, ast.SymbolFlagsAlias) {
 						info = searchForDeprecationInfoInAliasesChain(property, true)
 					} else {
 						info = getSymbolDeprecation(property)
+						checkedBases = info.checkedBases
 					}
 					if !info.deprecated {
 						for _, decl := range declarations {
@@ -623,7 +629,7 @@ var NoDeprecatedRule = rule.Rule{
 							}
 						}
 					}
-					if isDeprecated, reason := findUnallowedDeprecation(constituent, declarations, info); isDeprecated {
+					if isDeprecated, reason := findUnallowedDeprecation(constituent, declarations, info, checkedBases); isDeprecated {
 						return true, reason
 					}
 				}
