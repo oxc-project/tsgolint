@@ -132,9 +132,10 @@ var NoDeprecatedRule = rule.Rule{
 		}
 
 		type deprecationInfo struct {
-			hasTags    bool
-			deprecated bool
-			reason     string
+			hasTags     bool
+			deprecated  bool
+			reason      string
+			declaration *ast.Node
 		}
 		type accessorKey struct {
 			symbol *ast.Symbol
@@ -227,7 +228,12 @@ var NoDeprecatedRule = rule.Rule{
 			inheritDoc := false
 			for _, declaration := range declarations {
 				if !own.deprecated && checker.Checker_IsDeprecatedDeclaration(ctx.TypeChecker, declaration) {
-					own = deprecationInfo{hasTags: true, deprecated: true, reason: getJsDocDeprecationFromNode(declaration)}
+					own = deprecationInfo{
+						hasTags:     true,
+						deprecated:  true,
+						reason:      getJsDocDeprecationFromNode(declaration),
+						declaration: declaration,
+					}
 				}
 				for _, jsdoc := range declaration.JSDoc(nil) {
 					tags := jsdoc.AsJSDoc().Tags
@@ -255,11 +261,16 @@ var NoDeprecatedRule = rule.Rule{
 				}
 				own.hasTags = own.hasTags || info.hasTags
 				if info.deprecated {
-					inherited = &info
+					inherited = &deprecationInfo{
+						hasTags:     true,
+						deprecated:  true,
+						reason:      info.reason,
+						declaration: declaration,
+					}
 				}
 			}
 			if inherited != nil {
-				return deprecationInfo{hasTags: true, deprecated: true, reason: inherited.reason}
+				return *inherited
 			}
 			return own
 		}
@@ -486,19 +497,19 @@ var NoDeprecatedRule = rule.Rule{
 			return constituents
 		}
 
-		getContextualObjectLiteralPropertyDeprecation := func(propertyNode *ast.Node, name *ast.Node) (string, *checker.Type, []*ast.Node, bool, string) {
+		checkObjectLiteralPropertyDeprecation := func(propertyNode *ast.Node, name *ast.Node) {
 			if propertyNode == nil || propertyNode.Parent == nil || !ast.IsObjectLiteralExpression(propertyNode.Parent) {
-				return "", nil, nil, false, ""
+				return
 			}
 
 			propertyName, ok := getObjectLiteralPropertyName(name)
 			if !ok {
-				return "", nil, nil, false, ""
+				return
 			}
 
 			contextualType := checker.Checker_getContextualType(ctx.TypeChecker, propertyNode.Parent, checker.ContextFlagsNone)
 			if contextualType == nil {
-				return "", nil, nil, false, ""
+				return
 			}
 
 			// An object literal can't satisfy a primitive constituent, whose apparent type can have
@@ -509,7 +520,18 @@ var NoDeprecatedRule = rule.Rule{
 			isFromOwnObjectLiteral := func(decl *ast.Node) bool {
 				return decl != nil && (decl == propertyNode || decl.Parent == propertyNode.Parent)
 			}
-			findDeprecatedConstituent := func(candidates []*checker.Type) (*checker.Type, []*ast.Node, bool, string) {
+			isConstituentAllowed := func(constituent *checker.Type, declarations []*ast.Node) bool {
+				if len(opts.Allow) == 0 {
+					return false
+				}
+				if utils.TypeMatchesSomeSpecifier(constituent, opts.Allow, ctx.Program) {
+					return true
+				}
+				return slices.ContainsFunc(opts.Allow, func(specifier utils.TypeOrValueSpecifier) bool {
+					return utils.DeclarationsMatchSpecifierNameAndSource(declarations, propertyName, specifier, ctx.Program)
+				})
+			}
+			findDeprecatedConstituent := func(candidates []*checker.Type) (bool, string) {
 				for _, constituent := range candidates {
 					property := checker.Checker_getPropertyOfType(ctx.TypeChecker, constituent, propertyName)
 					if property == nil {
@@ -527,60 +549,41 @@ var NoDeprecatedRule = rule.Rule{
 						}
 						info := getDeclarationsDeprecation(declarations)
 						isDeprecated, reason = info.deprecated, info.reason
-					} else {
+						if info.declaration != nil {
+							declarations = []*ast.Node{info.declaration}
+						}
+					} else if utils.IsSymbolFlagSet(property, ast.SymbolFlagsAlias) {
 						isDeprecated, reason = searchForDeprecationInAliasesChain(property, true)
+					} else {
+						info := getSymbolDeprecation(property)
+						isDeprecated, reason = info.deprecated, info.reason
+						if info.declaration != nil {
+							declarations = []*ast.Node{info.declaration}
+						}
 					}
-					if isDeprecated {
-						return constituent, declarations, true, reason
+					if !isDeprecated || isConstituentAllowed(constituent, declarations) {
+						continue
 					}
+					return true, reason
 				}
-				return nil, nil, false, ""
+				return false, ""
 			}
 
-			constituent, declarations, isDeprecated, reason := findDeprecatedConstituent(constituents)
+			isDeprecated, reason := findDeprecatedConstituent(constituents)
 			if !isDeprecated {
-				return propertyName, nil, nil, false, ""
+				return
 			}
 			if len(constituents) > 1 {
 				narrowed := getAssignableConstituents(propertyNode.Parent, contextualType, constituents)
 				if len(narrowed) < len(constituents) {
-					constituent, declarations, isDeprecated, reason = findDeprecatedConstituent(narrowed)
+					isDeprecated, reason = findDeprecatedConstituent(narrowed)
 					if !isDeprecated {
-						return propertyName, nil, nil, false, ""
+						return
 					}
 				}
 			}
-			return propertyName, constituent, declarations, true, reason
-		}
-
-		checkObjectLiteralPropertyDeprecation := func(propertyNode *ast.Node, name *ast.Node) {
-			propertyName, contextualType, declarations, isDeprecated, reason := getContextualObjectLiteralPropertyDeprecation(propertyNode, name)
-			if !isDeprecated {
+			if len(opts.Allow) > 0 && utils.TypeMatchesSomeSpecifier(ctx.TypeChecker.GetTypeAtLocation(name), opts.Allow, ctx.Program) {
 				return
-			}
-
-			if len(opts.Allow) > 0 {
-				nameType := ctx.TypeChecker.GetTypeAtLocation(name)
-				deprecatedDeclarations := utils.Filter(declarations, func(decl *ast.Node) bool {
-					return getDeclarationsDeprecation([]*ast.Node{decl}).deprecated
-				})
-				var propertyNameAllowed bool
-				if len(deprecatedDeclarations) > 0 {
-					propertyNameAllowed = utils.Every(deprecatedDeclarations, func(decl *ast.Node) bool {
-						return slices.ContainsFunc(opts.Allow, func(specifier utils.TypeOrValueSpecifier) bool {
-							return utils.DeclarationsMatchSpecifierNameAndSource([]*ast.Node{decl}, propertyName, specifier, ctx.Program)
-						})
-					})
-				} else {
-					propertyNameAllowed = slices.ContainsFunc(opts.Allow, func(specifier utils.TypeOrValueSpecifier) bool {
-						return utils.DeclarationsMatchSpecifierNameAndSource(declarations, propertyName, specifier, ctx.Program)
-					})
-				}
-				if utils.TypeMatchesSomeSpecifier(contextualType, opts.Allow, ctx.Program) ||
-					utils.TypeMatchesSomeSpecifier(nameType, opts.Allow, ctx.Program) ||
-					propertyNameAllowed {
-					return
-				}
 			}
 
 			reportedPropertyName := formatPropertyNameForReport(propertyName)

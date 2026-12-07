@@ -4596,8 +4596,20 @@ export const extended = extend([
   { old: 1, code: 400 },
   { old: 2, code: 500 },
 ]);`
+	const inheritedIntersectionCode = `import type { Patch } from './patch';
+import type { Derived } from './derived';
+export const data: Patch & Derived = { old: 1 };`
+	const multiUnionCode = `import type { First } from './first';
+import type { Second } from './second';
+declare function each<T>(values: readonly (First | Second | T)[]): T;
+export const items = each([{ old: 1 }, { old: 2 }]);`
 	files := map[string]string{
-		"legacy.ts": "export interface Target {\n  /** @deprecated External reason. */\n  old?: number;\n}",
+		"legacy.ts":  "export interface Target {\n  /** @deprecated External reason. */\n  old?: number;\n}",
+		"patch.ts":   "export interface Patch {\n  /** @deprecated Patch reason. */\n  old?: number;\n}",
+		"base.ts":    "export interface Base {\n  /** @deprecated Base reason. */\n  old?: number;\n}",
+		"derived.ts": "import type { Base } from './base';\nexport interface Derived extends Base {\n  old?: number;\n}",
+		"first.ts":   "export interface First {\n  /** @deprecated First reason. */\n  old?: number;\n}",
+		"second.ts":  "export interface Second {\n  /** @deprecated Second reason. */\n  old?: number;\n}",
 	}
 	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.minimal.json", t, &NoDeprecatedRule, []rule_tester.ValidTestCase{
 		{
@@ -4609,6 +4621,16 @@ export const extended = extend([
 			Code:    multiCode,
 			Files:   files,
 			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./legacy.ts","name":"old"}]}`),
+		},
+		{
+			Code:    inheritedIntersectionCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./patch.ts","name":"old"}]}`),
+		},
+		{
+			Code:    multiUnionCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./first.ts","name":"old"},{"from":"file","path":"./second.ts","name":"old"}]}`),
 		},
 	}, []rule_tester.InvalidTestCase{
 		{
@@ -4624,6 +4646,15 @@ export const extended = extend([
 			Errors: []rule_tester.InvalidTestCaseError{
 				{MessageId: "deprecatedWithReason", Line: 4, Column: 5, EndColumn: 8},
 				{MessageId: "deprecatedWithReason", Line: 5, Column: 5, EndColumn: 8},
+			},
+		},
+		{
+			Code:    multiUnionCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./first.ts","name":"old"}]}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 4, Column: 30, EndColumn: 33},
+				{MessageId: "deprecatedWithReason", Line: 4, Column: 42, EndColumn: 45},
 			},
 		},
 	})

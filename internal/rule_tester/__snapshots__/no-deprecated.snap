@@ -2272,6 +2272,20 @@ Message: `old` is deprecated. External reason.
    6 | ]);
 ---
 
+[TestNoDeprecatedSelfDeclaredAllowanceSources/invalid-2 - 1]
+Diagnostic 1: deprecatedWithReason (4:30 - 4:32)
+Message: `old` is deprecated. Second reason.
+   3 | declare function each<T>(values: readonly (First | Second | T)[]): T;
+   4 | export const items = each([{ old: 1 }, { old: 2 }]);
+     |                              ~~~
+
+Diagnostic 2: deprecatedWithReason (4:42 - 4:44)
+Message: `old` is deprecated. Second reason.
+   3 | declare function each<T>(values: readonly (First | Second | T)[]): T;
+   4 | export const items = each([{ old: 1 }, { old: 2 }]);
+     |                                          ~~~
+---
+
 [TestNoDeprecatedShorthandAllowanceSources/invalid-0 - 1]
 Diagnostic 1: deprecated (2:8 - 2:22)
 Message: `deprecatedValue` is deprecated.
