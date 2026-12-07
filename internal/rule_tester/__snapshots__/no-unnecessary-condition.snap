@@ -2422,6 +2422,26 @@ Help: The checked value has type ``/${string}``.
    4 |   }
 ---
 
+[TestNoUnnecessaryConditionRule/invalid-182 - 1]
+Diagnostic 1: neverOptionalChain (6:11 - 6:35)
+Message: Unnecessary optional chain on a non-nullish value.
+Help: The checked value has type `Box`. Remove the optional chain; the value cannot be `null` or `undefined`.
+   5 | declare const b: Box;
+   6 | const r = b.get('a')?.get('b')?.get('c');
+     |           ~~~~~~~~~~~~~~~~~~~~~~~~~
+   7 | 
+  Suggestion 1: [suggestRemoveOptionalChain] Remove unnecessary optional chain
+
+Diagnostic 2: neverOptionalChain (6:11 - 6:25)
+Message: Unnecessary optional chain on a non-nullish value.
+Help: The checked value has type `Box`. Remove the optional chain; the value cannot be `null` or `undefined`.
+   5 | declare const b: Box;
+   6 | const r = b.get('a')?.get('b')?.get('c');
+     |           ~~~~~~~~~~~~~~~
+   7 | 
+  Suggestion 1: [suggestRemoveOptionalChain] Remove unnecessary optional chain
+---
+
 [TestNullishRecordAssignment/invalid-0 - 1]
 Diagnostic 1: neverNullish (4:5 - 4:19)
 Message: Unnecessary conditional, expected left-hand side of `??` operator to be possibly null or undefined.
