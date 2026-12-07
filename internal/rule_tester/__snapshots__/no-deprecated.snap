@@ -2160,35 +2160,70 @@ Message: `old` is deprecated. From Target.
   27 | export const intersectionFirst = extendTargetEach([other, { old: 1, code: 500 }]);
   28 | export const intersectionSecond = extendTargetEach([{ old: 1, code: 500 }, other]);
      |                                                       ~~~
-  29 | export const intersectionMultiple = extendTargetEach([other, { old: 1, code: 400 }, { old: 2, code: 500 }]);
+  29 | export const intersectionMultiple = extendTargetEach([
 
-Diagnostic 7: deprecatedWithReason (29:64 - 29:66)
+Diagnostic 7: deprecatedWithReason (33:5 - 33:7)
 Message: `old` is deprecated. From Target.
-  28 | export const intersectionSecond = extendTargetEach([{ old: 1, code: 500 }, other]);
-  29 | export const intersectionMultiple = extendTargetEach([other, { old: 1, code: 400 }, { old: 2, code: 500 }]);
-     |                                                                ~~~
-  30 | 
+  32 |     /** @deprecated Local note. */
+  33 |     old: 1,
+     |     ~~~
+  34 |     code: 400,
 
-Diagnostic 8: deprecatedWithReason (29:87 - 29:89)
+Diagnostic 8: deprecatedWithReason (36:5 - 36:7)
 Message: `old` is deprecated. From Target.
-  28 | export const intersectionSecond = extendTargetEach([{ old: 1, code: 500 }, other]);
-  29 | export const intersectionMultiple = extendTargetEach([other, { old: 1, code: 400 }, { old: 2, code: 500 }]);
-     |                                                                                       ~~~
-  30 | 
+  35 |   },
+  36 |   { old: 2, code: 500 },
+     |     ~~~
+  37 | ]);
 
-Diagnostic 9: deprecatedWithReason (34:3 - 34:5)
+Diagnostic 9: deprecatedWithReason (42:3 - 42:5)
 Message: `old` is deprecated. From Target.
-  33 |   /** @deprecated Local note. */
-  34 |   old: 1,
+  41 |   /** @deprecated Local note. */
+  42 |   old: 1,
      |   ~~~
-  35 | });
+  43 | });
 
-Diagnostic 10: deprecatedWithReason (39:55 - 39:58)
+Diagnostic 10: deprecatedWithReason (47:55 - 47:58)
 Message: `code` is deprecated. Local var.
-  38 | const code = 500;
-  39 | export const shorthandDeprecatedVar = each([legacy, { code }]);
+  46 | const code = 500;
+  47 | export const shorthandDeprecatedVar = each([legacy, { code }]);
      |                                                       ~~~~
-  40 |       
+  48 | 
+
+Diagnostic 11: deprecatedWithReason (53:62 - 53:65)
+Message: `code` is deprecated. Old shape.
+  52 | };
+  53 | export const fromDeprecatedShape: typeof deprecatedShape = { code: 500 };
+     |                                                              ~~~~
+  54 | 
+
+Diagnostic 12: deprecatedWithReason (60:56 - 60:59)
+Message: `code` is deprecated. Old defined.
+  59 | });
+  60 | export const fromDefinedShape: typeof definedShape = { code: 500 };
+     |                                                        ~~~~
+  61 | 
+
+Diagnostic 13: deprecatedWithReason (62:75 - 62:78)
+Message: `code` is deprecated. Old shape.
+  61 | 
+  62 | export const externalDeprecatedSibling = each([legacy, deprecatedShape, { code: 500 }]);
+     |                                                                           ~~~~
+  63 | 
+
+Diagnostic 14: deprecatedWithReason (71:5 - 71:7)
+Message: `old` is deprecated. From target.
+  70 |   },
+  71 |   { old: 2 },
+     |     ~~~
+  72 | );
+
+Diagnostic 15: deprecatedWithReason (81:24 - 81:27)
+Message: `code` is deprecated. Local sibling.
+  80 | ]);
+  81 | void siblingDeprecated.code;
+     |                        ~~~~
+  82 |       
 ---
 
 [TestNoDeprecatedSelfDeclaredAllowanceSources/invalid-0 - 1]

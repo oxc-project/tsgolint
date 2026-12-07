@@ -92,6 +92,64 @@ func getReportedNodeName(node *ast.Node) string {
 	return node.Text()
 }
 
+func getEnclosingInferenceCall(objectLiteral *ast.Node) *ast.Node {
+	current := objectLiteral
+	for current != nil && current.Parent != nil {
+		parent := current.Parent
+		switch parent.Kind {
+		case ast.KindCallExpression, ast.KindNewExpression:
+			if slices.Contains(parent.Arguments(), current) {
+				return parent
+			}
+			return nil
+		case ast.KindArrayLiteralExpression,
+			ast.KindObjectLiteralExpression,
+			ast.KindSpreadElement,
+			ast.KindSpreadAssignment,
+			ast.KindParenthesizedExpression,
+			ast.KindNonNullExpression:
+			current = parent
+		case ast.KindPropertyAssignment:
+			if parent.AsPropertyAssignment().Initializer != current {
+				return nil
+			}
+			current = parent
+		case ast.KindConditionalExpression:
+			cond := parent.AsConditionalExpression()
+			if cond.WhenTrue != current && cond.WhenFalse != current {
+				return nil
+			}
+			current = parent
+		case ast.KindBinaryExpression:
+			bin := parent.AsBinaryExpression()
+			switch bin.OperatorToken.Kind {
+			case ast.KindBarBarToken, ast.KindQuestionQuestionToken:
+				current = parent
+			case ast.KindAmpersandAmpersandToken, ast.KindCommaToken:
+				if bin.Right != current {
+					return nil
+				}
+				current = parent
+			default:
+				return nil
+			}
+		case ast.KindAsExpression:
+			if !ast.IsConstTypeReference(parent.AsAsExpression().Type) {
+				return nil
+			}
+			current = parent
+		case ast.KindTypeAssertionExpression:
+			if !ast.IsConstTypeReference(parent.AsTypeAssertion().Type) {
+				return nil
+			}
+			current = parent
+		default:
+			return nil
+		}
+	}
+	return nil
+}
+
 var NoDeprecatedRule = rule.Rule{
 	Name: "no-deprecated",
 	Run: func(ctx rule.RuleContext, options any) rule.RuleListeners {
@@ -506,8 +564,26 @@ var NoDeprecatedRule = rule.Rule{
 			constituents := utils.Filter(utils.UnionTypeParts(contextualType), func(t *checker.Type) bool {
 				return !utils.IsTypeFlagSet(t, checker.TypeFlagsPrimitive)
 			})
-			isFromOwnObjectLiteral := func(decl *ast.Node) bool {
-				return decl != nil && (decl == propertyNode || decl.Parent == propertyNode.Parent)
+			var ownCall *ast.Node
+			ownCallResolved := false
+			isFromInferredObjectLiteral := func(decl *ast.Node) bool {
+				if decl == nil {
+					return false
+				}
+				if decl == propertyNode || decl.Parent == propertyNode.Parent {
+					return true
+				}
+				if decl.Parent == nil || !ast.IsObjectLiteralExpression(decl.Parent) {
+					return false
+				}
+				if !ownCallResolved {
+					ownCall = getEnclosingInferenceCall(propertyNode.Parent)
+					ownCallResolved = true
+				}
+				if ownCall == nil || getEnclosingInferenceCall(decl.Parent) != ownCall {
+					return false
+				}
+				return checker.Checker_getContextualType(ctx.TypeChecker, decl.Parent, checker.ContextFlagsNone) == contextualType
 			}
 			findDeprecatedConstituent := func(candidates []*checker.Type) (*checker.Type, []*ast.Node, bool, string) {
 				var (
@@ -521,10 +597,10 @@ var NoDeprecatedRule = rule.Rule{
 					if property == nil {
 						continue
 					}
-					// If a constituent's property is declared only by this object literal
-					// (e.g. a generic union inferred from sibling arguments), the literal
-					// satisfies that constituent itself rather than a sibling's deprecated member.
-					if len(property.Declarations) > 0 && utils.Every(property.Declarations, isFromOwnObjectLiteral) {
+					// If a constituent's property is declared only by this object literal or a sibling
+					// literal inferred in the same call position, the literal satisfies that inferred
+					// constituent rather than an external deprecated target.
+					if len(property.Declarations) > 0 && utils.Every(property.Declarations, isFromInferredObjectLiteral) {
 						return nil, nil, false, ""
 					}
 					if deprecatedFound {
@@ -533,9 +609,9 @@ var NoDeprecatedRule = rule.Rule{
 					var isDeprecated bool
 					var reason string
 					declarations := property.Declarations
-					if slices.ContainsFunc(property.Declarations, isFromOwnObjectLiteral) {
+					if slices.ContainsFunc(property.Declarations, isFromInferredObjectLiteral) {
 						declarations = utils.Filter(property.Declarations, func(decl *ast.Node) bool {
-							return !isFromOwnObjectLiteral(decl)
+							return !isFromInferredObjectLiteral(decl)
 						})
 						info := getDeclarationsDeprecation(declarations)
 						isDeprecated, reason = info.deprecated, info.reason

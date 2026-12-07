@@ -1149,14 +1149,51 @@ export const rowsSecond = testEach([
   ['plain object', { code: 500 }],
   ['legacy', legacy],
 ]);
-export const rowsMultiple = testEach([
+export const rowsMultipleFirst = testEach([
   ['legacy', legacy],
   ['plain 400', { code: 400 }],
   ['plain 500', { code: 500 }],
 ]);
+export const rowsMultipleSecond = testEach([
+  ['plain 400', { code: 400 }],
+  ['plain 500', { code: 500 }],
+  ['legacy', legacy],
+]);
 export const readonlyFirst = eachReadonly([legacy, { code: 500 }]);
 export const readonlySecond = eachReadonly([{ code: 500 }, legacy]);
-export const readonlyMultiple = eachReadonly([legacy, { code: 400 }, { code: 500 }]);
+export const readonlyMultipleFirst = eachReadonly([legacy, { code: 400 }, { code: 500 }]);
+export const readonlyMultipleSecond = eachReadonly([{ code: 400 }, { code: 500 }, legacy]);
+
+export const annotatedSiblingFirst = each([
+  legacy,
+  {
+    /** @deprecated Local note. */
+    code: 400,
+  },
+  { code: 500 },
+]);
+export const annotatedSiblingSecond = each([
+  {
+    /** @deprecated Local note. */
+    code: 400,
+  },
+  { code: 500 },
+  legacy,
+]);
+export const annotatedSiblingRows = testEach([
+  ['legacy', legacy],
+  [
+    'deprecated sibling',
+    {
+      /** @deprecated Local note. */
+      code: 400,
+    },
+  ],
+  ['plain', { code: 500 }],
+]);
+
+const plainSibling = { code: 400 };
+export const externalPlainSibling = each([legacy, plainSibling, { code: 500 }]);
 
 const code = 500;
 export const shorthandSibling = each([legacy, { code }]);
@@ -4415,7 +4452,15 @@ declare function extendTargetEach<T>(items: readonly (Target & T)[]): T;
 
 export const intersectionFirst = extendTargetEach([other, { old: 1, code: 500 }]);
 export const intersectionSecond = extendTargetEach([{ old: 1, code: 500 }, other]);
-export const intersectionMultiple = extendTargetEach([other, { old: 1, code: 400 }, { old: 2, code: 500 }]);
+export const intersectionMultiple = extendTargetEach([
+  other,
+  {
+    /** @deprecated Local note. */
+    old: 1,
+    code: 400,
+  },
+  { old: 2, code: 500 },
+]);
 
 declare function extendUnion<T>(fields: (Target & T) | { fields: T }): T;
 export const intersectionUnion = extendUnion({
@@ -4426,6 +4471,40 @@ export const intersectionUnion = extendUnion({
 /** @deprecated Local var. */
 const code = 500;
 export const shorthandDeprecatedVar = each([legacy, { code }]);
+
+const deprecatedShape = {
+  /** @deprecated Old shape. */
+  code: 400,
+};
+export const fromDeprecatedShape: typeof deprecatedShape = { code: 500 };
+
+declare function definePlain<T>(fields: T): T;
+const definedShape = definePlain({
+  /** @deprecated Old defined. */
+  code: 400,
+});
+export const fromDefinedShape: typeof definedShape = { code: 500 };
+
+export const externalDeprecatedSibling = each([legacy, deprecatedShape, { code: 500 }]);
+
+declare function applyTo<T>(target: T, patch: Partial<T>): T;
+export const applied = applyTo(
+  {
+    /** @deprecated From target. */
+    old: 1,
+    name: 'a',
+  },
+  { old: 2 },
+);
+
+const siblingDeprecated = each([
+  {
+    /** @deprecated Local sibling. */
+    code: 400,
+  },
+  { code: 500 },
+]);
+void siblingDeprecated.code;
       `,
 			Errors: []rule_tester.InvalidTestCaseError{
 				{MessageId: "deprecatedWithReason", Line: 11, Column: 48, EndColumn: 52},
@@ -4434,10 +4513,15 @@ export const shorthandDeprecatedVar = each([legacy, { code }]);
 				{MessageId: "deprecatedWithReason", Line: 13, Column: 77, EndColumn: 81},
 				{MessageId: "deprecatedWithReason", Line: 27, Column: 61, EndColumn: 64},
 				{MessageId: "deprecatedWithReason", Line: 28, Column: 55, EndColumn: 58},
-				{MessageId: "deprecatedWithReason", Line: 29, Column: 64, EndColumn: 67},
-				{MessageId: "deprecatedWithReason", Line: 29, Column: 87, EndColumn: 90},
-				{MessageId: "deprecatedWithReason", Line: 34, Column: 3, EndColumn: 6},
-				{MessageId: "deprecatedWithReason", Line: 39, Column: 55, EndColumn: 59},
+				{MessageId: "deprecatedWithReason", Line: 33, Column: 5, EndColumn: 8},
+				{MessageId: "deprecatedWithReason", Line: 36, Column: 5, EndColumn: 8},
+				{MessageId: "deprecatedWithReason", Line: 42, Column: 3, EndColumn: 6},
+				{MessageId: "deprecatedWithReason", Line: 47, Column: 55, EndColumn: 59},
+				{MessageId: "deprecatedWithReason", Line: 53, Column: 62, EndColumn: 66},
+				{MessageId: "deprecatedWithReason", Line: 60, Column: 56, EndColumn: 60},
+				{MessageId: "deprecatedWithReason", Line: 62, Column: 75, EndColumn: 79},
+				{MessageId: "deprecatedWithReason", Line: 71, Column: 5, EndColumn: 8},
+				{MessageId: "deprecatedWithReason", Line: 81, Column: 24, EndColumn: 28},
 			},
 		},
 	})
