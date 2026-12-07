@@ -4720,5 +4720,89 @@ declare const region: string;
 		},
 	)
 
+	// https://github.com/oxc-project/tsgolint/issues/1280
+	// A lone `!== null` check right before a trailing comparison ends the chain,
+	// matching typescript-eslint.
+	validCases = append(validCases,
+		rule_tester.ValidTestCase{Code: `
+          declare const a: { kind: "origin" } | { kind: "refused"; reason: string } | null;
+          a !== null && a.kind === "refused";
+        `},
+		rule_tester.ValidTestCase{Code: `
+          declare const b: { kind: string } | null;
+          b !== null && b.kind === "refused";
+        `},
+		rule_tester.ValidTestCase{Code: `
+          declare const c: { kind: string } | null | undefined;
+          c !== null && c.kind === "refused";
+        `},
+		rule_tester.ValidTestCase{Code: `
+          declare const e: { x: { kind: string } | null } | null;
+          e && e.x !== null && e.x.kind === "refused";
+        `},
+	)
+	invalidCases = append(invalidCases,
+		rule_tester.InvalidTestCase{
+			Code: `
+          declare const c: { kind: string } | null | undefined;
+          c != null && c.kind === "refused";
+        `,
+			Output: []string{`
+          declare const c: { kind: string } | null | undefined;
+          c?.kind === "refused";
+        `},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		},
+		rule_tester.InvalidTestCase{
+			Code: `
+          declare const b: { kind: string } | null;
+          b !== null && b.kind;
+        `,
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "preferOptionalChain",
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{{
+					MessageId: "optionalChainSuggest",
+					Output: `
+          declare const b: { kind: string } | null;
+          b?.kind;
+        `,
+				}},
+			}},
+		},
+		rule_tester.InvalidTestCase{
+			Code: `
+          declare const c: { kind: string } | null | undefined;
+          c !== null && c !== undefined && c.kind === "refused";
+        `,
+			Output: []string{`
+          declare const c: { kind: string } | null | undefined;
+          c?.kind === "refused";
+        `},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		},
+		rule_tester.InvalidTestCase{
+			Code: `
+          declare const d: { kind: string } | undefined;
+          d !== undefined && d.kind === "refused";
+        `,
+			Output: []string{`
+          declare const d: { kind: string } | undefined;
+          d?.kind === "refused";
+        `},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		},
+		rule_tester.InvalidTestCase{
+			Code: `
+          declare const f: { b: { c: { d: number } | null } } | undefined;
+          f && f.b && f.b.c !== null && f.b.c.d === 1;
+        `,
+			Output: []string{`
+          declare const f: { b: { c: { d: number } | null } } | undefined;
+          f?.b && f.b.c !== null && f.b.c.d === 1;
+        `},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		},
+	)
+
 	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.json", t, &PreferOptionalChainRule, validCases, invalidCases)
 }
