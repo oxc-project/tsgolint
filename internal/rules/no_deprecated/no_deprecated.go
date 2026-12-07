@@ -192,7 +192,6 @@ var NoDeprecatedRule = rule.Rule{
 			}
 
 			isStatic := ast.HasStaticModifier(declaration)
-			var seen []*ast.Symbol
 			for _, superTypeNode := range superTypeNodes {
 				baseType := ctx.TypeChecker.GetTypeAtLocation(superTypeNode)
 				// A class's extends type carries the derived `this` type, and resolving its members
@@ -204,10 +203,9 @@ var NoDeprecatedRule = rule.Rule{
 					baseType = ctx.TypeChecker.GetTypeOfSymbol(baseType.Symbol())
 				}
 				property := checker.Checker_getPropertyOfType(ctx.TypeChecker, baseType, declaration.Symbol().Name)
-				if property == nil || slices.Contains(seen, property) {
+				if property == nil {
 					continue
 				}
-				seen = append(seen, property)
 
 				if ast.IsAccessor(declaration) {
 					if info := getAccessorDeprecation(property, declaration.Kind); info.hasTags {
