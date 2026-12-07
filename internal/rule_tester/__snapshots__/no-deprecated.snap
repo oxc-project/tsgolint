@@ -2224,6 +2224,27 @@ Message: `old` is deprecated. Use current.
   75 |   { old: 2 },
      |     ~~~
   76 | );
+
+Diagnostic 16: deprecatedWithReason (80:5 - 80:8)
+Message: `code` is deprecated. Use `status` instead.
+  79 | export const explicitUnionLegacyBoth = eachLegacy([
+  80 |   { code: 400, name: 'a' },
+     |     ~~~~
+  81 |   { code: 500, name: 'b' },
+
+Diagnostic 17: deprecatedWithReason (81:5 - 81:8)
+Message: `code` is deprecated. Use `status` instead.
+  80 |   { code: 400, name: 'a' },
+  81 |   { code: 500, name: 'b' },
+     |     ~~~~
+  82 | ]);
+
+Diagnostic 18: deprecatedWithReason (84:5 - 84:8)
+Message: `code` is deprecated. Use `status` instead.
+  83 | export const explicitUnionLegacyMixed = eachLegacy([
+  84 |   { code: 400, name: 'a' },
+     |     ~~~~
+  85 |   { code: 500 },
 ---
 
 [TestNoDeprecatedSelfDeclaredAllowanceSources/invalid-0 - 1]
@@ -2233,6 +2254,22 @@ Message: `old` is deprecated. External reason.
    5 |   old: 1,
      |   ~~~
    6 | });
+---
+
+[TestNoDeprecatedSelfDeclaredAllowanceSources/invalid-1 - 1]
+Diagnostic 1: deprecatedWithReason (4:5 - 4:7)
+Message: `old` is deprecated. External reason.
+   3 | export const extended = extend([
+   4 |   { old: 1, code: 400 },
+     |     ~~~
+   5 |   { old: 2, code: 500 },
+
+Diagnostic 2: deprecatedWithReason (5:5 - 5:7)
+Message: `old` is deprecated. External reason.
+   4 |   { old: 1, code: 400 },
+   5 |   { old: 2, code: 500 },
+     |     ~~~
+   6 | ]);
 ---
 
 [TestNoDeprecatedShorthandAllowanceSources/invalid-0 - 1]

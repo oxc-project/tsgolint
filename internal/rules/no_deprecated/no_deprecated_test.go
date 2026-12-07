@@ -1175,6 +1175,9 @@ export const spreadMultiple = each([legacy, ...[{ code: 400 }], { code: 500 }]);
 const plainSibling = { code: 400 };
 export const externalPlainSibling = each([legacy, plainSibling, { code: 500 }]);
 
+declare function eachLegacy<T>(cases: readonly (Legacy | T)[]): T;
+export const explicitUnionNonLegacy = eachLegacy([{ code: 400 }, { code: 500 }]);
+
 const code = 500;
 export const shorthandSibling = each([legacy, { code }]);
 export const accessorSibling = each([
@@ -4480,6 +4483,16 @@ replace(
   'entry',
   { old: 2 },
 );
+
+declare function eachLegacy<T>(cases: readonly (Legacy | T)[]): T;
+export const explicitUnionLegacyBoth = eachLegacy([
+  { code: 400, name: 'a' },
+  { code: 500, name: 'b' },
+]);
+export const explicitUnionLegacyMixed = eachLegacy([
+  { code: 400, name: 'a' },
+  { code: 500 },
+]);
       `,
 			Errors: []rule_tester.InvalidTestCaseError{
 				{MessageId: "deprecatedWithReason", Line: 11, Column: 48, EndColumn: 52},
@@ -4497,6 +4510,9 @@ replace(
 				{MessageId: "deprecatedWithReason", Line: 54, Column: 75, EndColumn: 79},
 				{MessageId: "deprecatedWithReason", Line: 63, Column: 5, EndColumn: 8},
 				{MessageId: "deprecatedWithReason", Line: 75, Column: 5, EndColumn: 8},
+				{MessageId: "deprecatedWithReason", Line: 80, Column: 5, EndColumn: 9},
+				{MessageId: "deprecatedWithReason", Line: 81, Column: 5, EndColumn: 9},
+				{MessageId: "deprecatedWithReason", Line: 84, Column: 5, EndColumn: 9},
 			},
 		},
 	})
@@ -4568,25 +4584,47 @@ func TestNoDeprecatedDestructuredAllowanceSources(t *testing.T) {
 
 func TestNoDeprecatedSelfDeclaredAllowanceSources(t *testing.T) {
 	t.Parallel()
-	const code = `import type { Target } from './legacy';
+	const singleCode = `import type { Target } from './legacy';
 declare function extendTarget<T extends Record<string, unknown>>(fields: Target & T): Target & T;
 export const extended = extendTarget({
   /** @deprecated Local note. */
   old: 1,
 });`
+	const multiCode = `import type { Target } from './legacy';
+declare function extend<T>(values: readonly (Target & T)[]): T;
+export const extended = extend([
+  { old: 1, code: 400 },
+  { old: 2, code: 500 },
+]);`
 	files := map[string]string{
 		"legacy.ts": "export interface Target {\n  /** @deprecated External reason. */\n  old?: number;\n}",
 	}
-	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.minimal.json", t, &NoDeprecatedRule, []rule_tester.ValidTestCase{{
-		Code:    code,
-		Files:   files,
-		Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./legacy.ts","name":"old"}]}`),
-	}}, []rule_tester.InvalidTestCase{
+	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.minimal.json", t, &NoDeprecatedRule, []rule_tester.ValidTestCase{
 		{
-			Code:    code,
+			Code:    singleCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./legacy.ts","name":"old"}]}`),
+		},
+		{
+			Code:    multiCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./legacy.ts","name":"old"}]}`),
+		},
+	}, []rule_tester.InvalidTestCase{
+		{
+			Code:    singleCode,
 			Files:   files,
 			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./file.ts","name":"old"}]}`),
 			Errors:  []rule_tester.InvalidTestCaseError{{MessageId: "deprecatedWithReason", Line: 5, Column: 3, EndColumn: 6}},
+		},
+		{
+			Code:    multiCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./file.ts","name":"old"}]}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 4, Column: 5, EndColumn: 8},
+				{MessageId: "deprecatedWithReason", Line: 5, Column: 5, EndColumn: 8},
+			},
 		},
 	})
 }

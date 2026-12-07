@@ -510,24 +510,9 @@ var NoDeprecatedRule = rule.Rule{
 				return decl != nil && (decl == propertyNode || decl.Parent == propertyNode.Parent)
 			}
 			findDeprecatedConstituent := func(candidates []*checker.Type) (*checker.Type, []*ast.Node, bool, string) {
-				var (
-					deprecatedConstituent  *checker.Type
-					deprecatedDeclarations []*ast.Node
-					deprecatedFound        bool
-					deprecatedReason       string
-				)
 				for _, constituent := range candidates {
 					property := checker.Checker_getPropertyOfType(ctx.TypeChecker, constituent, propertyName)
 					if property == nil {
-						continue
-					}
-					// If a constituent's property is declared only by this object literal
-					// (e.g. a generic union inferred from sibling arguments), the literal
-					// satisfies that constituent itself rather than a sibling's deprecated member.
-					if len(property.Declarations) > 0 && utils.Every(property.Declarations, isFromOwnObjectLiteral) {
-						return nil, nil, false, ""
-					}
-					if deprecatedFound {
 						continue
 					}
 					var isDeprecated bool
@@ -537,19 +522,19 @@ var NoDeprecatedRule = rule.Rule{
 						declarations = utils.Filter(property.Declarations, func(decl *ast.Node) bool {
 							return !isFromOwnObjectLiteral(decl)
 						})
+						if len(declarations) == 0 {
+							continue
+						}
 						info := getDeclarationsDeprecation(declarations)
 						isDeprecated, reason = info.deprecated, info.reason
 					} else {
 						isDeprecated, reason = searchForDeprecationInAliasesChain(property, true)
 					}
 					if isDeprecated {
-						deprecatedConstituent = constituent
-						deprecatedDeclarations = declarations
-						deprecatedFound = true
-						deprecatedReason = reason
+						return constituent, declarations, true, reason
 					}
 				}
-				return deprecatedConstituent, deprecatedDeclarations, deprecatedFound, deprecatedReason
+				return nil, nil, false, ""
 			}
 
 			constituent, declarations, isDeprecated, reason := findDeprecatedConstituent(constituents)
@@ -576,9 +561,21 @@ var NoDeprecatedRule = rule.Rule{
 
 			if len(opts.Allow) > 0 {
 				nameType := ctx.TypeChecker.GetTypeAtLocation(name)
-				propertyNameAllowed := slices.ContainsFunc(opts.Allow, func(specifier utils.TypeOrValueSpecifier) bool {
-					return utils.DeclarationsMatchSpecifierNameAndSource(declarations, propertyName, specifier, ctx.Program)
+				deprecatedDeclarations := utils.Filter(declarations, func(decl *ast.Node) bool {
+					return getDeclarationsDeprecation([]*ast.Node{decl}).deprecated
 				})
+				var propertyNameAllowed bool
+				if len(deprecatedDeclarations) > 0 {
+					propertyNameAllowed = utils.Every(deprecatedDeclarations, func(decl *ast.Node) bool {
+						return slices.ContainsFunc(opts.Allow, func(specifier utils.TypeOrValueSpecifier) bool {
+							return utils.DeclarationsMatchSpecifierNameAndSource([]*ast.Node{decl}, propertyName, specifier, ctx.Program)
+						})
+					})
+				} else {
+					propertyNameAllowed = slices.ContainsFunc(opts.Allow, func(specifier utils.TypeOrValueSpecifier) bool {
+						return utils.DeclarationsMatchSpecifierNameAndSource(declarations, propertyName, specifier, ctx.Program)
+					})
+				}
 				if utils.TypeMatchesSomeSpecifier(contextualType, opts.Allow, ctx.Program) ||
 					utils.TypeMatchesSomeSpecifier(nameType, opts.Allow, ctx.Program) ||
 					propertyNameAllowed {
