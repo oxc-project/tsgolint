@@ -2286,6 +2286,28 @@ Message: `old` is deprecated. Second reason.
      |                                          ~~~
 ---
 
+[TestNoDeprecatedSelfDeclaredAllowanceSources/invalid-3 - 1]
+Diagnostic 1: deprecatedWithReason (3:50 - 3:52)
+Message: `old` is deprecated. Second reason.
+   2 | import type { Second } from './second';
+   3 | export const firstThenSecond: First & Second = { old: 1 };
+     |                                                  ~~~
+   4 | export const secondThenFirst: Second & First = { old: 2 };
+
+Diagnostic 2: deprecatedWithReason (4:50 - 4:52)
+Message: `old` is deprecated. Second reason.
+   3 | export const firstThenSecond: First & Second = { old: 1 };
+   4 | export const secondThenFirst: Second & First = { old: 2 };
+     |                                                  ~~~
+---
+
+[TestNoDeprecatedSelfDeclaredAllowanceSources/invalid-4 - 1]
+Diagnostic 1: deprecatedWithReason (1:51 - 1:53)
+Message: `old` is deprecated. Origin reason.
+   1 | export const value: typeof import('./barrel') = { old: 1 };
+     |                                                   ~~~
+---
+
 [TestNoDeprecatedShorthandAllowanceSources/invalid-0 - 1]
 Diagnostic 1: deprecated (2:8 - 2:22)
 Message: `deprecatedValue` is deprecated.

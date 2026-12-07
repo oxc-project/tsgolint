@@ -283,19 +283,19 @@ var NoDeprecatedRule = rule.Rule{
 			return info.deprecated, info.reason
 		}
 
-		searchForDeprecationInAliasesChain := func(
+		searchForDeprecationInfoInAliasesChain := func(
 			symbol *ast.Symbol,
 			checkDeprecationsOfAliasedSymbol bool,
-		) (bool, string) {
+		) deprecationInfo {
 			if symbol == nil {
-				return false, ""
+				return deprecationInfo{}
 			}
 
 			if !utils.IsSymbolFlagSet(symbol, ast.SymbolFlagsAlias) {
 				if checkDeprecationsOfAliasedSymbol {
-					return getJsDocDeprecation(symbol)
+					return getSymbolDeprecation(symbol)
 				}
-				return false, ""
+				return deprecationInfo{}
 			}
 
 			targetSymbol := ctx.TypeChecker.GetAliasedSymbol(symbol)
@@ -306,9 +306,8 @@ var NoDeprecatedRule = rule.Rule{
 			for utils.IsSymbolFlagSet(symbol, ast.SymbolFlagsAlias) && !visited[symbol] {
 				visited[symbol] = true
 
-				isDeprecated, reason := getJsDocDeprecation(symbol)
-				if isDeprecated {
-					return true, reason
+				if info := getSymbolDeprecation(symbol); info.deprecated {
+					return info
 				}
 
 				if checker.Checker_getDeclarationOfAliasSymbol(ctx.TypeChecker, symbol) == nil {
@@ -323,11 +322,19 @@ var NoDeprecatedRule = rule.Rule{
 
 				symbol = immediateAliasedSymbol
 				if checkDeprecationsOfAliasedSymbol && symbol == targetSymbol {
-					return getJsDocDeprecation(symbol)
+					return getSymbolDeprecation(symbol)
 				}
 			}
 
-			return false, ""
+			return deprecationInfo{}
+		}
+
+		searchForDeprecationInAliasesChain := func(
+			symbol *ast.Symbol,
+			checkDeprecationsOfAliasedSymbol bool,
+		) (bool, string) {
+			info := searchForDeprecationInfoInAliasesChain(symbol, checkDeprecationsOfAliasedSymbol)
+			return info.deprecated, info.reason
 		}
 
 		// Helper to get deprecation for call-like expressions (function calls, new expressions, etc.)
@@ -520,16 +527,60 @@ var NoDeprecatedRule = rule.Rule{
 			isFromOwnObjectLiteral := func(decl *ast.Node) bool {
 				return decl != nil && (decl == propertyNode || decl.Parent == propertyNode.Parent)
 			}
-			isConstituentAllowed := func(constituent *checker.Type, declarations []*ast.Node) bool {
-				if len(opts.Allow) == 0 {
-					return false
-				}
-				if utils.TypeMatchesSomeSpecifier(constituent, opts.Allow, ctx.Program) {
-					return true
-				}
+			isDeclarationsAllowed := func(declarations []*ast.Node) bool {
 				return slices.ContainsFunc(opts.Allow, func(specifier utils.TypeOrValueSpecifier) bool {
 					return utils.DeclarationsMatchSpecifierNameAndSource(declarations, propertyName, specifier, ctx.Program)
 				})
+			}
+			findUnallowedDeprecation := func(constituent *checker.Type, declarations []*ast.Node, info deprecationInfo) (bool, string) {
+				if !info.deprecated {
+					return false, ""
+				}
+				if len(opts.Allow) == 0 {
+					return true, info.reason
+				}
+				if utils.TypeMatchesSomeSpecifier(constituent, opts.Allow, ctx.Program) {
+					return false, ""
+				}
+				if info.declaration == nil {
+					if isDeclarationsAllowed(declarations) {
+						return false, ""
+					}
+					return true, info.reason
+				}
+				if !isDeclarationsAllowed([]*ast.Node{info.declaration}) {
+					return true, info.reason
+				}
+				if len(declarations) <= 1 {
+					return false, ""
+				}
+				// In an intersection with multiple merged declarations (e.g. `First & Second`),
+				// allowing one directly deprecated declaration must not hide another directly
+				// deprecated declaration, nor hide another inherited deprecation when no direct
+				// tag suppressed inheritance.
+				hasDirectDeprecation := checker.Checker_IsDeprecatedDeclaration(ctx.TypeChecker, info.declaration)
+				if hasDirectDeprecation {
+					for _, decl := range declarations {
+						if decl == info.declaration || !checker.Checker_IsDeprecatedDeclaration(ctx.TypeChecker, decl) {
+							continue
+						}
+						if !isDeclarationsAllowed([]*ast.Node{decl}) {
+							return true, getJsDocDeprecationFromNode(decl)
+						}
+					}
+					return false, ""
+				}
+				var seen []*ast.Symbol
+				for _, decl := range declarations {
+					if decl == info.declaration {
+						continue
+					}
+					baseInfo, found := getBaseDeprecation(decl, &seen)
+					if found && baseInfo.deprecated && !isDeclarationsAllowed([]*ast.Node{decl}) {
+						return true, baseInfo.reason
+					}
+				}
+				return false, ""
 			}
 			findDeprecatedConstituent := func(candidates []*checker.Type) (bool, string) {
 				for _, constituent := range candidates {
@@ -537,8 +588,7 @@ var NoDeprecatedRule = rule.Rule{
 					if property == nil {
 						continue
 					}
-					var isDeprecated bool
-					var reason string
+					var info deprecationInfo
 					declarations := property.Declarations
 					if slices.ContainsFunc(property.Declarations, isFromOwnObjectLiteral) {
 						declarations = utils.Filter(property.Declarations, func(decl *ast.Node) bool {
@@ -547,24 +597,15 @@ var NoDeprecatedRule = rule.Rule{
 						if len(declarations) == 0 {
 							continue
 						}
-						info := getDeclarationsDeprecation(declarations)
-						isDeprecated, reason = info.deprecated, info.reason
-						if info.declaration != nil {
-							declarations = []*ast.Node{info.declaration}
-						}
+						info = getDeclarationsDeprecation(declarations)
 					} else if utils.IsSymbolFlagSet(property, ast.SymbolFlagsAlias) {
-						isDeprecated, reason = searchForDeprecationInAliasesChain(property, true)
+						info = searchForDeprecationInfoInAliasesChain(property, true)
 					} else {
-						info := getSymbolDeprecation(property)
-						isDeprecated, reason = info.deprecated, info.reason
-						if info.declaration != nil {
-							declarations = []*ast.Node{info.declaration}
-						}
+						info = getSymbolDeprecation(property)
 					}
-					if !isDeprecated || isConstituentAllowed(constituent, declarations) {
-						continue
+					if isDeprecated, reason := findUnallowedDeprecation(constituent, declarations, info); isDeprecated {
+						return true, reason
 					}
-					return true, reason
 				}
 				return false, ""
 			}
@@ -582,7 +623,9 @@ var NoDeprecatedRule = rule.Rule{
 					}
 				}
 			}
-			if len(opts.Allow) > 0 && utils.TypeMatchesSomeSpecifier(ctx.TypeChecker.GetTypeAtLocation(name), opts.Allow, ctx.Program) {
+			if len(opts.Allow) > 0 &&
+				(utils.TypeMatchesSomeSpecifier(contextualType, opts.Allow, ctx.Program) ||
+					utils.TypeMatchesSomeSpecifier(ctx.TypeChecker.GetTypeAtLocation(name), opts.Allow, ctx.Program)) {
 				return
 			}
 
