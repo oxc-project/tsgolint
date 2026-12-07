@@ -1188,3 +1188,14 @@ Message: Type parameter T is used only once in the function signature.
      |                                                                            ^ This is the only usage of type parameter T in the signature.
   Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
 ---
+
+[TestNoUnnecessaryTypeParameters/invalid-85 - 1]
+Diagnostic 1: sole (1:23 - 1:23)
+Message: Type parameter T is used only once in the function signature.
+   1 | declare function pair<T>(a: { v: T }, b: typeof a): void;
+     |                       ~
+  Label: This is the only usage of type parameter T in the signature. (1:34 - 1:34)
+   1 | declare function pair<T>(a: { v: T }, b: typeof a): void;
+     |                                  ^ This is the only usage of type parameter T in the signature.
+  Suggestion 1: [replaceUsagesWithConstraint] Replace all usages of type parameter with its constraint.
+---
