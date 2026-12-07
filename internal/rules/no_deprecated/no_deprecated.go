@@ -483,9 +483,24 @@ var NoDeprecatedRule = rule.Rule{
 			isFromOwnObjectLiteral := func(decl *ast.Node) bool {
 				return decl != nil && (decl == propertyNode || decl.Parent == propertyNode.Parent)
 			}
+			var (
+				deprecatedConstituent  *checker.Type
+				deprecatedDeclarations []*ast.Node
+				deprecatedFound        bool
+				deprecatedReason       string
+			)
 			for _, constituent := range constituents {
 				property := checker.Checker_getPropertyOfType(ctx.TypeChecker, constituent, propertyName)
 				if property == nil {
+					continue
+				}
+				// If a constituent's property is declared only by this object literal
+				// (e.g. a generic union inferred from sibling arguments), the literal
+				// satisfies that constituent itself rather than a sibling's deprecated member.
+				if len(property.Declarations) > 0 && utils.Every(property.Declarations, isFromOwnObjectLiteral) {
+					return propertyName, nil, nil, false, ""
+				}
+				if deprecatedFound {
 					continue
 				}
 				var isDeprecated bool
@@ -495,17 +510,20 @@ var NoDeprecatedRule = rule.Rule{
 					declarations = utils.Filter(property.Declarations, func(decl *ast.Node) bool {
 						return !isFromOwnObjectLiteral(decl)
 					})
-					if len(declarations) == 0 {
-						continue
-					}
 					info := getDeclarationsDeprecation(declarations)
 					isDeprecated, reason = info.deprecated, info.reason
 				} else {
 					isDeprecated, reason = searchForDeprecationInAliasesChain(property, true)
 				}
 				if isDeprecated {
-					return propertyName, constituent, declarations, true, reason
+					deprecatedConstituent = constituent
+					deprecatedDeclarations = declarations
+					deprecatedFound = true
+					deprecatedReason = reason
 				}
+			}
+			if deprecatedFound {
+				return propertyName, deprecatedConstituent, deprecatedDeclarations, true, deprecatedReason
 			}
 			return propertyName, nil, nil, false, ""
 		}

@@ -2119,6 +2119,50 @@ Message: `old` is deprecated. External reason.
   25 | };
 ---
 
+[TestNoDeprecatedRule/invalid-214 - 1]
+Diagnostic 1: deprecatedWithReason (11:48 - 11:51)
+Message: `code` is deprecated. Use `status` instead.
+  10 | 
+  11 | export const assignableFirst = each([legacy, { code: 500, name: 'a' }]);
+     |                                                ~~~~
+  12 | export const assignableSecond = each([{ code: 500, name: 'a' }, legacy]);
+
+Diagnostic 2: deprecatedWithReason (12:41 - 12:44)
+Message: `code` is deprecated. Use `status` instead.
+  11 | export const assignableFirst = each([legacy, { code: 500, name: 'a' }]);
+  12 | export const assignableSecond = each([{ code: 500, name: 'a' }, legacy]);
+     |                                         ~~~~
+  13 | 
+
+Diagnostic 3: deprecatedWithReason (26:61 - 26:63)
+Message: `old` is deprecated. From Target.
+  25 | 
+  26 | export const intersectionFirst = extendTargetEach([other, { old: 1, code: 500 }]);
+     |                                                             ~~~
+  27 | export const intersectionSecond = extendTargetEach([{ old: 1, code: 500 }, other]);
+
+Diagnostic 4: deprecatedWithReason (27:55 - 27:57)
+Message: `old` is deprecated. From Target.
+  26 | export const intersectionFirst = extendTargetEach([other, { old: 1, code: 500 }]);
+  27 | export const intersectionSecond = extendTargetEach([{ old: 1, code: 500 }, other]);
+     |                                                       ~~~
+  28 | 
+
+Diagnostic 5: deprecatedWithReason (32:3 - 32:5)
+Message: `old` is deprecated. From Target.
+  31 |   /** @deprecated Local note. */
+  32 |   old: 1,
+     |   ~~~
+  33 | });
+
+Diagnostic 6: deprecatedWithReason (37:55 - 37:58)
+Message: `code` is deprecated. Local var.
+  36 | const code = 500;
+  37 | export const shorthandDeprecatedVar = each([legacy, { code }]);
+     |                                                       ~~~~
+  38 |       
+---
+
 [TestNoDeprecatedSelfDeclaredAllowanceSources/invalid-0 - 1]
 Diagnostic 1: deprecatedWithReason (5:3 - 5:5)
 Message: `old` is deprecated. External reason.
