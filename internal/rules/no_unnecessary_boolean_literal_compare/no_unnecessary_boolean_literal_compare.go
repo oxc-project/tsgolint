@@ -1,11 +1,14 @@
 package no_unnecessary_boolean_literal_compare
 
 import (
+	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/microsoft/typescript-go/shim/ast"
 	"github.com/microsoft/typescript-go/shim/checker"
 	"github.com/microsoft/typescript-go/shim/core"
+	"github.com/microsoft/typescript-go/shim/scanner"
 	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
@@ -58,6 +61,177 @@ func isBooleanType(t *checker.Type) bool {
 	return utils.IsTypeFlagSet(t, checker.TypeFlagsBooleanLike)
 }
 
+type booleanTypeKind uint8
+
+const (
+	booleanTypeNone booleanTypeKind = iota
+	booleanTypeBoolean
+	booleanTypeNullableBoolean
+)
+
+// classifyBooleanType reports whether t (expanding unions and resolving
+// constrained type parameters) contains only boolean types, only boolean and
+// nullish types, or other types.
+func classifyBooleanType(typeChecker *checker.Checker, t *checker.Type) booleanTypeKind {
+	hasBoolean := false
+	hasNullish := false
+
+	for _, part := range utils.UnionTypeParts(t) {
+		constraintType, _ := utils.GetConstraintInfo(typeChecker, part)
+		if constraintType == nil {
+			return booleanTypeNone
+		}
+		for _, resolved := range utils.UnionTypeParts(constraintType) {
+			switch {
+			case isBooleanType(resolved):
+				hasBoolean = true
+			case utils.IsTypeFlagSet(resolved, checker.TypeFlagsUndefined|checker.TypeFlagsNull):
+				hasNullish = true
+			case utils.IsTypeFlagSet(resolved, checker.TypeFlagsNever):
+			default:
+				return booleanTypeNone
+			}
+		}
+	}
+
+	if !hasBoolean {
+		return booleanTypeNone
+	}
+	if hasNullish {
+		return booleanTypeNullableBoolean
+	}
+	return booleanTypeBoolean
+}
+
+func isAtStartOfExpressionStatement(sourceFile *ast.SourceFile, node *ast.Node) bool {
+	start := utils.TrimNodeTextRange(sourceFile, node).Pos()
+	for ancestor := node.Parent; ancestor != nil && utils.TrimNodeTextRange(sourceFile, ancestor).Pos() == start; ancestor = ancestor.Parent {
+		if ast.IsExpressionStatement(ancestor) {
+			return true
+		}
+	}
+	return false
+}
+
+func needsParenthesesAtStartOfExpression(sourceFile *ast.SourceFile, mutatedNode, expr *ast.Node) bool {
+	s := scanner.GetScannerForSourceFile(sourceFile, expr.Pos())
+	firstToken := s.Token()
+	if utils.IsStartOfArrowFunctionBodyNeedingParentheses(sourceFile, mutatedNode, firstToken) {
+		return true
+	}
+	switch firstToken {
+	case ast.KindOpenBraceToken, ast.KindClassKeyword, ast.KindFunctionKeyword, ast.KindAtToken:
+		return isAtStartOfExpressionStatement(sourceFile, mutatedNode)
+	case ast.KindAsyncKeyword:
+		return s.Scan() == ast.KindFunctionKeyword && !s.HasPrecedingLineBreak() && isAtStartOfExpressionStatement(sourceFile, mutatedNode)
+	case ast.KindLetKeyword:
+		return s.Scan() == ast.KindOpenBracketToken && isAtStartOfExpressionStatement(sourceFile, mutatedNode)
+	}
+	return false
+}
+
+func containsUnparenthesizedInOperator(node *ast.Node) bool {
+	switch node.Kind {
+	case ast.KindBinaryExpression:
+		bin := node.AsBinaryExpression()
+		return bin.OperatorToken.Kind == ast.KindInKeyword ||
+			containsUnparenthesizedInOperator(bin.Left) ||
+			containsUnparenthesizedInOperator(bin.Right)
+	case ast.KindAsExpression, ast.KindSatisfiesExpression:
+		return containsUnparenthesizedInOperator(node.Expression())
+	}
+	return false
+}
+
+func needsParenthesesForParent(sourceFile *ast.SourceFile, mutatedNode, expr *ast.Node) bool {
+	if mutatedNode.Flags&ast.NodeFlagsDisallowInContext != 0 && containsUnparenthesizedInOperator(expr) {
+		return true
+	}
+
+	if needsParenthesesAtStartOfExpression(sourceFile, mutatedNode, expr) {
+		return true
+	}
+
+	parent := mutatedNode.Parent
+	exprPrec := ast.GetExpressionPrecedence(expr)
+	switch parent.Kind {
+	case ast.KindBinaryExpression,
+		ast.KindAsExpression,
+		ast.KindSatisfiesExpression:
+		return exprPrec <= ast.GetExpressionPrecedence(parent)
+	case ast.KindPrefixUnaryExpression,
+		ast.KindTypeOfExpression,
+		ast.KindVoidExpression,
+		ast.KindDeleteExpression,
+		ast.KindAwaitExpression,
+		ast.KindTypeAssertionExpression:
+		return exprPrec < ast.GetExpressionPrecedence(parent)
+	}
+	return false
+}
+
+func startsWithASIHazard(text string) bool {
+	switch text[0] {
+	case '(', '[', '+', '-', '/', '`', '<':
+		return true
+	}
+	return false
+}
+
+// A leading token like `(`, `[`, `+`, `-`, `/`, template backtick, or `<` can
+// continue the previous statement across a newline. Only insert a separator
+// between sibling statements; inserting one inside an unbraced if/loop body
+// would turn that body into an empty statement.
+func needsPrecedingSemicolon(sourceFile *ast.SourceFile, node *ast.Node) bool {
+	start := utils.TrimNodeTextRange(sourceFile, node).Pos()
+	for statement := node; statement != nil && utils.TrimNodeTextRange(sourceFile, statement).Pos() == start; statement = statement.Parent {
+		if !ast.IsExpressionStatement(statement) {
+			continue
+		}
+		if statement.Parent == nil || !statement.Parent.CanHaveStatements() {
+			return false
+		}
+		statements := statement.Parent.Statements()
+		index, found := slices.BinarySearchFunc(statements, statement, func(a, b *ast.Node) int {
+			return a.Pos() - b.Pos()
+		})
+		if !found || index == 0 {
+			return false
+		}
+		previous := statements[index-1]
+		return previous.End() > previous.Pos() && sourceFile.Text()[previous.End()-1] != ';'
+	}
+	return false
+}
+
+func ensureLeadingTokenSeparation(sourceFile *ast.SourceFile, mutatedNode *ast.Node, replacement string) string {
+	sourceText := sourceFile.Text()
+	mutatedStart := utils.TrimNodeTextRange(sourceFile, mutatedNode).Pos()
+	if mutatedStart > 0 {
+		prevRune, _ := utf8.DecodeLastRuneInString(sourceText[:mutatedStart])
+		firstRune, _ := utf8.DecodeRuneInString(replacement)
+		if (scanner.IsIdentifierPart(prevRune) && (scanner.IsIdentifierPart(firstRune) || firstRune == '\\')) ||
+			(prevRune == '/' && firstRune == '/') ||
+			(prevRune == '<' && strings.HasPrefix(replacement, "!--")) {
+			return " " + replacement
+		}
+	}
+	return replacement
+}
+
+func ensureTrailingTokenSeparation(sourceFile *ast.SourceFile, mutatedNode *ast.Node, replacement string) string {
+	sourceText := sourceFile.Text()
+	mutatedEnd := mutatedNode.End()
+	if mutatedEnd < len(sourceText) {
+		lastRune, _ := utf8.DecodeLastRuneInString(replacement)
+		nextRune, _ := utf8.DecodeRuneInString(sourceText[mutatedEnd:])
+		if scanner.IsIdentifierPart(lastRune) && scanner.IsIdentifierPart(nextRune) {
+			return replacement + " "
+		}
+	}
+	return replacement
+}
+
 func isConditionalTest(node *ast.Node) bool {
 	for parent := node.Parent; parent != nil; parent = node.Parent {
 		switch parent.Kind {
@@ -102,24 +276,6 @@ var NoUnnecessaryBooleanLiteralCompareRule = rule.Rule{
 			ctx.ReportRange(core.NewTextRange(0, 0), buildNoStrictNullCheckMessage())
 		}
 
-		/**
-		 * checks if the expressionType is a union that
-		 *   1) contains at least one nullish type (null or undefined)
-		 *   2) contains at least once boolean type (true or false or boolean)
-		 *   3) does not contain any types besides nullish and boolean types
-		 */
-		isNullableBoolean := func(t *checker.Type) bool {
-			if !utils.IsUnionType(t) {
-				return false
-			}
-
-			types := t.Types()
-			nonNullishTypes := utils.Filter(types, func(part *checker.Type) bool {
-				return !utils.IsTypeFlagSet(part, checker.TypeFlagsUndefined|checker.TypeFlagsNull)
-			})
-			return len(nonNullishTypes) > 0 && len(nonNullishTypes) < len(types) && utils.Every(nonNullishTypes, isBooleanType)
-		}
-
 		getBooleanComparison := func(node *ast.BinaryExpression) (booleanComparison, bool) {
 			res := booleanComparison{}
 			if node.OperatorToken.Kind == ast.KindExclamationEqualsToken || node.OperatorToken.Kind == ast.KindExclamationEqualsEqualsToken {
@@ -142,22 +298,15 @@ var NoUnnecessaryBooleanLiteralCompareRule = rule.Rule{
 				return res, false
 			}
 
-			constraintType, isTypeParameter := utils.GetConstraintInfo(ctx.TypeChecker, ctx.TypeChecker.GetTypeAtLocation(res.expression))
-
-			if isTypeParameter && constraintType == nil {
-				return res, false
-			}
-
-			if isBooleanType(constraintType) {
+			switch classifyBooleanType(ctx.TypeChecker, ctx.TypeChecker.GetTypeAtLocation(res.expression)) {
+			case booleanTypeBoolean:
 				return res, true
-			}
-
-			if isNullableBoolean(constraintType) {
+			case booleanTypeNullableBoolean:
 				res.expressionIsNullableBoolean = true
 				return res, true
+			default:
+				return res, false
 			}
-
-			return res, false
 		}
 
 		return rule.RuleListeners{
@@ -202,32 +351,64 @@ var NoUnnecessaryBooleanLiteralCompareRule = rule.Rule{
 						mutatedNode = parent
 					}
 
+					exprRange := utils.TrimNodeTextRange(ctx.SourceFile, comparison.expression)
+					exprText := ctx.SourceFile.Text()[exprRange.Pos():exprRange.End()]
+					isStandaloneExpressionStatement := ast.IsExpressionStatement(mutatedNode.Parent)
+					negateResult := shouldNegate == isUnaryNegation
+
 					if comparison.expressionIsNullableBoolean && comparison.literalBooleanInComparison &&
-						shouldNegate != isUnaryNegation && !isConditionalTest(mutatedNode) {
-						text := strings.TrimSpace(ctx.SourceFile.Text()[comparison.expression.Pos():comparison.expression.End()])
+						!negateResult && !isConditionalTest(mutatedNode) {
+						text := exprText
 						if !utils.IsStrongPrecedenceNode(comparison.expression) {
 							text = "(" + text + ")"
 						}
 						// Coercion preserves both the boolean result and TypeScript's narrowing.
-						return []rule.RuleFix{rule.RuleFixReplace(ctx.SourceFile, mutatedNode, "(!!"+text+")")}
-					}
-
-					fixes := make([]rule.RuleFix, 0, 6)
-
-					fixes = append(fixes, rule.RuleFixReplace(ctx.SourceFile, mutatedNode, ctx.SourceFile.Text()[comparison.expression.Pos():comparison.expression.End()]))
-
-					if shouldNegate == isUnaryNegation {
-						fixes = append(fixes, rule.RuleFixInsertBefore(ctx.SourceFile, mutatedNode, "!"))
-
-						if !utils.IsStrongPrecedenceNode(comparison.expression) {
-							fixes = append(fixes, rule.RuleFixInsertBefore(ctx.SourceFile, mutatedNode, "("), rule.RuleFixInsertAfter(mutatedNode, ")"))
+						replacement := "(!!" + text + ")"
+						if isStandaloneExpressionStatement {
+							replacement = "!!" + text
+						} else if needsPrecedingSemicolon(ctx.SourceFile, mutatedNode) {
+							replacement = ";" + replacement
 						}
+						return []rule.RuleFix{rule.RuleFixReplace(ctx.SourceFile, mutatedNode, replacement)}
 					}
 
 					if comparison.expressionIsNullableBoolean && !comparison.literalBooleanInComparison {
-						fixes = append(fixes, rule.RuleFixInsertBefore(ctx.SourceFile, mutatedNode, "("), rule.RuleFixInsertAfter(mutatedNode, " ?? true)"))
+						if negateResult {
+							return []rule.RuleFix{rule.RuleFixReplace(ctx.SourceFile, mutatedNode, "!("+exprText+" ?? true)")}
+						}
+						var replacement string
+						if isStandaloneExpressionStatement && !needsParenthesesAtStartOfExpression(ctx.SourceFile, mutatedNode, comparison.expression) {
+							replacement = exprText + " ?? true"
+						} else {
+							replacement = "(" + exprText + " ?? true)"
+						}
+						if startsWithASIHazard(replacement) && needsPrecedingSemicolon(ctx.SourceFile, mutatedNode) {
+							replacement = ";" + replacement
+						}
+						replacement = ensureLeadingTokenSeparation(ctx.SourceFile, mutatedNode, replacement)
+						return []rule.RuleFix{rule.RuleFixReplace(ctx.SourceFile, mutatedNode, replacement)}
 					}
-					return fixes
+
+					if negateResult {
+						if !utils.IsStrongPrecedenceNode(comparison.expression) {
+							return []rule.RuleFix{rule.RuleFixReplace(ctx.SourceFile, mutatedNode, "!("+exprText+")")}
+						}
+						return []rule.RuleFix{
+							rule.RuleFixReplace(ctx.SourceFile, mutatedNode, ensureTrailingTokenSeparation(ctx.SourceFile, mutatedNode, exprText)),
+							rule.RuleFixInsertBefore(ctx.SourceFile, mutatedNode, "!"),
+						}
+					}
+
+					replacement := exprText
+					if needsParenthesesForParent(ctx.SourceFile, mutatedNode, comparison.expression) {
+						replacement = "(" + replacement + ")"
+					}
+					if startsWithASIHazard(replacement) && needsPrecedingSemicolon(ctx.SourceFile, mutatedNode) {
+						replacement = ";" + replacement
+					}
+					replacement = ensureLeadingTokenSeparation(ctx.SourceFile, mutatedNode, replacement)
+					replacement = ensureTrailingTokenSeparation(ctx.SourceFile, mutatedNode, replacement)
+					return []rule.RuleFix{rule.RuleFixReplace(ctx.SourceFile, mutatedNode, replacement)}
 				})
 			},
 		}

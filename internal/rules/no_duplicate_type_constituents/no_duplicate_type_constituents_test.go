@@ -170,6 +170,89 @@ class A { constructor(private readonly name?: string | U) {} }
 		{
 			Code: "type T = (<U extends string>() => U) | (<U = string>() => U);",
 		},
+		{
+			Code: "type T = (string | never) | number;",
+		},
+		{
+			Code: "type T = ('a' | string) | number;",
+		},
+		{
+			Code: "type T = (string | unknown) | number;",
+		},
+		{
+			Code: "type T = (true & boolean) & { a: 1 };",
+		},
+		{
+			Code: "type T<X> = (X & unknown) & { a: 1 };",
+		},
+		{
+			Code:     "type T = (string | undefined) | number;",
+			TSConfig: "tsconfig.unstrict.json",
+		},
+		{
+			Code: "type T = (| string) | number;",
+		},
+		{
+			Code: "type T = (& string) & number;",
+		},
+		{
+			Code: "function f(x?: | undefined) {}",
+		},
+		{
+			Code: "function f(x?: (| undefined)) {}",
+		},
+		{
+			Code: `
+type U = undefined;
+function f(x?: | U) {}
+`,
+		},
+		{
+			Code: "type T = (((string | never) | number) | boolean);",
+		},
+		{
+			Code: "type T<A, B> = ((A & unknown) & B);",
+		},
+		{
+			Code: "type T = (string | number) & string;",
+		},
+		{
+			Code: "type T = & string;",
+		},
+		{
+			Code: "type T = (& string);",
+		},
+		{
+			Code: "function f(x?: & undefined) {}",
+		},
+		{
+			Code: "function f(x?: /* a */ | /* b */ undefined) {}",
+		},
+		{
+			Code:    "function f(x?: | undefined | string) {}",
+			Options: rule_tester.OptionsFromJSON[NoDuplicateTypeConstituentsOptions](`{"ignoreUnions": true}`),
+		},
+		{
+			Code:    "type T = (string | string) | number;",
+			Options: rule_tester.OptionsFromJSON[NoDuplicateTypeConstituentsOptions](`{"ignoreUnions": true}`),
+		},
+		{
+			Code:    "type T = (string & string) & number;",
+			Options: rule_tester.OptionsFromJSON[NoDuplicateTypeConstituentsOptions](`{"ignoreIntersections": true}`),
+		},
+		{
+			Code: "function f<T extends undefined>(x?: | T) {}",
+		},
+		{
+			Code: "type T = (string & {}) | number;",
+		},
+		{
+			Code:     "function f(x?: | undefined) {}",
+			TSConfig: "tsconfig.unstrict.json",
+		},
+		{
+			Code: "type T = (NotKnown | never) | number;",
+		},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code:   "type T = 1 | 1;",
@@ -876,6 +959,427 @@ type T = Record<string, A  >;
 		{
 			Code:   "type fn = (a?: ((undefined | number))) => void;",
 			Output: []string{"type fn = (a?: ((  number))) => void;"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessary",
+				},
+			},
+		},
+		{
+			Code:   "type T = (string | string) | number;",
+			Output: []string{"type T = (string  ) | number;"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+					Line:      1,
+					Column:    20,
+					EndLine:   1,
+					EndColumn: 26,
+				},
+			},
+		},
+		{
+			Code:   "type T = (string | number) | string;",
+			Output: []string{"type T = (string | number)  ;"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code:   "type T = (string | number) | (string | number);",
+			Output: []string{"type T = (string | number)  ;"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code:   "type T = (string | never) | (string | never);",
+			Output: []string{"type T = (string | never)  ;"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code:   "type T = (string | string) | (string | string);",
+			Output: []string{"type T = (string  )  ;"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+				},
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code:   "function f(x?: | undefined | undefined) {}",
+			Output: []string{"function f(x?: | undefined  ) {}"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code:   "function f(x?: undefined | undefined) {}",
+			Output: []string{"function f(x?: undefined  ) {}"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code:   "function f(x?: | string | undefined) {}",
+			Output: []string{"function f(x?: | string  ) {}"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessary",
+				},
+			},
+		},
+		{
+			Code:   "function f(x?: | undefined | string) {}",
+			Output: []string{"function f(x?:   | string) {}"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessary",
+				},
+			},
+		},
+		{
+			Code:   "function f(x?: string | (| undefined)) {}",
+			Output: []string{"function f(x?: string   ) {}"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessary",
+				},
+			},
+		},
+		{
+			Code:   "function f(x?: (| undefined) | string) {}",
+			Output: []string{"function f(x?:    string) {}"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessary",
+				},
+			},
+		},
+		{
+			Code: "function f(x?: string | (| undefined | undefined)) {}",
+			Output: []string{
+				"function f(x?: string | (  | undefined)) {}",
+				"function f(x?: string     ) {}",
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessary",
+				},
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code: "function f(x?: | undefined | (undefined | never)) {}",
+			Output: []string{
+				"function f(x?:   | (undefined | never)) {}",
+				"function f(x?:   | (  never)) {}",
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessary",
+				},
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code:   "type T = (((string | never) | number) | never);",
+			Output: []string{"type T = (((string | never) | number)  );"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code:   "type T = ((string | number) & (string | number));",
+			Output: []string{"type T = ((string | number)  );"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code: `
+type S = string;
+type T = (string | never) | S;
+`,
+			Output: []string{`
+type S = string;
+type T = (string | never)  ;
+`,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code:   "type T = | string | string;",
+			Output: []string{"type T = | string  ;"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code:   "type T = & string & string;",
+			Output: []string{"type T = & string  ;"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code:   "type T = (| (string | string)) | number;",
+			Output: []string{"type T = (| (string  )) | number;"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code:   "type T = (& (string & string)) & number;",
+			Output: []string{"type T = (& (string  )) & number;"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code: "type T = string | number | (| string | number);",
+			Output: []string{
+				"type T = string | number | (  | number);",
+				"type T = string | number     ;",
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+				},
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code: `
+type S = string;
+type N = number;
+type T = string | number | (| S | N);
+`,
+			Output: []string{
+				`
+type S = string;
+type N = number;
+type T = string | number | (  | N);
+`,
+				`
+type S = string;
+type N = number;
+type T = string | number     ;
+`,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+				},
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code: "function f(x?: string | (| string | undefined)) {}",
+			Output: []string{
+				"function f(x?: string | (  | undefined)) {}",
+				"function f(x?: string     ) {}",
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+				},
+				{
+					MessageId: "unnecessary",
+				},
+			},
+		},
+		{
+			Code:   "function f(x?: | undefined | undefined | undefined) {}",
+			Output: []string{"function f(x?: | undefined    ) {}"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+				},
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code:   "function f(x?: (| undefined) | (| undefined)) {}",
+			Output: []string{"function f(x?: (| undefined)   ) {}"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code:   "function f(x?: | string | undefined | undefined) {}",
+			Output: []string{"function f(x?: | string    ) {}"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessary",
+				},
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code:   "function f(x?: | (undefined | never) | string) {}",
+			Output: []string{"function f(x?: | (  never) | string) {}"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessary",
+				},
+			},
+		},
+		{
+			Code:   "function f(x?: /* a */ | /* b */ undefined | /* c */ string) {}",
+			Output: []string{"function f(x?: /* a */  /* b */  | /* c */ string) {}"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessary",
+				},
+			},
+		},
+		{
+			Code:   "function f(x?: | string /* c */ | undefined) {}",
+			Output: []string{"function f(x?: | string /* c */  ) {}"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessary",
+				},
+			},
+		},
+		{
+			Code:   "function f(x?: /* a */ (/* b */ | /* c */ undefined /* d */) /* e */ | /* f */ string) {}",
+			Output: []string{"function f(x?: /* a */ /* b */  /* c */  /* d */ /* e */  /* f */ string) {}"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessary",
+				},
+			},
+		},
+		{
+			Code:   "type T = string & /* a */ (/* b */ & /* c */ string /* d */);",
+			Output: []string{"type T = string  /* a */ /* b */  /* c */  /* d */;"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code: `
+type U = undefined;
+function f(x?: | U | U) {}
+`,
+			Output: []string{`
+type U = undefined;
+function f(x?: | U  ) {}
+`,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code: `
+type U = undefined;
+function f(x?: | string | U) {}
+`,
+			Output: []string{`
+type U = undefined;
+function f(x?: | string  ) {}
+`,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessary",
+				},
+			},
+		},
+		{
+			Code:   "type T = (string & {}) | (string & {});",
+			Output: []string{"type T = (string & {})  ;"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code:   "function f<T extends undefined>(x?: | T | undefined) {}",
+			Output: []string{"function f<T extends undefined>(x?: | T  ) {}"},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessary",
+				},
+			},
+		},
+		{
+			Code:     "function f(x?: | undefined | string) {}",
+			Output:   []string{"function f(x?:   | string) {}"},
+			TSConfig: "tsconfig.unstrict.json",
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessary",
+				},
+			},
+		},
+		{
+			Code:    "type T = (string | string) & (string | string);",
+			Output:  []string{"type T = (string | string)  ;"},
+			Options: rule_tester.OptionsFromJSON[NoDuplicateTypeConstituentsOptions](`{"ignoreUnions": true}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "duplicate",
+				},
+			},
+		},
+		{
+			Code:    "function f(x?: | undefined | string) {}",
+			Output:  []string{"function f(x?:   | string) {}"},
+			Options: rule_tester.OptionsFromJSON[NoDuplicateTypeConstituentsOptions](`{"ignoreIntersections": true}`),
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "unnecessary",

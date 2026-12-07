@@ -279,3 +279,917 @@ Message: This expression unnecessarily compares a nullable boolean value to true
      |                  ~~~~~~~~~~~~
    8 |         }
 ---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-29 - 1]
+Diagnostic 1: direct (4:1 - 4:10)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   3 | // @ts-expect-error intentional
+   4 | a === true ? undeclaredVar : 0;
+     | ~~~~~~~~~~
+   5 | 
+
+Diagnostic 2: direct (7:1 - 7:11)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   6 | // hello
+   7 | a === false;
+     | ~~~~~~~~~~~
+   8 | 
+
+Diagnostic 3: direct (9:49 - 9:58)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   8 | 
+   9 | function f(b: boolean) { return /* keep once */ b === true; }
+     |                                                 ~~~~~~~~~~
+  10 |       
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-30 - 1]
+Diagnostic 1: comparingNullableToTrueDirect (4:19 - 4:28)
+Message: This expression unnecessarily compares a nullable boolean value to true instead of using it directly.
+   3 | // @ts-expect-error intentional
+   4 | const x: number = a === true;
+     |                   ~~~~~~~~~~
+   5 |       
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-31 - 1]
+Diagnostic 1: comparingNullableToFalse (4:11 - 4:21)
+Message: This expression unnecessarily compares a nullable boolean value to false instead of using the ?? operator to provide a default.
+   3 | // hello
+   4 | const x = a !== false;
+     |           ~~~~~~~~~~~
+   5 | // world
+
+Diagnostic 2: comparingNullableToFalse (6:11 - 6:21)
+Message: This expression unnecessarily compares a nullable boolean value to false instead of using the ?? operator to provide a default.
+   5 | // world
+   6 | const y = a === false;
+     |           ~~~~~~~~~~~
+   7 |       
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-32 - 1]
+Diagnostic 1: direct (3:20 - 3:35)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   2 | declare const a: number, b: number, c: boolean;
+   3 | const r1 = c === !(a == b === false);
+     |                    ~~~~~~~~~~~~~~~~
+   4 | const r2 = typeof !(a < b === false);
+
+Diagnostic 2: direct (4:21 - 4:35)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   3 | const r1 = c === !(a == b === false);
+   4 | const r2 = typeof !(a < b === false);
+     |                     ~~~~~~~~~~~~~~~
+   5 | const r3 = +!(a < b === false);
+
+Diagnostic 3: direct (5:15 - 5:29)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   4 | const r2 = typeof !(a < b === false);
+   5 | const r3 = +!(a < b === false);
+     |               ~~~~~~~~~~~~~~~
+   6 | const r4 = void !(a < b === false);
+
+Diagnostic 4: direct (6:19 - 6:33)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   5 | const r3 = +!(a < b === false);
+   6 | const r4 = void !(a < b === false);
+     |                   ~~~~~~~~~~~~~~~
+   7 | const r5 = !(a == b === false) as unknown;
+
+Diagnostic 5: direct (7:14 - 7:29)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   6 | const r4 = void !(a < b === false);
+   7 | const r5 = !(a == b === false) as unknown;
+     |              ~~~~~~~~~~~~~~~~
+   8 | declare const o: unknown;
+
+Diagnostic 6: direct (9:21 - 9:47)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   8 | declare const o: unknown;
+   9 | const r6 = typeof !(o instanceof Date === false);
+     |                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  10 | async function f(x: number, y: number) { return await !(x < y === false); }
+
+Diagnostic 7: direct (10:57 - 10:71)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   9 | const r6 = typeof !(o instanceof Date === false);
+  10 | async function f(x: number, y: number) { return await !(x < y === false); }
+     |                                                         ~~~~~~~~~~~~~~~
+  11 |       
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-33 - 1]
+Diagnostic 1: direct (3:14 - 3:29)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   2 | declare const a: number, b: number, c: boolean, obj: object, u: unknown;
+   3 | const r1 = !(a == b === false) satisfies unknown;
+     |              ~~~~~~~~~~~~~~~~
+   4 | const r2 = !!(a < b === false);
+
+Diagnostic 2: direct (4:15 - 4:29)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   3 | const r1 = !(a == b === false) satisfies unknown;
+   4 | const r2 = !!(a < b === false);
+     |               ~~~~~~~~~~~~~~~
+   5 | // @ts-expect-error testing exponentiation precedence
+
+Diagnostic 3: direct (6:19 - 6:33)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   5 | // @ts-expect-error testing exponentiation precedence
+   6 | const r3 = 2 ** !(a < b === false);
+     |                   ~~~~~~~~~~~~~~~
+   7 | const r4 = '' + !(a < b === false);
+
+Diagnostic 4: direct (7:19 - 7:33)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   6 | const r3 = 2 ** !(a < b === false);
+   7 | const r4 = '' + !(a < b === false);
+     |                   ~~~~~~~~~~~~~~~
+   8 | const r5 = <unknown>!(a < b === false);
+
+Diagnostic 5: direct (8:23 - 8:37)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   7 | const r4 = '' + !(a < b === false);
+   8 | const r5 = <unknown>!(a < b === false);
+     |                       ~~~~~~~~~~~~~~~
+   9 | const r6 = typeof !(u as boolean === false);
+
+Diagnostic 6: direct (9:21 - 9:42)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   8 | const r5 = <unknown>!(a < b === false);
+   9 | const r6 = typeof !(u as boolean === false);
+     |                     ~~~~~~~~~~~~~~~~~~~~~~
+  10 | const r7 = !(a < b === false) && c;
+
+Diagnostic 7: direct (10:14 - 10:28)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   9 | const r6 = typeof !(u as boolean === false);
+  10 | const r7 = !(a < b === false) && c;
+     |              ~~~~~~~~~~~~~~~
+  11 | const r8 = typeof !(c === false);
+
+Diagnostic 8: direct (11:21 - 11:31)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  10 | const r7 = !(a < b === false) && c;
+  11 | const r8 = typeof !(c === false);
+     |                     ~~~~~~~~~~~
+  12 | const r9 = typeof!(c === false);
+
+Diagnostic 9: direct (12:20 - 12:30)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  11 | const r8 = typeof !(c === false);
+  12 | const r9 = typeof!(c === false);
+     |                    ~~~~~~~~~~~
+  13 | const r10 = !(c === false)as unknown;
+
+Diagnostic 10: direct (13:15 - 13:25)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  12 | const r9 = typeof!(c === false);
+  13 | const r10 = !(c === false)as unknown;
+     |               ~~~~~~~~~~~
+  14 | const r11 = !(c !== false)as unknown;
+
+Diagnostic 11: negated (14:15 - 14:25)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of negating it.
+  13 | const r10 = !(c === false)as unknown;
+  14 | const r11 = !(c !== false)as unknown;
+     |               ~~~~~~~~~~~
+  15 | for (let x = !('a' in obj === false); ;) {}
+
+Diagnostic 12: direct (15:16 - 15:35)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  14 | const r11 = !(c !== false)as unknown;
+  15 | for (let x = !('a' in obj === false); ;) {}
+     |                ~~~~~~~~~~~~~~~~~~~~
+  16 |       
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-34 - 1]
+Diagnostic 1: comparingNullableToTrueDirect (4:1 - 4:10)
+Message: This expression unnecessarily compares a nullable boolean value to true instead of using it directly.
+   3 | const x = 1
+   4 | a === true
+     | ~~~~~~~~~~
+   5 |       
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-35 - 1]
+Diagnostic 1: comparingNullableToTrueNegated (4:3 - 4:12)
+Message: This expression unnecessarily compares a nullable boolean value to true instead of negating it.
+   3 | const x = 1
+   4 | !(a !== true)
+     |   ~~~~~~~~~~
+   5 |       
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-36 - 1]
+Diagnostic 1: comparingNullableToFalse (4:1 - 4:11)
+Message: This expression unnecessarily compares a nullable boolean value to false instead of using the ?? operator to provide a default.
+   3 | const x = 1
+   4 | a !== false
+     | ~~~~~~~~~~~
+   5 |       
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-37 - 1]
+Diagnostic 1: comparingNullableToTrueDirect (5:1 - 5:10)
+Message: This expression unnecessarily compares a nullable boolean value to true instead of using it directly.
+   4 | const x = 1
+   5 | a === true && bar()
+     | ~~~~~~~~~~
+   6 |       
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-38 - 1]
+Diagnostic 1: comparingNullableToFalse (5:1 - 5:11)
+Message: This expression unnecessarily compares a nullable boolean value to false instead of using the ?? operator to provide a default.
+   4 | const x = 1
+   5 | a !== false && bar()
+     | ~~~~~~~~~~~
+   6 |       
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-39 - 1]
+Diagnostic 1: comparingNullableToFalse (5:1 - 5:11)
+Message: This expression unnecessarily compares a nullable boolean value to false instead of using the ?? operator to provide a default.
+   4 | const x = 1;
+   5 | a !== false && bar()
+     | ~~~~~~~~~~~
+   6 |       
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-40 - 1]
+Diagnostic 1: comparingNullableToFalse (6:3 - 6:13)
+Message: This expression unnecessarily compares a nullable boolean value to false instead of using the ?? operator to provide a default.
+   5 | if (cond)
+   6 |   a !== false && bar()
+     |   ~~~~~~~~~~~
+   7 |       
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-41 - 1]
+Diagnostic 1: direct (4:3 - 4:18)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   3 | const x = 1
+   4 | !(a == b === false) as unknown
+     |   ~~~~~~~~~~~~~~~~
+   5 | const y = 2
+
+Diagnostic 2: direct (6:1 - 6:15)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   5 | const y = 2
+   6 | true === (flag)
+     | ~~~~~~~~~~~~~~~
+   7 | const z = 3
+
+Diagnostic 3: direct (8:1 - 8:15)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   7 | const z = 3
+   8 | true === +a < 0
+     | ~~~~~~~~~~~~~~~
+   9 |       
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-42 - 1]
+Diagnostic 1: comparingNullableToTrueDirect (3:10 - 3:19)
+Message: This expression unnecessarily compares a nullable boolean value to true instead of using it directly.
+   2 | function f1<T extends boolean>(x: T | undefined) {
+   3 |   return x === true;
+     |          ~~~~~~~~~~
+   4 | }
+
+Diagnostic 2: comparingNullableToTrueNegated (6:7 - 6:16)
+Message: This expression unnecessarily compares a nullable boolean value to true instead of negating it.
+   5 | function f2<T extends boolean>(x: T | null) {
+   6 |   if (x !== true) {}
+     |       ~~~~~~~~~~
+   7 | }
+
+Diagnostic 3: comparingNullableToTrueDirect (9:10 - 9:19)
+Message: This expression unnecessarily compares a nullable boolean value to true instead of using it directly.
+   8 | function f3<T extends boolean | undefined>(x: T | null) {
+   9 |   return x === true;
+     |          ~~~~~~~~~~
+  10 | }
+
+Diagnostic 4: comparingNullableToTrueDirect (12:7 - 12:16)
+Message: This expression unnecessarily compares a nullable boolean value to true instead of using it directly.
+  11 | function f4<T extends boolean, U extends T>(x: U | undefined) {
+  12 |   if (x === true) {}
+     |       ~~~~~~~~~~
+  13 | }
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-43 - 1]
+Diagnostic 1: comparingNullableToFalse (3:10 - 3:20)
+Message: This expression unnecessarily compares a nullable boolean value to false instead of using the ?? operator to provide a default.
+   2 | function f1<T extends boolean>(x: T | undefined) {
+   3 |   return x === false;
+     |          ~~~~~~~~~~~
+   4 | }
+
+Diagnostic 2: comparingNullableToFalse (6:10 - 6:20)
+Message: This expression unnecessarily compares a nullable boolean value to false instead of using the ?? operator to provide a default.
+   5 | function f2<T extends boolean>(x: T | null) {
+   6 |   return x !== false;
+     |          ~~~~~~~~~~~
+   7 | }
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-44 - 1]
+Diagnostic 1: direct (3:10 - 3:19)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   2 | function f<T extends boolean, U extends boolean>(x: T | U) {
+   3 |   return x === true;
+     |          ~~~~~~~~~~
+   4 | }
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-45 - 1]
+Diagnostic 1: direct (3:10 - 3:19)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   2 | function f<T extends never>(x: T | boolean) {
+   3 |   return x === true;
+     |          ~~~~~~~~~~
+   4 | }
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-46 - 1]
+Diagnostic 1: comparingNullableToTrueDirect (3:10 - 3:19)
+Message: This expression unnecessarily compares a nullable boolean value to true instead of using it directly.
+   2 | function f1<T extends boolean>(x: T | null | undefined) {
+   3 |   return x === true;
+     |          ~~~~~~~~~~
+   4 | }
+
+Diagnostic 2: comparingNullableToTrueDirect (6:10 - 6:19)
+Message: This expression unnecessarily compares a nullable boolean value to true instead of using it directly.
+   5 | function f2<T extends true>(x: T | undefined) {
+   6 |   return x === true;
+     |          ~~~~~~~~~~
+   7 | }
+
+Diagnostic 3: comparingNullableToTrueDirect (9:10 - 9:19)
+Message: This expression unnecessarily compares a nullable boolean value to true instead of using it directly.
+   8 | function f3<T extends boolean, U extends T | null>(x: U | undefined) {
+   9 |   return x === true;
+     |          ~~~~~~~~~~
+  10 | }
+
+Diagnostic 4: comparingNullableToTrueDirect (12:10 - 12:19)
+Message: This expression unnecessarily compares a nullable boolean value to true instead of using it directly.
+  11 | function f4<T extends undefined>(x: T | boolean) {
+  12 |   return x === true;
+     |          ~~~~~~~~~~
+  13 | }
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-47 - 1]
+Diagnostic 1: noStrictNullCheck
+Message: This rule requires the `strictNullChecks` compiler option to be turned on to function correctly.
+
+Diagnostic 2: direct (3:10 - 3:19)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   2 | function f<T extends boolean>(x: T | undefined) {
+   3 |   return x === true;
+     |          ~~~~~~~~~~
+   4 | }
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-48 - 1]
+Diagnostic 1: direct (7:14 - 7:28)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   6 | let assigned: boolean;
+   7 | assigned = !(a < b === false);
+     |              ~~~~~~~~~~~~~~~
+   8 | const r1 = maybeBool ?? !(a < b === false);
+
+Diagnostic 2: direct (8:27 - 8:41)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   7 | assigned = !(a < b === false);
+   8 | const r1 = maybeBool ?? !(a < b === false);
+     |                           ~~~~~~~~~~~~~~~
+   9 | const r2 = !(a < b === false) || c;
+
+Diagnostic 3: direct (9:14 - 9:28)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   8 | const r1 = maybeBool ?? !(a < b === false);
+   9 | const r2 = !(a < b === false) || c;
+     |              ~~~~~~~~~~~~~~~
+  10 | const r3 = !(a < b === false) ? 1 : 2;
+
+Diagnostic 4: direct (10:14 - 10:28)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   9 | const r2 = !(a < b === false) || c;
+  10 | const r3 = !(a < b === false) ? 1 : 2;
+     |              ~~~~~~~~~~~~~~~
+  11 | const r4 = cond ? !(a < b === false) : false;
+
+Diagnostic 5: direct (11:21 - 11:35)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  10 | const r3 = !(a < b === false) ? 1 : 2;
+  11 | const r4 = cond ? !(a < b === false) : false;
+     |                     ~~~~~~~~~~~~~~~
+  12 | const r5 = (sideEffect(), !(a < b === false));
+
+Diagnostic 6: direct (12:29 - 12:43)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  11 | const r4 = cond ? !(a < b === false) : false;
+  12 | const r5 = (sideEffect(), !(a < b === false));
+     |                             ~~~~~~~~~~~~~~~
+  13 | const r6 = (!(c === false))?.toString();
+
+Diagnostic 7: direct (13:15 - 13:25)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  12 | const r5 = (sideEffect(), !(a < b === false));
+  13 | const r6 = (!(c === false))?.toString();
+     |               ~~~~~~~~~~~
+  14 | const r7 = new Boolean(!(a < b === false));
+
+Diagnostic 8: direct (14:26 - 14:40)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  13 | const r6 = (!(c === false))?.toString();
+  14 | const r7 = new Boolean(!(a < b === false));
+     |                          ~~~~~~~~~~~~~~~
+  15 | // @ts-expect-error testing delete operand precedence
+
+Diagnostic 9: direct (16:21 - 16:35)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  15 | // @ts-expect-error testing delete operand precedence
+  16 | const r8 = delete !(a < b === false);
+     |                     ~~~~~~~~~~~~~~~
+  17 | const r9 = typeof !(!c === false);
+
+Diagnostic 10: direct (17:21 - 17:32)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  16 | const r8 = delete !(a < b === false);
+  17 | const r9 = typeof !(!c === false);
+     |                     ~~~~~~~~~~~~
+  18 | const r10 = typeof !(delete obj.a === false);
+
+Diagnostic 11: direct (18:22 - 18:43)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  17 | const r9 = typeof !(!c === false);
+  18 | const r10 = typeof !(delete obj.a === false);
+     |                      ~~~~~~~~~~~~~~~~~~~~~~
+  19 | // @ts-expect-error testing exponentiation precedence
+
+Diagnostic 12: direct (20:16 - 20:26)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  19 | // @ts-expect-error testing exponentiation precedence
+  20 | const r11 = (!(c === false)) ** 2;
+     |                ~~~~~~~~~~~
+  21 | function* gen(x: number, y: number) { yield !(x < y === false); }
+
+Diagnostic 13: direct (21:47 - 21:61)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  20 | const r11 = (!(c === false)) ** 2;
+  21 | function* gen(x: number, y: number) { yield !(x < y === false); }
+     |                                               ~~~~~~~~~~~~~~~
+  22 | async function af() { return typeof !(await p === false); }
+
+Diagnostic 14: direct (22:39 - 22:55)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  21 | function* gen(x: number, y: number) { yield !(x < y === false); }
+  22 | async function af() { return typeof !(await p === false); }
+     |                                       ~~~~~~~~~~~~~~~~~
+  23 |       
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-49 - 1]
+Diagnostic 1: direct (4:18 - 4:37)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   3 | declare function fn(x: boolean): boolean;
+   4 | for (const k = !('a' in obj === false); ;) {}
+     |                  ~~~~~~~~~~~~~~~~~~~~
+   5 | for (!('a' in obj === false); ;) {}
+
+Diagnostic 2: direct (5:8 - 5:27)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   4 | for (const k = !('a' in obj === false); ;) {}
+   5 | for (!('a' in obj === false); ;) {}
+     |        ~~~~~~~~~~~~~~~~~~~~
+   6 | for (let x = !('a' in obj === c === false); ;) {}
+
+Diagnostic 3: direct (6:16 - 6:41)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   5 | for (!('a' in obj === false); ;) {}
+   6 | for (let x = !('a' in obj === c === false); ;) {}
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~
+   7 | for (let x = !(c === 'a' in obj === false); ;) {}
+
+Diagnostic 4: direct (7:16 - 7:41)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   6 | for (let x = !('a' in obj === c === false); ;) {}
+   7 | for (let x = !(c === 'a' in obj === false); ;) {}
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~
+   8 | for (let x = !('a' in obj as boolean === false); ;) {}
+
+Diagnostic 5: direct (8:16 - 8:46)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   7 | for (let x = !(c === 'a' in obj === false); ;) {}
+   8 | for (let x = !('a' in obj as boolean === false); ;) {}
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   9 | for (let x = !('a' in obj satisfies boolean === false); ;) {}
+
+Diagnostic 6: direct (9:16 - 9:53)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   8 | for (let x = !('a' in obj as boolean === false); ;) {}
+   9 | for (let x = !('a' in obj satisfies boolean === false); ;) {}
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  10 | for (let f = () => !('a' in obj === false); ;) {}
+
+Diagnostic 7: direct (10:22 - 10:41)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   9 | for (let x = !('a' in obj satisfies boolean === false); ;) {}
+  10 | for (let f = () => !('a' in obj === false); ;) {}
+     |                      ~~~~~~~~~~~~~~~~~~~~
+  11 | for (let x = [!('a' in obj === false)]; ;) {}
+
+Diagnostic 8: direct (11:17 - 11:36)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  10 | for (let f = () => !('a' in obj === false); ;) {}
+  11 | for (let x = [!('a' in obj === false)]; ;) {}
+     |                 ~~~~~~~~~~~~~~~~~~~~
+  12 | for (let x = c ? false : !('a' in obj === false); ;) {}
+
+Diagnostic 9: direct (12:28 - 12:47)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  11 | for (let x = [!('a' in obj === false)]; ;) {}
+  12 | for (let x = c ? false : !('a' in obj === false); ;) {}
+     |                            ~~~~~~~~~~~~~~~~~~~~
+  13 | for (let x = !(('a' in obj) === false); ;) {}
+
+Diagnostic 10: direct (13:16 - 13:37)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  12 | for (let x = c ? false : !('a' in obj === false); ;) {}
+  13 | for (let x = !(('a' in obj) === false); ;) {}
+     |                ~~~~~~~~~~~~~~~~~~~~~~
+  14 | for (let x = !(c === false); ;) {}
+
+Diagnostic 11: direct (14:16 - 14:26)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  13 | for (let x = !(('a' in obj) === false); ;) {}
+  14 | for (let x = !(c === false); ;) {}
+     |                ~~~~~~~~~~~
+  15 | for (; !('a' in obj === false); ) {}
+
+Diagnostic 12: direct (15:10 - 15:29)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  14 | for (let x = !(c === false); ;) {}
+  15 | for (; !('a' in obj === false); ) {}
+     |          ~~~~~~~~~~~~~~~~~~~~
+  16 | for (let x = fn(!('a' in obj === false)); ;) {}
+
+Diagnostic 13: direct (16:19 - 16:38)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  15 | for (; !('a' in obj === false); ) {}
+  16 | for (let x = fn(!('a' in obj === false)); ;) {}
+     |                   ~~~~~~~~~~~~~~~~~~~~
+  17 | for (let x = { k: !('a' in obj === false) }; ;) {}
+
+Diagnostic 14: direct (17:21 - 17:40)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  16 | for (let x = fn(!('a' in obj === false)); ;) {}
+  17 | for (let x = { k: !('a' in obj === false) }; ;) {}
+     |                     ~~~~~~~~~~~~~~~~~~~~
+  18 | for (let x = c ? !('a' in obj === false) : false; ;) {}
+
+Diagnostic 15: direct (18:20 - 18:39)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  17 | for (let x = { k: !('a' in obj === false) }; ;) {}
+  18 | for (let x = c ? !('a' in obj === false) : false; ;) {}
+     |                    ~~~~~~~~~~~~~~~~~~~~
+  19 | for (let f = () => { return !('a' in obj === false); }; ;) {}
+
+Diagnostic 16: direct (19:31 - 19:50)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  18 | for (let x = c ? !('a' in obj === false) : false; ;) {}
+  19 | for (let f = () => { return !('a' in obj === false); }; ;) {}
+     |                               ~~~~~~~~~~~~~~~~~~~~
+  20 | for (let s = `${!('a' in obj === false)}`; ;) {}
+
+Diagnostic 17: direct (20:19 - 20:38)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  19 | for (let f = () => { return !('a' in obj === false); }; ;) {}
+  20 | for (let s = `${!('a' in obj === false)}`; ;) {}
+     |                   ~~~~~~~~~~~~~~~~~~~~
+  21 |       
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-50 - 1]
+Diagnostic 1: direct (6:25 - 6:35)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   5 | declare function keep(x: boolean): void;
+   6 | function f1() { return!(c === false); }
+     |                         ~~~~~~~~~~~
+   7 | function f2() {
+
+Diagnostic 2: direct (9:3 - 9:13)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   8 |   return
+   9 |   c === false;
+     |   ~~~~~~~~~~~
+  10 | }
+
+Diagnostic 3: direct (11:24 - 11:34)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  10 | }
+  11 | function* g() { yield!(c === false); }
+     |                        ~~~~~~~~~~~
+  12 | const r1 = void!(c === false);
+
+Diagnostic 4: direct (12:18 - 12:28)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  11 | function* g() { yield!(c === false); }
+  12 | const r1 = void!(c === false);
+     |                  ~~~~~~~~~~~
+  13 | // @ts-expect-error testing in token separation
+
+Diagnostic 5: direct (14:14 - 14:24)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  13 | // @ts-expect-error testing in token separation
+  14 | const r2 = !(c === false)in obj;
+     |              ~~~~~~~~~~~
+  15 | // @ts-expect-error testing instanceof token separation
+
+Diagnostic 6: direct (16:14 - 16:24)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  15 | // @ts-expect-error testing instanceof token separation
+  16 | const r3 = !(c === false)instanceof Object;
+     |              ~~~~~~~~~~~
+  17 | const r4 = typeof!(\u0061 === false);
+
+Diagnostic 7: direct (17:20 - 17:35)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  16 | const r3 = !(c === false)instanceof Object;
+  17 | const r4 = typeof!(\u0061 === false);
+     |                    ~~~~~~~~~~~~~~~~
+  18 | // @ts-expect-error testing slash token separation
+
+Diagnostic 8: direct (19:16 - 19:36)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  18 | // @ts-expect-error testing slash token separation
+  19 | const r5 = 1/!(/a/.test(s) === false);
+     |                ~~~~~~~~~~~~~~~~~~~~~
+  20 | keep(c<!(!--n === false));
+
+Diagnostic 9: direct (20:10 - 20:23)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  19 | const r5 = 1/!(/a/.test(s) === false);
+  20 | keep(c<!(!--n === false));
+     |          ~~~~~~~~~~~~~~
+  21 |       
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-51 - 1]
+Diagnostic 1: direct (2:1 - 2:10)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   1 | declare const a: boolean;
+   2 | a === true
+     | ~~~~~~~~~~
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-52 - 1]
+Diagnostic 1: direct (3:19 - 3:41)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   2 | declare function dec(target: unknown, ctx: unknown): void;
+   3 | const objBool = !({ a: true }.a === false);
+     |                   ~~~~~~~~~~~~~~~~~~~~~~~
+   4 | !({ a: true }.a === false);
+
+Diagnostic 2: direct (4:3 - 4:25)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   3 | const objBool = !({ a: true }.a === false);
+   4 | !({ a: true }.a === false);
+     |   ~~~~~~~~~~~~~~~~~~~~~~~
+   5 | const fn1 = () => !({ a: true }.a === false);
+
+Diagnostic 3: direct (5:21 - 5:43)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   4 | !({ a: true }.a === false);
+   5 | const fn1 = () => !({ a: true }.a === false);
+     |                     ~~~~~~~~~~~~~~~~~~~~~~~
+   6 | const fn2 = () => !({ a: true }.a === false) && true;
+
+Diagnostic 4: direct (6:21 - 6:43)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   5 | const fn1 = () => !({ a: true }.a === false);
+   6 | const fn2 = () => !({ a: true }.a === false) && true;
+     |                     ~~~~~~~~~~~~~~~~~~~~~~~
+   7 | true === function () { return true; }();
+
+Diagnostic 5: direct (7:1 - 7:39)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   6 | const fn2 = () => !({ a: true }.a === false) && true;
+   7 | true === function () { return true; }();
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   8 | !(async function f() {}.length === 0 === false);
+
+Diagnostic 6: direct (8:3 - 8:46)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   7 | true === function () { return true; }();
+   8 | !(async function f() {}.length === 0 === false);
+     |   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   9 | true === class { static a = true; }.a;
+
+Diagnostic 7: direct (9:1 - 9:37)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   8 | !(async function f() {}.length === 0 === false);
+   9 | true === class { static a = true; }.a;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  10 | true === @dec class { static a = true; }.a;
+
+Diagnostic 8: direct (10:1 - 10:42)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   9 | true === class { static a = true; }.a;
+  10 | true === @dec class { static a = true; }.a;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  11 | const x = 1
+
+Diagnostic 9: direct (12:3 - 12:25)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  11 | const x = 1
+  12 | !({ a: true }.a === false)
+     |   ~~~~~~~~~~~~~~~~~~~~~~~
+  13 |       
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-53 - 1]
+Diagnostic 1: direct (3:1 - 3:14)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   2 | declare const async: boolean;
+   3 | true === async
+     | ~~~~~~~~~~~~~~
+   4 | function afterAsync() {}
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-54 - 1]
+Diagnostic 1: direct (5:1 - 5:15)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   4 | // @ts-expect-error sloppy-mode identifier
+   5 | true === let[0];
+     | ~~~~~~~~~~~~~~~
+   6 |       
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-55 - 1]
+Diagnostic 1: comparingNullableToFalse (5:1 - 5:16)
+Message: This expression unnecessarily compares a nullable boolean value to false instead of using the ?? operator to provide a default.
+   4 | // @ts-expect-error sloppy-mode identifier
+   5 | false !== let[0];
+     | ~~~~~~~~~~~~~~~~
+   6 |       
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-56 - 1]
+Diagnostic 1: comparingNullableToFalse (3:20 - 3:30)
+Message: This expression unnecessarily compares a nullable boolean value to false instead of using the ?? operator to provide a default.
+   2 | declare const cond: boolean, a: boolean | undefined;
+   3 | if (cond) {} else!(a === false)
+     |                    ~~~~~~~~~~~
+   4 | const x = 1
+
+Diagnostic 2: comparingNullableToFalse (5:1 - 5:17)
+Message: This expression unnecessarily compares a nullable boolean value to false instead of using the ?? operator to provide a default.
+   4 | const x = 1
+   5 | false !== { a }.a
+     | ~~~~~~~~~~~~~~~~~
+   6 |       
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-57 - 1]
+Diagnostic 1: direct (4:3 - 4:17)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   3 | function firstInBlock() {
+   4 |   true === (flag)
+     |   ~~~~~~~~~~~~~~~
+   5 | }
+
+Diagnostic 2: direct (7:1 - 7:24)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   6 | const x1 = 1
+   7 | true === [0].includes(n)
+     | ~~~~~~~~~~~~~~~~~~~~~~~~
+   8 | const x2 = 2
+
+Diagnostic 3: direct (9:1 - 9:15)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   8 | const x2 = 2
+   9 | true === -n < 0
+     | ~~~~~~~~~~~~~~~
+  10 | const x3 = 3
+
+Diagnostic 4: direct (11:1 - 11:20)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  10 | const x3 = 3
+  11 | true === /a/.test(s)
+     | ~~~~~~~~~~~~~~~~~~~~
+  12 | const x4 = 4
+
+Diagnostic 5: direct (13:1 - 13:26)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  12 | const x4 = 4
+  13 | true === `a`.includes('a')
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~
+  14 | const x5 = 5
+
+Diagnostic 6: direct (15:1 - 15:19)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  14 | const x5 = 5
+  15 | true === <boolean>u
+     | ~~~~~~~~~~~~~~~~~~~
+  16 |       
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-58 - 1]
+Diagnostic 1: comparingNullableToTrueDirect (5:2 - 5:11)
+Message: This expression unnecessarily compares a nullable boolean value to true instead of using it directly.
+   4 | const x = 1;
+   5 | (a === true)
+     |  ~~~~~~~~~~
+   6 | if (cond)
+
+Diagnostic 2: comparingNullableToTrueDirect (7:3 - 7:12)
+Message: This expression unnecessarily compares a nullable boolean value to true instead of using it directly.
+   6 | if (cond)
+   7 |   a === true && bar()
+     |   ~~~~~~~~~~
+   8 | label: a === true && bar()
+
+Diagnostic 3: comparingNullableToTrueDirect (8:8 - 8:17)
+Message: This expression unnecessarily compares a nullable boolean value to true instead of using it directly.
+   7 |   a === true && bar()
+   8 | label: a === true && bar()
+     |        ~~~~~~~~~~
+   9 | const r = u as boolean | undefined === true;
+
+Diagnostic 4: comparingNullableToTrueDirect (9:11 - 9:43)
+Message: This expression unnecessarily compares a nullable boolean value to true instead of using it directly.
+   8 | label: a === true && bar()
+   9 | const r = u as boolean | undefined === true;
+     |           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  10 |       
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-59 - 1]
+Diagnostic 1: comparingNullableToFalse (5:3 - 5:13)
+Message: This expression unnecessarily compares a nullable boolean value to false instead of using the ?? operator to provide a default.
+   4 | while (cond)
+   5 |   a !== false && bar()
+     |   ~~~~~~~~~~~
+   6 | label: a !== false && bar()
+
+Diagnostic 2: comparingNullableToFalse (6:8 - 6:18)
+Message: This expression unnecessarily compares a nullable boolean value to false instead of using the ?? operator to provide a default.
+   5 |   a !== false && bar()
+   6 | label: a !== false && bar()
+     |        ~~~~~~~~~~~
+   7 | const x = 1
+
+Diagnostic 3: comparingNullableToFalse (9:1 - 9:11)
+Message: This expression unnecessarily compares a nullable boolean value to false instead of using the ?? operator to provide a default.
+   8 | /* comment */
+   9 | a !== false && bar()
+     | ~~~~~~~~~~~
+  10 |       
+---
+
+[TestNoUnnecessaryBooleanLiteralCompareRule/invalid-60 - 1]
+Diagnostic 1: direct (4:3 - 5:10)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   3 | const x1 =
+   4 |   a // trailing comment
+     |   ~~~~~~~~~~~~~~~~~~~~~
+   5 |   === true;
+     | ~~~~~~~~~~
+   6 | const x2 = a /* c */ === true;
+
+Diagnostic 2: direct (6:12 - 6:29)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   5 |   === true;
+   6 | const x2 = a /* c */ === true;
+     |            ~~~~~~~~~~~~~~~~~~
+   7 | const x3 = (
+
+Diagnostic 3: direct (7:12 - 10:10)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+   6 | const x2 = a /* c */ === true;
+   7 | const x3 = (
+     |            ~
+   8 |   // c
+     | ~~~~~~
+   9 |   a
+     | ~~~
+  10 | ) === true;
+     | ~~~~~~~~~~
+  11 | // keep once
+
+Diagnostic 4: direct (12:3 - 12:13)
+Message: This expression unnecessarily compares a boolean value to a boolean instead of using it directly.
+  11 | // keep once
+  12 | !(a === false);
+     |   ~~~~~~~~~~~
+  13 |       
+---
