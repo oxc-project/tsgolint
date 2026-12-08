@@ -89,9 +89,6 @@ func getReportedNodeName(node *ast.Node) string {
 	if node.Kind == ast.KindSuperKeyword {
 		return "super"
 	}
-	if node.Kind == ast.KindPrivateIdentifier {
-		return "#" + node.Text()
-	}
 	return node.Text()
 }
 
@@ -323,7 +320,7 @@ var NoDeprecatedRule = rule.Rule{
 		}
 
 		// Helper to get deprecation for call-like expressions (function calls, new expressions, etc.)
-		getCallLikeDeprecation := func(node *ast.Node) (bool, string) {
+		getCallLikeDeprecationForSymbol := func(node *ast.Node, symbol *ast.Symbol) (bool, string) {
 			if node == nil || node.Parent == nil {
 				return false, ""
 			}
@@ -342,8 +339,6 @@ var NoDeprecatedRule = rule.Rule{
 				}
 			}
 
-			// Also check the symbol
-			symbol := ctx.TypeChecker.GetSymbolAtLocation(node)
 			if symbol == nil {
 				return false, ""
 			}
@@ -385,13 +380,14 @@ var NoDeprecatedRule = rule.Rule{
 			return false, ""
 		}
 
-		getPropertyDeprecation := func(constituents []*checker.Type, propertyName string) (*checker.Type, bool, string) {
+		getPropertyDeprecation := func(constituents []*checker.Type, propertyName string) (*checker.Type, *ast.Symbol, bool, string) {
 			for _, constituent := range constituents {
-				if isDeprecated, reason := getJsDocDeprecation(checker.Checker_getPropertyOfType(ctx.TypeChecker, constituent, propertyName)); isDeprecated {
-					return constituent, true, reason
+				property := checker.Checker_getPropertyOfType(ctx.TypeChecker, constituent, propertyName)
+				if isDeprecated, reason := searchForDeprecationInAliasesChain(property, true); isDeprecated {
+					return constituent, property, true, reason
 				}
 			}
-			return nil, false, ""
+			return nil, nil, false, ""
 		}
 
 		// Helper to get deprecation for JSX attributes
@@ -419,7 +415,7 @@ var NoDeprecatedRule = rule.Rule{
 				return false, ""
 			}
 
-			_, isDeprecated, reason := getPropertyDeprecation(utils.UnionTypeParts(contextualType), propertyName)
+			_, _, isDeprecated, reason := getPropertyDeprecation(utils.UnionTypeParts(contextualType), propertyName)
 			return isDeprecated, reason
 		}
 
@@ -484,11 +480,10 @@ var NoDeprecatedRule = rule.Rule{
 			constituents := utils.Filter(utils.UnionTypeParts(contextualType), func(t *checker.Type) bool {
 				return !utils.IsTypeFlagSet(t, checker.TypeFlagsPrimitive)
 			})
-			constituent, isDeprecated, reason := getPropertyDeprecation(constituents, propertyName)
+			constituent, property, isDeprecated, reason := getPropertyDeprecation(constituents, propertyName)
 			if !isDeprecated {
 				return propertyName, nil, nil, false, ""
 			}
-			property := checker.Checker_getPropertyOfType(ctx.TypeChecker, constituent, propertyName)
 			return propertyName, constituent, property, true, reason
 		}
 
@@ -615,7 +610,7 @@ var NoDeprecatedRule = rule.Rule{
 		getDeprecationReason := func(node *ast.Node) (bool, string) {
 			callLikeNode := getCallLikeNode(node)
 			if callLikeNode != nil {
-				return getCallLikeDeprecation(callLikeNode)
+				return getCallLikeDeprecationForSymbol(callLikeNode, ctx.TypeChecker.GetSymbolAtLocation(callLikeNode))
 			}
 
 			if node.Parent != nil && node.Parent.Kind == ast.KindJsxAttribute && node.Kind != ast.KindSuperKeyword {
@@ -629,62 +624,22 @@ var NoDeprecatedRule = rule.Rule{
 			if node.Parent != nil && node.Kind != ast.KindSuperKeyword {
 				parent := node.Parent
 
-				// Handle BindingElement in object destructuring: const { b } = a
-				if parent.Kind == ast.KindBindingElement {
-					bindingElem := parent.AsBindingElement()
-					// The binding element's parent should be an ObjectBindingPattern or ArrayBindingPattern
-					if parent.Parent != nil && (parent.Parent.Kind == ast.KindObjectBindingPattern || parent.Parent.Kind == ast.KindArrayBindingPattern) {
-						// Get the type of the object/array being destructured
-						bindingPattern := parent.Parent
-						sourceType := getBindingPatternSourceType(bindingPattern)
+				// Handle shorthand BindingElement in object destructuring: const { b } = a.
+				// Renamed property keys resolve to the destructured property via
+				// GetSymbolAtLocation below, while array/renamed/rest binding names are
+				// filtered out by isDeclaration above.
+				if parent.Kind == ast.KindBindingElement && parent.Parent != nil && parent.AsBindingElement().Name() == node {
+					bindingPattern := parent.Parent
+					sourceType := getBindingPatternSourceType(bindingPattern)
 
-						// If getBindingPatternSourceType returns nil (e.g., for nested destructuring),
-						// try using TypeChecker.GetTypeAtLocation as a fallback
-						if sourceType == nil {
-							sourceType = ctx.TypeChecker.GetTypeAtLocation(bindingPattern)
-						}
-
-						if sourceType != nil {
-							// Get the property name being destructured
-							propertyName := node.Text()
-							if bindingElem.PropertyName != nil {
-								if bindingElem.PropertyName.Kind == ast.KindComputedPropertyName {
-									return false, ""
-								}
-								propertyName = bindingElem.PropertyName.Text()
-							}
-
-							property := checker.Checker_getPropertyOfType(ctx.TypeChecker, sourceType, propertyName)
-							propertySymbol := ctx.TypeChecker.GetSymbolAtLocation(node)
-
-							// Check alias chain first
-							isDeprecated, reason := searchForDeprecationInAliasesChain(propertySymbol, true)
-							if isDeprecated {
-								return true, reason
-							}
-
-							// Check the property on the type
-							isDeprecated, reason = getJsDocDeprecation(property)
-							if isDeprecated {
-								return true, reason
-							}
-
-							// Check the property symbol itself
-							isDeprecated, reason = getJsDocDeprecation(propertySymbol)
-							if isDeprecated {
-								return true, reason
-							}
-
-							// Check shorthand assignment value symbol
-							if propertySymbol != nil && propertySymbol.ValueDeclaration != nil {
-								valueSymbol := checker.Checker_GetShorthandAssignmentValueSymbol(ctx.TypeChecker, propertySymbol.ValueDeclaration)
-								isDeprecated, reason = getJsDocDeprecation(valueSymbol)
-								if isDeprecated {
-									return true, reason
-								}
-							}
-						}
+					// If getBindingPatternSourceType returns nil (e.g., for nested destructuring),
+					// try using TypeChecker.GetTypeAtLocation as a fallback
+					if sourceType == nil {
+						sourceType = ctx.TypeChecker.GetTypeAtLocation(bindingPattern)
 					}
+
+					_, _, isDeprecated, reason := getPropertyDeprecation(utils.UnionTypeParts(sourceType), node.Text())
+					return isDeprecated, reason
 				}
 
 				// Handle shorthand property assignments in object literals
@@ -748,11 +703,15 @@ var NoDeprecatedRule = rule.Rule{
 
 			switch parent.Kind {
 			case ast.KindBindingElement:
-				// Array binding elements only declare locals. Object binding patterns are
-				// handled separately because they also represent property reads.
+				bindingElem := parent.AsBindingElement()
+				// Array binding elements only declare locals, and renamed or rest object
+				// binding elements declare locals on their Name(). Shorthand object binding
+				// elements also represent property reads, so they are handled separately.
 				return parent.Parent != nil &&
-					parent.Parent.Kind == ast.KindArrayBindingPattern &&
-					parent.Name() == node
+					bindingElem.Name() == node &&
+					(parent.Parent.Kind == ast.KindArrayBindingPattern ||
+						bindingElem.PropertyName != nil ||
+						bindingElem.DotDotDotToken != nil)
 			case ast.KindClassExpression:
 				fallthrough
 			case ast.KindVariableDeclaration:
@@ -783,8 +742,6 @@ var NoDeprecatedRule = rule.Rule{
 				// This is the key side - it's a declaration if parent is ObjectLiteralExpression
 				return parent.Parent != nil && parent.Parent.Kind == ast.KindObjectLiteralExpression
 
-			case ast.KindArrowFunction:
-				fallthrough
 			case ast.KindFunctionDeclaration:
 				fallthrough
 			case ast.KindFunctionExpression:
@@ -916,13 +873,53 @@ var NoDeprecatedRule = rule.Rule{
 				propertyName = literalType.String()
 			}
 
-			constituent, isDeprecated, reason := getPropertyDeprecation(utils.UnionTypeParts(objectType), propertyName)
+			constituents := utils.UnionTypeParts(objectType)
+			var (
+				constituent  *checker.Type
+				property     *ast.Symbol
+				isDeprecated bool
+				reason       string
+			)
+			if isNodeCalleeOfParent(node) {
+				foundProperty := false
+				for _, c := range constituents {
+					prop := checker.Checker_getPropertyOfType(ctx.TypeChecker, c, propertyName)
+					if prop == nil {
+						continue
+					}
+					foundProperty = true
+					if dep, r := getCallLikeDeprecationForSymbol(node, prop); dep {
+						constituent, property, isDeprecated, reason = c, prop, true, r
+						break
+					}
+				}
+				if !foundProperty {
+					isDeprecated, reason = getCallLikeDeprecationForSymbol(node, nil)
+				}
+			} else {
+				constituent, property, isDeprecated, reason = getPropertyDeprecation(constituents, propertyName)
+			}
 			if !isDeprecated {
 				return
 			}
 
-			if utils.TypeMatchesSomeSpecifier(constituent, opts.Allow, ctx.Program) {
-				return
+			if len(opts.Allow) > 0 {
+				accessType := ctx.TypeChecker.GetTypeAtLocation(node)
+				propertySymbol := property
+				if propertySymbol != nil && utils.IsSymbolFlagSet(propertySymbol, ast.SymbolFlagsAlias) {
+					propertySymbol = ctx.TypeChecker.GetAliasedSymbol(propertySymbol)
+				}
+				propertyAllowed := slices.ContainsFunc(opts.Allow, func(specifier utils.TypeOrValueSpecifier) bool {
+					if propertySymbol != nil {
+						return utils.SymbolMatchesSpecifierNameAndSource(propertySymbol, propertyName, specifier, ctx.Program)
+					}
+					return specifier.From == utils.TypeOrValueSpecifierFromName && slices.Contains(specifier.Name, propertyName)
+				})
+				if (constituent != nil && utils.TypeMatchesSomeSpecifier(constituent, opts.Allow, ctx.Program)) ||
+					utils.TypeMatchesSomeSpecifier(accessType, opts.Allow, ctx.Program) ||
+					propertyAllowed {
+					return
+				}
 			}
 
 			// Report on the argument expression (the key being accessed)

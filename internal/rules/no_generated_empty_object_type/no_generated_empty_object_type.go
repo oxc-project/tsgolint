@@ -10,9 +10,15 @@ import (
 var NoGeneratedEmptyObjectTypeRule = rule.Rule{
 	Name: "no-generated-empty-object-type",
 	Run: func(ctx rule.RuleContext, options any) rule.RuleListeners {
-		isEmptyObjectType := func(t *checker.Type) bool {
-			return utils.IsObjectType(t) &&
-				checker.Type_objectFlags(t)&checker.ObjectFlagsClassOrInterface == 0 &&
+		isEmptyObjectPart := func(t *checker.Type) bool {
+			if !utils.IsObjectType(t) {
+				return false
+			}
+			target := t
+			if checker.Type_objectFlags(t)&checker.ObjectFlagsReference != 0 {
+				target = t.Target()
+			}
+			return checker.Type_objectFlags(target)&checker.ObjectFlagsClassOrInterface == 0 &&
 				// A mapped type over generic keys, such as `Partial<T["row"]>`,
 				// has no members until it is instantiated.
 				!checker.Checker_isGenericMappedType(ctx.TypeChecker, t) &&
@@ -24,6 +30,24 @@ var NoGeneratedEmptyObjectTypeRule = rule.Rule{
 				// but reject string. Both primitives must be assignable to {}.
 				checker.Checker_isTypeAssignableTo(ctx.TypeChecker, checker.Checker_numberType(ctx.TypeChecker), t) &&
 				checker.Checker_isTypeAssignableTo(ctx.TypeChecker, checker.Checker_stringType(ctx.TypeChecker), t)
+		}
+		isEmptyObjectType := func(t *checker.Type) bool {
+			if utils.IsIntersectionType(t) {
+				for _, part := range t.Types() {
+					if !isEmptyObjectPart(part) {
+						return false
+					}
+				}
+				return true
+			}
+			return isEmptyObjectPart(t)
+		}
+		isInsideIntersection := func(node *ast.Node) bool {
+			parent := node.Parent
+			for parent != nil && (parent.Kind == ast.KindParenthesizedType || parent.Kind == ast.KindUnionType) {
+				parent = parent.Parent
+			}
+			return parent != nil && parent.Kind == ast.KindIntersectionType
 		}
 		checkNode := func(node *ast.Node) {
 			for _, t := range utils.UnionTypeParts(ctx.TypeChecker.GetTypeAtLocation(node)) {
@@ -37,13 +61,13 @@ var NoGeneratedEmptyObjectTypeRule = rule.Rule{
 			}
 		}
 		return rule.RuleListeners{
-			ast.KindIntersectionType: checkNode,
-			ast.KindTypeReference: func(node *ast.Node) {
-				parent := node.Parent
-				for parent.Kind == ast.KindParenthesizedType {
-					parent = parent.Parent
+			ast.KindIntersectionType: func(node *ast.Node) {
+				if !isInsideIntersection(node) {
+					checkNode(node)
 				}
-				if node.AsTypeReferenceNode().TypeArguments != nil && parent.Kind != ast.KindIntersectionType {
+			},
+			ast.KindTypeReference: func(node *ast.Node) {
+				if node.AsTypeReferenceNode().TypeArguments != nil && !isInsideIntersection(node) {
 					checkNode(node)
 				}
 			},

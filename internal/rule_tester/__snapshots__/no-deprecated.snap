@@ -1104,7 +1104,7 @@ Message: `b` is deprecated.
 
 [TestNoDeprecatedRule/invalid-130 - 1]
 Diagnostic 1: deprecated (7:18 - 7:19)
-Message: `##b` is deprecated.
+Message: `#b` is deprecated.
    6 |           c() {
    7 |             this.#b();
      |                  ~~
@@ -1599,6 +1599,485 @@ Message: `x` is deprecated.
    8 | obj[key];
      |     ~~~
    9 |       
+---
+
+[TestNoDeprecatedRule/invalid-172 - 1]
+Diagnostic 1: deprecated (4:17 - 4:19)
+Message: `dep` is deprecated.
+   3 | const dep = 1;
+   4 | const f = () => dep;
+     |                 ~~~
+   5 | const g = async () => dep;
+
+Diagnostic 2: deprecated (5:23 - 5:25)
+Message: `dep` is deprecated.
+   4 | const f = () => dep;
+   5 | const g = async () => dep;
+     |                       ~~~
+   6 | const h = () => (dep);
+
+Diagnostic 3: deprecated (6:18 - 6:20)
+Message: `dep` is deprecated.
+   5 | const g = async () => dep;
+   6 | const h = () => (dep);
+     |                  ~~~
+   7 |       
+---
+
+[TestNoDeprecatedRule/invalid-173 - 1]
+Diagnostic 1: deprecated (6:21 - 6:23)
+Message: `dep` is deprecated.
+   5 | };
+   6 | const f = () => obj.dep;
+     |                     ~~~
+   7 |       
+---
+
+[TestNoDeprecatedRule/invalid-174 - 1]
+Diagnostic 1: deprecated (6:14 - 6:16)
+Message: `dep` is deprecated.
+   5 | }
+   6 | const f = ({ dep }: P) => dep;
+     |              ~~~
+   7 |       
+---
+
+[TestNoDeprecatedRule/invalid-175 - 1]
+Diagnostic 1: deprecated (2:47 - 2:49)
+Message: `dep` is deprecated.
+   1 | 
+   2 | const f = (/** @deprecated */ dep: number) => dep;
+     |                                               ~~~
+   3 |       
+---
+
+[TestNoDeprecatedRule/invalid-176 - 1]
+Diagnostic 1: deprecated (4:16 - 4:18)
+Message: `dep` is deprecated.
+   3 | const dep = 1;
+   4 | const f = (x = dep) => x;
+     |                ~~~
+   5 |       
+---
+
+[TestNoDeprecatedRule/invalid-177 - 1]
+Diagnostic 1: deprecated (11:9 - 11:9)
+Message: `a` is deprecated.
+  10 | const fallback = 1;
+  11 | const { a: local = fallback } = obj1;
+     |         ~
+  12 |       
+---
+
+[TestNoDeprecatedRule/invalid-178 - 1]
+Diagnostic 1: deprecated (6:9 - 6:9)
+Message: `a` is deprecated.
+   5 | };
+   6 | const { a: local } = obj1;
+     |         ~
+   7 |       
+---
+
+[TestNoDeprecatedRule/invalid-179 - 1]
+Diagnostic 1: deprecated (7:14 - 7:14)
+Message: `a` is deprecated.
+   6 | const fallback = 1;
+   7 | function f({ a: local = fallback }: Obj) {
+     |              ~
+   8 |   return local;
+---
+
+[TestNoDeprecatedRule/invalid-180 - 1]
+Diagnostic 1: deprecated (7:14 - 7:31)
+Message: `deprecatedFallback` is deprecated.
+   6 | const deprecatedFallback = 1;
+   7 | const { ok = deprecatedFallback } = obj;
+     |              ~~~~~~~~~~~~~~~~~~
+   8 |       
+---
+
+[TestNoDeprecatedRule/invalid-181 - 1]
+Diagnostic 1: deprecated (8:9 - 8:9)
+Message: `a` is deprecated.
+   7 | const deprecatedFallback = 1;
+   8 | const { a = deprecatedFallback } = obj;
+     |         ~
+   9 |       
+
+Diagnostic 2: deprecated (8:13 - 8:30)
+Message: `deprecatedFallback` is deprecated.
+   7 | const deprecatedFallback = 1;
+   8 | const { a = deprecatedFallback } = obj;
+     |             ~~~~~~~~~~~~~~~~~~
+   9 |       
+---
+
+[TestNoDeprecatedRule/invalid-182 - 1]
+Diagnostic 1: deprecated (8:9 - 8:9)
+Message: `a` is deprecated.
+   7 | const deprecatedFallback = 1;
+   8 | const { a: local = deprecatedFallback } = obj;
+     |         ~
+   9 |       
+
+Diagnostic 2: deprecated (8:20 - 8:37)
+Message: `deprecatedFallback` is deprecated.
+   7 | const deprecatedFallback = 1;
+   8 | const { a: local = deprecatedFallback } = obj;
+     |                    ~~~~~~~~~~~~~~~~~~
+   9 |       
+---
+
+[TestNoDeprecatedRule/invalid-183 - 1]
+Diagnostic 1: deprecated (5:12 - 5:29)
+Message: `deprecatedFallback` is deprecated.
+   4 | const deprecatedFallback = 1;
+   5 | const [x = deprecatedFallback] = arr;
+     |            ~~~~~~~~~~~~~~~~~~
+   6 |       
+---
+
+[TestNoDeprecatedRule/invalid-184 - 1]
+Diagnostic 1: deprecated (9:9 - 9:9)
+Message: `a` is deprecated.
+   8 | };
+   9 | const { a: { b } } = obj;
+     |         ~
+  10 |       
+
+Diagnostic 2: deprecated (9:14 - 9:14)
+Message: `b` is deprecated.
+   8 | };
+   9 | const { a: { b } } = obj;
+     |              ~
+  10 |       
+---
+
+[TestNoDeprecatedRule/invalid-185 - 1]
+Diagnostic 1: deprecated (11:9 - 11:9)
+Message: `a` is deprecated.
+  10 | const fallback = 2;
+  11 | const { a: { b: localB = fallback } = defaultA } = obj;
+     |         ~
+  12 |       
+
+Diagnostic 2: deprecated (11:14 - 11:14)
+Message: `b` is deprecated.
+  10 | const fallback = 2;
+  11 | const { a: { b: localB = fallback } = defaultA } = obj;
+     |              ~
+  12 |       
+---
+
+[TestNoDeprecatedRule/invalid-186 - 1]
+Diagnostic 1: deprecated (8:14 - 8:14)
+Message: `b` is deprecated.
+   7 | };
+   8 | const { a: { b } = {} } = obj;
+     |              ~
+   9 |       
+---
+
+[TestNoDeprecatedRule/invalid-187 - 1]
+Diagnostic 1: deprecated (5:20 - 5:37)
+Message: `deprecatedFallback` is deprecated.
+   4 | const deprecatedFallback = 1;
+   5 | const { a: local = deprecatedFallback } = obj;
+     |                    ~~~~~~~~~~~~~~~~~~
+   6 |       
+---
+
+[TestNoDeprecatedRule/invalid-188 - 1]
+Diagnostic 1: deprecated (7:10 - 7:22)
+Message: `deprecatedKey` is deprecated.
+   6 | const deprecatedFallback = 1;
+   7 | const { [deprecatedKey]: local = deprecatedFallback } = obj;
+     |          ~~~~~~~~~~~~~
+   8 |       
+
+Diagnostic 2: deprecated (7:34 - 7:51)
+Message: `deprecatedFallback` is deprecated.
+   6 | const deprecatedFallback = 1;
+   7 | const { [deprecatedKey]: local = deprecatedFallback } = obj;
+     |                                  ~~~~~~~~~~~~~~~~~~
+   8 |       
+---
+
+[TestNoDeprecatedRule/invalid-189 - 1]
+Diagnostic 1: deprecated (5:22 - 5:39)
+Message: `deprecatedFallback` is deprecated.
+   4 | const deprecatedFallback = 1;
+   5 | const { 'a': local = deprecatedFallback } = obj;
+     |                      ~~~~~~~~~~~~~~~~~~
+   6 |       
+---
+
+[TestNoDeprecatedRule/invalid-190 - 1]
+Diagnostic 1: deprecated (12:14 - 12:14)
+Message: `a` is deprecated.
+  11 | const fallback = 1;
+  12 | for (const { a: local = fallback } of items) {
+     |              ~
+  13 |   void local;
+---
+
+[TestNoDeprecatedRule/invalid-191 - 1]
+Diagnostic 1: deprecated (4:32 - 4:49)
+Message: `deprecatedFallback` is deprecated.
+   3 | const deprecatedFallback = 'x';
+   4 | try {} catch ({ message: msg = deprecatedFallback }: any) {
+     |                                ~~~~~~~~~~~~~~~~~~
+   5 |   void msg;
+---
+
+[TestNoDeprecatedRule/invalid-192 - 1]
+Diagnostic 1: deprecated (5:6 - 5:10)
+Message: `local` is deprecated.
+   4 | const { a: local } = obj;
+   5 | void local;
+     |      ~~~~~
+   6 |       
+---
+
+[TestNoDeprecatedRule/invalid-193 - 1]
+Diagnostic 1: deprecated (5:6 - 5:6)
+Message: `x` is deprecated.
+   4 | const [x] = arr;
+   5 | void x;
+     |      ~
+   6 |       
+---
+
+[TestNoDeprecatedRule/invalid-194 - 1]
+Diagnostic 1: deprecated (5:6 - 5:9)
+Message: `rest` is deprecated.
+   4 | const { ok, ...rest } = obj;
+   5 | void rest;
+     |      ~~~~
+   6 |       
+---
+
+[TestNoDeprecatedRule/invalid-195 - 1]
+Diagnostic 1: deprecated (8:9 - 8:9)
+Message: `a` is deprecated.
+   7 | /** @deprecated */
+   8 | const { a, b } = obj;
+     |         ~
+   9 | void a;
+
+Diagnostic 2: deprecated (9:6 - 9:6)
+Message: `a` is deprecated.
+   8 | const { a, b } = obj;
+   9 | void a;
+     |      ~
+  10 | void b;
+
+Diagnostic 3: deprecated (10:6 - 10:6)
+Message: `b` is deprecated.
+   9 | void a;
+  10 | void b;
+     |      ~
+  11 |       
+---
+
+[TestNoDeprecatedRule/invalid-196 - 1]
+Diagnostic 1: deprecated (3:11 - 3:13)
+Message: `val` is deprecated.
+   2 | async function probe() {
+   3 |   const { val } = await import('./destructure-barrel');
+     |           ~~~
+   4 |   void val;
+---
+
+[TestNoDeprecatedRule/invalid-197 - 1]
+Diagnostic 1: deprecatedWithReason (13:10 - 13:13)
+Message: `#old` is deprecated. Use #other.
+  12 |   m() {
+  13 |     this.#old();
+     |          ~~~~
+  14 |     this.#val = this.#val;
+
+Diagnostic 2: deprecated (14:10 - 14:13)
+Message: `#val` is deprecated.
+  13 |     this.#old();
+  14 |     this.#val = this.#val;
+     |          ~~~~
+  15 |     if (#secret in this) {
+
+Diagnostic 3: deprecated (14:22 - 14:25)
+Message: `#val` is deprecated.
+  13 |     this.#old();
+  14 |     this.#val = this.#val;
+     |                      ~~~~
+  15 |     if (#secret in this) {
+
+Diagnostic 4: deprecated (15:9 - 15:15)
+Message: `#secret` is deprecated.
+  14 |     this.#val = this.#val;
+  15 |     if (#secret in this) {
+     |         ~~~~~~~
+  16 |       return this.#secret;
+
+Diagnostic 5: deprecated (16:19 - 16:25)
+Message: `#secret` is deprecated.
+  15 |     if (#secret in this) {
+  16 |       return this.#secret;
+     |                   ~~~~~~~
+  17 |     }
+---
+
+[TestNoDeprecatedRule/invalid-198 - 1]
+Diagnostic 1: deprecated (8:5 - 8:8)
+Message: `fn` is deprecated.
+   7 | const key = 'fn';
+   8 | obj['fn']('x');
+     |     ~~~~
+   9 | (obj['fn'])('x');
+
+Diagnostic 2: deprecated (9:6 - 9:9)
+Message: `fn` is deprecated.
+   8 | obj['fn']('x');
+   9 | (obj['fn'])('x');
+     |      ~~~~
+  10 | obj[key]('x');
+
+Diagnostic 3: deprecated (10:5 - 10:7)
+Message: `fn` is deprecated.
+   9 | (obj['fn'])('x');
+  10 | obj[key]('x');
+     |     ~~~
+  11 |       
+---
+
+[TestNoDeprecatedRule/invalid-199 - 1]
+Diagnostic 1: deprecatedWithReason (8:7 - 8:10)
+Message: `fn` is deprecated. Use number overload.
+   7 | declare const obj: Obj | undefined;
+   8 | obj?.['fn']?.('x');
+     |       ~~~~
+   9 |       
+---
+
+[TestNoDeprecatedRule/invalid-200 - 1]
+Diagnostic 1: deprecated (9:9 - 9:11)
+Message: `C` is deprecated.
+   8 | const obj = { C };
+   9 | new obj['C']('x');
+     |         ~~~
+  10 | new (obj['C'])('x');
+
+Diagnostic 2: deprecated (10:10 - 10:12)
+Message: `C` is deprecated.
+   9 | new obj['C']('x');
+  10 | new (obj['C'])('x');
+     |          ~~~
+  11 |       
+---
+
+[TestNoDeprecatedRule/invalid-201 - 1]
+Diagnostic 1: deprecated (7:5 - 7:9)
+Message: `tag` is deprecated.
+   6 | };
+   7 | obj['tag']`${'x'}`;
+     |     ~~~~~
+   8 |       
+---
+
+[TestNoDeprecatedRule/invalid-202 - 1]
+Diagnostic 1: deprecated (6:5 - 6:8)
+Message: `fn` is deprecated.
+   5 | };
+   6 | obj['fn'](1);
+     |     ~~~~
+   7 |       
+---
+
+[TestNoDeprecatedRule/invalid-203 - 1]
+Diagnostic 1: deprecated (9:5 - 9:8)
+Message: `cb` is deprecated.
+   8 | };
+   9 | obj['cb']('x');
+     |     ~~~~
+  10 |       
+---
+
+[TestNoDeprecatedRule/invalid-204 - 1]
+Diagnostic 1: deprecatedWithReason (11:5 - 11:8)
+Message: `fn` is deprecated. Reason A
+  10 | declare const obj: A | B;
+  11 | obj['fn'](1);
+     |     ~~~~
+  12 |       
+---
+
+[TestNoDeprecatedRule/invalid-205 - 1]
+Diagnostic 1: deprecated (8:6 - 8:8)
+Message: `k` is deprecated.
+   7 | declare const dict: Record<string, Fn>;
+   8 | dict['k']('x');
+     |      ~~~
+   9 |       
+---
+
+[TestNoDeprecatedRule/invalid-206 - 1]
+Diagnostic 1: deprecated (8:6 - 8:8)
+Message: `k` is deprecated.
+   7 | declare const dict: Record<string, Fn>;
+   8 | dict['k']('x');
+     |      ~~~
+   9 |       
+---
+
+[TestNoDeprecatedRule/invalid-207 - 1]
+Diagnostic 1: deprecated (8:6 - 8:8)
+Message: `k` is deprecated.
+   7 | declare const dict: Record<string, Fn>;
+   8 | dict['k']('x');
+     |      ~~~
+   9 |       
+---
+
+[TestNoDeprecatedRule/invalid-208 - 1]
+Diagnostic 1: deprecated (7:3 - 7:7)
+Message: `bar` is deprecated.
+   6 | declare const f: Foo;
+   7 | f['bar'];
+     |   ~~~~~
+   8 |       
+---
+
+[TestNoDeprecatedRule/invalid-209 - 1]
+Diagnostic 1: deprecatedWithReason (2:7 - 2:14)
+Message: `substr` is deprecated. A legacy feature for browser compatibility
+   1 | 
+   2 | 'abc'['substr'](0, 1);
+     |       ~~~~~~~~
+   3 |       
+---
+
+[TestNoDeprecatedRule/invalid-210 - 1]
+Diagnostic 1: deprecated (4:3 - 4:7)
+Message: `bar` is deprecated.
+   3 | declare const f: Foo;
+   4 | f['bar'];
+     |   ~~~~~
+   5 |       
+---
+
+[TestNoDeprecatedRule/invalid-211 - 1]
+Diagnostic 1: deprecated (3:8 - 3:11)
+Message: `fn` is deprecated.
+   2 | import * as barrel from './element-access-barrel';
+   3 | barrel['fn']();
+     |        ~~~~
+   4 | barrel['val'];
+
+Diagnostic 2: deprecated (4:8 - 4:12)
+Message: `val` is deprecated.
+   3 | barrel['fn']();
+   4 | barrel['val'];
+     |        ~~~~~
+   5 |       
 ---
 
 [TestNoDeprecatedShorthandAllowanceSources/invalid-0 - 1]

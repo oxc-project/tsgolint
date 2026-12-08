@@ -3,12 +3,15 @@ package no_unnecessary_type_conversion
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/microsoft/typescript-go/shim/ast"
 	"github.com/microsoft/typescript-go/shim/checker"
 	"github.com/microsoft/typescript-go/shim/core"
+	"github.com/microsoft/typescript-go/shim/scanner"
 	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
@@ -50,6 +53,156 @@ func buildSuggestSatisfiesMessage() rule.RuleMessage {
 		Id:          "suggestSatisfies",
 		Description: "Instead, assert that the value satisfies the primitive type.",
 	}
+}
+
+func findEnclosingExpressionStatementAtStart(sourceFile *ast.SourceFile, node *ast.Node) *ast.Node {
+	start := utils.TrimNodeTextRange(sourceFile, node).Pos()
+	for ancestor := node.Parent; ancestor != nil; ancestor = ancestor.Parent {
+		if utils.TrimNodeTextRange(sourceFile, ancestor).Pos() != start {
+			return nil
+		}
+		if ast.IsExpressionStatement(ancestor) {
+			return ancestor
+		}
+	}
+	return nil
+}
+
+func statementEndsWithoutASIHazard(sourceText string, stmt *ast.Node) bool {
+	for stmt != nil {
+		if end := stmt.End(); end > 0 && end <= len(sourceText) && sourceText[end-1] == ';' {
+			return true
+		}
+		switch stmt.Kind {
+		case ast.KindBlock,
+			ast.KindSwitchStatement,
+			ast.KindTryStatement,
+			ast.KindDoStatement,
+			ast.KindClassDeclaration,
+			ast.KindInterfaceDeclaration,
+			ast.KindEnumDeclaration,
+			ast.KindModuleBlock:
+			return true
+		case ast.KindFunctionDeclaration:
+			return stmt.Body() != nil
+		case ast.KindModuleDeclaration:
+			stmt = stmt.AsModuleDeclaration().Body
+		case ast.KindIfStatement:
+			ifStmt := stmt.AsIfStatement()
+			if ifStmt.ElseStatement != nil {
+				stmt = ifStmt.ElseStatement
+			} else {
+				stmt = ifStmt.ThenStatement
+			}
+		case ast.KindWhileStatement,
+			ast.KindForStatement,
+			ast.KindForInStatement,
+			ast.KindForOfStatement,
+			ast.KindWithStatement,
+			ast.KindLabeledStatement:
+			stmt = stmt.Statement()
+		default:
+			return false
+		}
+	}
+	return false
+}
+
+func statementStartsWithASIContinuation(sourceFile *ast.SourceFile, stmt *ast.Node) bool {
+	switch scanner.ScanTokenAtPosition(sourceFile, stmt.Pos()) {
+	case ast.KindOpenParenToken,
+		ast.KindOpenBracketToken,
+		ast.KindNoSubstitutionTemplateLiteral,
+		ast.KindTemplateHead,
+		ast.KindSlashToken,
+		ast.KindSlashEqualsToken,
+		ast.KindPlusToken,
+		ast.KindMinusToken,
+		ast.KindLessThanToken:
+		return true
+	default:
+		return false
+	}
+}
+
+func needsLeadingSemicolon(sourceFile *ast.SourceFile, node *ast.Node, replacement string) bool {
+	if len(replacement) == 0 {
+		return false
+	}
+	switch replacement[0] {
+	case '(', '[', '`', '/':
+	default:
+		return false
+	}
+
+	exprStmt := findEnclosingExpressionStatementAtStart(sourceFile, node)
+	if exprStmt == nil || exprStmt.Parent == nil || !exprStmt.Parent.CanHaveStatements() {
+		return false
+	}
+
+	stmts := exprStmt.Parent.Statements()
+	idx := slices.Index(stmts, exprStmt)
+	if idx <= 0 {
+		return false
+	}
+
+	return !statementEndsWithoutASIHazard(sourceFile.Text(), stmts[idx-1])
+}
+
+func removingStatementCausesASIHazard(sourceFile *ast.SourceFile, stmt *ast.Node) bool {
+	stmts := stmt.Parent.Statements()
+	idx := slices.Index(stmts, stmt)
+	if idx <= 0 || idx+1 >= len(stmts) {
+		return false
+	}
+	return !statementEndsWithoutASIHazard(sourceFile.Text(), stmts[idx-1]) &&
+		statementStartsWithASIContinuation(sourceFile, stmts[idx+1])
+}
+
+func needsStartOfStatementOrArrowParens(sourceFile *ast.SourceFile, node *ast.Node, innerNode *ast.Node) bool {
+	s := scanner.GetScannerForSourceFile(sourceFile, innerNode.Pos())
+	firstToken := s.Token()
+	statementStartToken := firstToken
+	switch firstToken {
+	case ast.KindAsyncKeyword:
+		if s.Scan() == ast.KindFunctionKeyword && !s.HasPrecedingLineBreak() {
+			statementStartToken = ast.KindFunctionKeyword
+		}
+	case ast.KindAtToken:
+		statementStartToken = ast.KindClassKeyword
+	}
+	return utils.IsStartOfExpressionStatementNeedingParentheses(sourceFile, node, statementStartToken) ||
+		utils.IsStartOfArrowFunctionBodyNeedingParentheses(sourceFile, node, firstToken)
+}
+
+func needsNumericLiteralMemberParens(node *ast.Node, innerNode *ast.Node, code string) bool {
+	if !ast.IsNumericLiteral(innerNode) || strings.ContainsAny(code, ".eExXbBoO") {
+		return false
+	}
+	return ast.IsPropertyAccessExpression(node.Parent) &&
+		node.Parent.AsPropertyAccessExpression().Expression == node &&
+		node.Parent.AsPropertyAccessExpression().QuestionDotToken == nil
+}
+
+func needsLeadingSpace(sourceText string, pos int, replacement string) bool {
+	if pos <= 0 || len(replacement) == 0 {
+		return false
+	}
+	prevRune, _ := utf8.DecodeLastRuneInString(sourceText[:pos])
+	nextRune, _ := utf8.DecodeRuneInString(replacement)
+	if scanner.IsIdentifierPart(prevRune) && scanner.IsIdentifierPart(nextRune) {
+		return true
+	}
+	return prevRune == '/' && nextRune == '/' && (pos < 2 || sourceText[pos-2] != '*')
+}
+
+func needsTrailingSpace(sourceText string, end int, replacement string) bool {
+	if end >= len(sourceText) || len(replacement) == 0 {
+		return false
+	}
+	lastRune, _ := utf8.DecodeLastRuneInString(replacement)
+	nextRune, _ := utf8.DecodeRuneInString(sourceText[end:])
+	return scanner.IsIdentifierPart(lastRune) && scanner.IsIdentifierPart(nextRune)
 }
 
 var NoUnnecessaryTypeConversionRule = rule.Rule{
@@ -94,7 +247,7 @@ var NoUnnecessaryTypeConversionRule = rule.Rule{
 				}
 
 				value, err := strconv.ParseFloat(literal.String(), 64)
-				if err != nil || math.Trunc(value) != value {
+				if err != nil || math.Trunc(value) != value || value < math.MinInt32 || value > math.MaxInt32 {
 					return false
 				}
 			}
@@ -105,12 +258,6 @@ var NoUnnecessaryTypeConversionRule = rule.Rule{
 		isNodeParenthesized := func(node *ast.Node) bool {
 			return ast.IsParenthesizedExpression(node.Parent) &&
 				node.Parent.AsParenthesizedExpression().Expression == node
-		}
-
-		isObjectExpressionInOneLineReturn := func(node *ast.Node, innerNode *ast.Node) bool {
-			return ast.IsArrowFunction(node.Parent) &&
-				node.Parent.AsArrowFunction().Body == node &&
-				ast.IsObjectLiteralExpression(innerNode)
 		}
 
 		isWeakPrecedenceParent := func(node *ast.Node) bool {
@@ -124,7 +271,12 @@ var NoUnnecessaryTypeConversionRule = rule.Rule{
 				ast.KindPrefixUnaryExpression,
 				ast.KindBinaryExpression,
 				ast.KindConditionalExpression,
-				ast.KindAwaitExpression:
+				ast.KindAwaitExpression,
+				ast.KindNonNullExpression,
+				ast.KindTypeAssertionExpression,
+				ast.KindTypeOfExpression,
+				ast.KindVoidExpression,
+				ast.KindDeleteExpression:
 				return true
 			}
 
@@ -153,22 +305,43 @@ var NoUnnecessaryTypeConversionRule = rule.Rule{
 			innerCodes := make([]string, len(innerNodes))
 			for i, innerNode := range innerNodes {
 				code := getNodeText(innerNode)
-				if !utils.IsStrongPrecedenceNode(innerNode) || isObjectExpressionInOneLineReturn(node, innerNode) {
+				if !utils.IsStrongPrecedenceNode(innerNode) ||
+					(ast.IsNewExpression(innerNode) && innerNode.ArgumentList() == nil) {
 					code = "(" + code + ")"
 				}
 				innerCodes[i] = code
 			}
 
+			var code string
 			if wrap == nil {
-				return rule.RuleFixReplace(ctx.SourceFile, node, strings.Join(innerCodes, ""))
+				code = strings.Join(innerCodes, "")
+				if len(innerNodes) == 1 && needsNumericLiteralMemberParens(node, innerNodes[0], code) {
+					code = "(" + code + ")"
+				}
+			} else {
+				code = wrap(innerCodes...)
+				if isWeakPrecedenceParent(node) && !isNodeParenthesized(node) {
+					code = "(" + code + ")"
+				}
 			}
 
-			code := wrap(innerCodes...)
-			if isWeakPrecedenceParent(node) && !isNodeParenthesized(node) {
+			if len(innerNodes) == 1 && !strings.HasPrefix(code, "(") && needsStartOfStatementOrArrowParens(ctx.SourceFile, node, innerNodes[0]) {
 				code = "(" + code + ")"
 			}
 
-			return rule.RuleFixReplace(ctx.SourceFile, node, code)
+			if needsLeadingSemicolon(ctx.SourceFile, node, code) {
+				code = ";" + code
+			}
+
+			nodeRange := utils.TrimNodeTextRange(ctx.SourceFile, node)
+			if needsLeadingSpace(sourceText, nodeRange.Pos(), code) {
+				code = " " + code
+			}
+			if needsTrailingSpace(sourceText, nodeRange.End(), code) {
+				code = code + " "
+			}
+
+			return rule.RuleFixReplaceRange(nodeRange, code)
 		}
 
 		buildSuggestions := func(node *ast.Node, primitiveType string, innerNodes ...*ast.Node) []rule.RuleSuggestion {
@@ -252,7 +425,15 @@ var NoUnnecessaryTypeConversionRule = rule.Rule{
 				func() []rule.RuleSuggestion {
 					removeFix := buildWrappingFix(node, []*ast.Node{expr.Left}, nil)
 					if ast.IsExpressionStatement(node.Parent) {
-						removeFix = rule.RuleFixRemove(ctx.SourceFile, node.Parent)
+						if node.Parent.Parent != nil && node.Parent.Parent.CanHaveStatements() {
+							if removingStatementCausesASIHazard(ctx.SourceFile, node.Parent) {
+								removeFix = rule.RuleFixReplace(ctx.SourceFile, node.Parent, ";")
+							} else {
+								removeFix = rule.RuleFixRemove(ctx.SourceFile, node.Parent)
+							}
+						} else {
+							removeFix = rule.RuleFixReplace(ctx.SourceFile, node.Parent, "{}")
+						}
 					}
 
 					return []rule.RuleSuggestion{

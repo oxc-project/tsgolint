@@ -245,3 +245,39 @@ Message: ["name"] is better written in dot notation.
      |        ~~~~~~
    4 |       
 ---
+
+[TestDotNotation/invalid-30 - 1]
+Diagnostic 1: useDot (3:14 - 3:20)
+Message: ["known"] is better written in dot notation.
+   2 | declare const literalUnion: Record<'known' | (string & {}), number>;
+   3 | literalUnion['known'];
+     |              ~~~~~~~
+   4 |       
+---
+
+[TestDotNotation/invalid-31 - 1]
+Diagnostic 1: useDot (3:6 - 3:12)
+Message: ["known"] is better written in dot notation.
+   2 | declare const both: { known: number } & Record<string & {}, number>;
+   3 | both['known'];
+     |      ~~~~~~~
+   4 |       
+---
+
+[TestDotNotation/invalid-32 - 1]
+Diagnostic 1: useDot (3:9 - 3:11)
+Message: ["a"] is better written in dot notation.
+   2 | declare const branded: Record<string & { __brand: 'x' }, number>;
+   3 | branded['a'];
+     |         ~~~
+   4 |       
+---
+
+[TestDotNotation/invalid-33 - 1]
+Diagnostic 1: useDot (3:6 - 3:12)
+Message: ["other"] is better written in dot notation.
+   2 | declare const dict: { [k: `key_${string}`]: number };
+   3 | dict['other'];
+     |      ~~~~~~~
+   4 |       
+---

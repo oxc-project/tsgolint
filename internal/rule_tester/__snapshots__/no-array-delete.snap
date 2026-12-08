@@ -324,3 +324,967 @@ Message: Using the `delete` operator with an array expression is unsafe.
    4 |       
   Suggestion 1: [useSplice] Use `array.splice()` instead.
 ---
+
+[TestNoArrayDelete/invalid-22 - 1]
+Diagnostic 1: noArrayDelete (3:9 - 3:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         declare const arr: number[];
+   3 |         delete arr?.[0];
+     |         ~~~~~~
+   4 |       
+  Label: This expression evaluates to an array. (3:16 - 3:18)
+   2 |         declare const arr: number[];
+   3 |         delete arr?.[0];
+     |                ^^^ This expression evaluates to an array.
+   4 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-23 - 1]
+Diagnostic 1: noArrayDelete (3:9 - 3:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         declare const arr: number[];
+   3 |         delete arr?. /* comment */ [0];
+     |         ~~~~~~
+   4 |       
+  Label: This expression evaluates to an array. (3:16 - 3:18)
+   2 |         declare const arr: number[];
+   3 |         delete arr?. /* comment */ [0];
+     |                ^^^ This expression evaluates to an array.
+   4 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-24 - 1]
+Diagnostic 1: noArrayDelete (3:9 - 3:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         declare const arr: number[];
+   3 |         delete arr?.['0'];
+     |         ~~~~~~
+   4 |       
+  Label: This expression evaluates to an array. (3:16 - 3:18)
+   2 |         declare const arr: number[];
+   3 |         delete arr?.['0'];
+     |                ^^^ This expression evaluates to an array.
+   4 |       
+---
+
+[TestNoArrayDelete/invalid-25 - 1]
+Diagnostic 1: noArrayDelete (4:9 - 4:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   3 |         declare function getIdx(): number;
+   4 |         delete arr[getIdx(), 0];
+     |         ~~~~~~
+   5 |       
+  Label: This expression evaluates to an array. (4:16 - 4:18)
+   3 |         declare function getIdx(): number;
+   4 |         delete arr[getIdx(), 0];
+     |                ^^^ This expression evaluates to an array.
+   5 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-26 - 1]
+Diagnostic 1: noArrayDelete (4:9 - 4:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   3 |         declare function doWork(): void;
+   4 |         delete arr[doWork(), 0];
+     |         ~~~~~~
+   5 |       
+  Label: This expression evaluates to an array. (4:16 - 4:18)
+   3 |         declare function doWork(): void;
+   4 |         delete arr[doWork(), 0];
+     |                ^^^ This expression evaluates to an array.
+   5 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-27 - 1]
+Diagnostic 1: noArrayDelete (4:9 - 4:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   3 |         declare function getIdx(): number;
+   4 |         delete arr?.[getIdx(), 0];
+     |         ~~~~~~
+   5 |       
+  Label: This expression evaluates to an array. (4:16 - 4:18)
+   3 |         declare function getIdx(): number;
+   4 |         delete arr?.[getIdx(), 0];
+     |                ^^^ This expression evaluates to an array.
+   5 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-28 - 1]
+Diagnostic 1: noArrayDelete (4:9 - 4:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   3 |         const x = 1
+   4 |         delete (arr[0])
+     |         ~~~~~~
+   5 |       
+  Label: This expression evaluates to an array. (4:17 - 4:19)
+   3 |         const x = 1
+   4 |         delete (arr[0])
+     |                 ^^^ This expression evaluates to an array.
+   5 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-29 - 1]
+Diagnostic 1: noArrayDelete (3:9 - 3:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         const x = 1
+   3 |         delete [1, 2, 3][0]
+     |         ~~~~~~
+   4 |       
+  Label: This expression evaluates to an array. (3:16 - 3:24)
+   2 |         const x = 1
+   3 |         delete [1, 2, 3][0]
+     |                ^^^^^^^^^ This expression evaluates to an array.
+   4 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-30 - 1]
+Diagnostic 1: noArrayDelete (5:11 - 5:16)
+Message: Using the `delete` operator with an array expression is unsafe.
+   4 |         if (cond)
+   5 |           delete (arr[0])
+     |           ~~~~~~
+   6 |       
+  Label: This expression evaluates to an array. (5:19 - 5:21)
+   4 |         if (cond)
+   5 |           delete (arr[0])
+     |                   ^^^ This expression evaluates to an array.
+   6 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-31 - 1]
+Diagnostic 1: noArrayDelete (3:9 - 3:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         declare const arr: number[];
+   3 |         delete { a: arr }.a[0];
+     |         ~~~~~~
+   4 |       
+  Label: This expression evaluates to an array. (3:16 - 3:27)
+   2 |         declare const arr: number[];
+   3 |         delete { a: arr }.a[0];
+     |                ^^^^^^^^^^^^ This expression evaluates to an array.
+   4 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-32 - 1]
+Diagnostic 1: noArrayDelete (4:9 - 4:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   3 |         const x = 1
+   4 |         delete { a: arr }.a[0]
+     |         ~~~~~~
+   5 |       
+  Label: This expression evaluates to an array. (4:16 - 4:27)
+   3 |         const x = 1
+   4 |         delete { a: arr }.a[0]
+     |                ^^^^^^^^^^^^ This expression evaluates to an array.
+   5 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-33 - 1]
+Diagnostic 1: noArrayDelete (3:26 - 3:31)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         declare const arr: number[];
+   3 |         const fn = () => delete { a: arr }.a[0];
+     |                          ~~~~~~
+   4 |       
+  Label: This expression evaluates to an array. (3:33 - 3:44)
+   2 |         declare const arr: number[];
+   3 |         const fn = () => delete { a: arr }.a[0];
+     |                                 ^^^^^^^^^^^^ This expression evaluates to an array.
+   4 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-34 - 1]
+Diagnostic 1: noArrayDelete (3:9 - 3:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         declare const a1: (number[] & { tag: 1 }) | (string[] & { tag: 2 });
+   3 |         delete a1[0];
+     |         ~~~~~~
+   4 |       
+  Label: This expression evaluates to an array. (3:16 - 3:17)
+   2 |         declare const a1: (number[] & { tag: 1 }) | (string[] & { tag: 2 });
+   3 |         delete a1[0];
+     |                ^^ This expression evaluates to an array.
+   4 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-35 - 1]
+Diagnostic 1: noArrayDelete (3:9 - 3:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         declare const a2: (number[] | string[]) & { tag: 1 };
+   3 |         delete a2[0];
+     |         ~~~~~~
+   4 |       
+  Label: This expression evaluates to an array. (3:16 - 3:17)
+   2 |         declare const a2: (number[] | string[]) & { tag: 1 };
+   3 |         delete a2[0];
+     |                ^^ This expression evaluates to an array.
+   4 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-36 - 1]
+Diagnostic 1: noArrayDelete (6:11 - 6:16)
+Message: Using the `delete` operator with an array expression is unsafe.
+   5 |         ) {
+   6 |           delete a1[0];
+     |           ~~~~~~
+   7 |           delete a2[0];
+  Label: This expression evaluates to an array. (6:18 - 6:19)
+   5 |         ) {
+   6 |           delete a1[0];
+     |                  ^^ This expression evaluates to an array.
+   7 |           delete a2[0];
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+
+Diagnostic 2: noArrayDelete (7:11 - 7:16)
+Message: Using the `delete` operator with an array expression is unsafe.
+   6 |           delete a1[0];
+   7 |           delete a2[0];
+     |           ~~~~~~
+   8 |         }
+  Label: This expression evaluates to an array. (7:18 - 7:19)
+   6 |           delete a1[0];
+   7 |           delete a2[0];
+     |                  ^^ This expression evaluates to an array.
+   8 |         }
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-37 - 1]
+Diagnostic 1: noArrayDelete (4:9 - 4:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   3 |         declare const i: number;
+   4 |         delete a[0];
+     |         ~~~~~~
+   5 |         delete a[i];
+  Label: This expression evaluates to an array. (4:16 - 4:16)
+   3 |         declare const i: number;
+   4 |         delete a[0];
+     |                ^ This expression evaluates to an array.
+   5 |         delete a[i];
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+
+Diagnostic 2: noArrayDelete (5:9 - 5:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   4 |         delete a[0];
+   5 |         delete a[i];
+     |         ~~~~~~
+   6 |       
+  Label: This expression evaluates to an array. (5:16 - 5:16)
+   4 |         delete a[0];
+   5 |         delete a[i];
+     |                ^ This expression evaluates to an array.
+   6 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-38 - 1]
+Diagnostic 1: noArrayDelete (3:9 - 3:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         declare const a: [number, string] & { foo?: string };
+   3 |         delete a[0];
+     |         ~~~~~~
+   4 |       
+  Label: This expression evaluates to an array. (3:16 - 3:16)
+   2 |         declare const a: [number, string] & { foo?: string };
+   3 |         delete a[0];
+     |                ^ This expression evaluates to an array.
+   4 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-39 - 1]
+Diagnostic 1: noArrayDelete (3:9 - 3:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         declare const a: number[] & { foo?: string };
+   3 |         delete a['0'];
+     |         ~~~~~~
+   4 |       
+  Label: This expression evaluates to an array. (3:16 - 3:16)
+   2 |         declare const a: number[] & { foo?: string };
+   3 |         delete a['0'];
+     |                ^ This expression evaluates to an array.
+   4 |       
+---
+
+[TestNoArrayDelete/invalid-40 - 1]
+Diagnostic 1: noArrayDelete (4:9 - 4:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   3 |         declare const k: 0 | 'foo';
+   4 |         delete a[k];
+     |         ~~~~~~
+   5 |       
+  Label: This expression evaluates to an array. (4:16 - 4:16)
+   3 |         declare const k: 0 | 'foo';
+   4 |         delete a[k];
+     |                ^ This expression evaluates to an array.
+   5 |       
+---
+
+[TestNoArrayDelete/invalid-41 - 1]
+Diagnostic 1: noArrayDelete (4:9 - 4:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   3 |         declare const anyKey: any;
+   4 |         delete a[anyKey];
+     |         ~~~~~~
+   5 |       
+  Label: This expression evaluates to an array. (4:16 - 4:16)
+   3 |         declare const anyKey: any;
+   4 |         delete a[anyKey];
+     |                ^ This expression evaluates to an array.
+   5 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-42 - 1]
+Diagnostic 1: noArrayDelete (4:9 - 4:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   3 |         declare const k: `${number}`;
+   4 |         delete a[k];
+     |         ~~~~~~
+   5 |       
+  Label: This expression evaluates to an array. (4:16 - 4:16)
+   3 |         declare const k: `${number}`;
+   4 |         delete a[k];
+     |                ^ This expression evaluates to an array.
+   5 |       
+---
+
+[TestNoArrayDelete/invalid-43 - 1]
+Diagnostic 1: noArrayDelete (4:9 - 4:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   3 |         declare function sideEffect(): number;
+   4 |         delete arr?.[(sideEffect(), 0)];
+     |         ~~~~~~
+   5 |       
+  Label: This expression evaluates to an array. (4:16 - 4:18)
+   3 |         declare function sideEffect(): number;
+   4 |         delete arr?.[(sideEffect(), 0)];
+     |                ^^^ This expression evaluates to an array.
+   5 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-44 - 1]
+Diagnostic 1: noArrayDelete (4:9 - 4:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   3 |         const x = 1
+   4 |         delete (arr?.[0])
+     |         ~~~~~~
+   5 |       
+  Label: This expression evaluates to an array. (4:17 - 4:19)
+   3 |         const x = 1
+   4 |         delete (arr?.[0])
+     |                 ^^^ This expression evaluates to an array.
+   5 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-45 - 1]
+Diagnostic 1: noArrayDelete (3:9 - 3:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         declare const obj: { arr: number[] };
+   3 |         delete obj?.arr?.[0];
+     |         ~~~~~~
+   4 |       
+  Label: This expression evaluates to an array. (3:16 - 3:23)
+   2 |         declare const obj: { arr: number[] };
+   3 |         delete obj?.arr?.[0];
+     |                ^^^^^^^^ This expression evaluates to an array.
+   4 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-46 - 1]
+Diagnostic 1: noArrayDelete (5:9 - 5:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   4 |         const x = 1
+   5 |         delete (a ?? b)?.[0]
+     |         ~~~~~~
+   6 |       
+  Label: This expression evaluates to an array. (5:16 - 5:23)
+   4 |         const x = 1
+   5 |         delete (a ?? b)?.[0]
+     |                ^^^^^^^^ This expression evaluates to an array.
+   6 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-47 - 1]
+Diagnostic 1: noArrayDelete (3:9 - 3:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         declare const arr: number[];
+   3 |         delete /* c1 */ arr /* c2 */ [ /* c3 */ 0 /* c4 */ ];
+     |         ~~~~~~
+   4 |       
+  Label: This expression evaluates to an array. (3:25 - 3:27)
+   2 |         declare const arr: number[];
+   3 |         delete /* c1 */ arr /* c2 */ [ /* c3 */ 0 /* c4 */ ];
+     |                         ^^^ This expression evaluates to an array.
+   4 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-48 - 1]
+Diagnostic 1: noArrayDelete (3:9 - 3:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         declare const arr: number[];
+   3 |         delete /* c1 */ arr /* c2 */ ?. /* c3 */ [ /* c4 */ 0 /* c5 */ ];
+     |         ~~~~~~
+   4 |       
+  Label: This expression evaluates to an array. (3:25 - 3:27)
+   2 |         declare const arr: number[];
+   3 |         delete /* c1 */ arr /* c2 */ ?. /* c3 */ [ /* c4 */ 0 /* c5 */ ];
+     |                         ^^^ This expression evaluates to an array.
+   4 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-49 - 1]
+Diagnostic 1: noArrayDelete (4:9 - 4:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   3 |         declare const arr: number[];
+   4 |         delete (sideEffect(), arr)[0];
+     |         ~~~~~~
+   5 |       
+  Label: This expression evaluates to an array. (4:16 - 4:34)
+   3 |         declare const arr: number[];
+   4 |         delete (sideEffect(), arr)[0];
+     |                ^^^^^^^^^^^^^^^^^^^ This expression evaluates to an array.
+   5 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-50 - 1]
+Diagnostic 1: noArrayDelete (6:9 - 6:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   5 |         if (cond) foo()
+   6 |         delete (arr[0])
+     |         ~~~~~~
+   7 |       
+  Label: This expression evaluates to an array. (6:17 - 6:19)
+   5 |         if (cond) foo()
+   6 |         delete (arr[0])
+     |                 ^^^ This expression evaluates to an array.
+   7 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-51 - 1]
+Diagnostic 1: noArrayDelete (6:14 - 6:19)
+Message: Using the `delete` operator with an array expression is unsafe.
+   5 |         if (cond) foo()
+   6 |         else delete (arr[0])
+     |              ~~~~~~
+   7 |       
+  Label: This expression evaluates to an array. (6:22 - 6:24)
+   5 |         if (cond) foo()
+   6 |         else delete (arr[0])
+     |                      ^^^ This expression evaluates to an array.
+   7 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-52 - 1]
+Diagnostic 1: noArrayDelete (5:13 - 5:18)
+Message: Using the `delete` operator with an array expression is unsafe.
+   4 |         const x = 1
+   5 |         foo(delete (arr[0]))
+     |             ~~~~~~
+   6 |       
+  Label: This expression evaluates to an array. (5:21 - 5:23)
+   4 |         const x = 1
+   5 |         foo(delete (arr[0]))
+     |                     ^^^ This expression evaluates to an array.
+   6 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-53 - 1]
+Diagnostic 1: noArrayDelete (3:9 - 3:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         const x = 1
+   3 |         delete /a/.source.split('')[0]
+     |         ~~~~~~
+   4 |       
+  Label: This expression evaluates to an array. (3:16 - 3:35)
+   2 |         const x = 1
+   3 |         delete /a/.source.split('')[0]
+     |                ^^^^^^^^^^^^^^^^^^^^ This expression evaluates to an array.
+   4 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-54 - 1]
+Diagnostic 1: noArrayDelete (3:9 - 3:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         const x = 1
+   3 |         delete /=a/.source.split('')[0]
+     |         ~~~~~~
+   4 |       
+  Label: This expression evaluates to an array. (3:16 - 3:36)
+   2 |         const x = 1
+   3 |         delete /=a/.source.split('')[0]
+     |                ^^^^^^^^^^^^^^^^^^^^^ This expression evaluates to an array.
+   4 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-55 - 1]
+Diagnostic 1: noArrayDelete (4:9 - 4:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   3 |         const x = tag
+   4 |         delete `hello`.split('')[0]
+     |         ~~~~~~
+   5 |       
+  Label: This expression evaluates to an array. (4:16 - 4:32)
+   3 |         const x = tag
+   4 |         delete `hello`.split('')[0]
+     |                ^^^^^^^^^^^^^^^^^ This expression evaluates to an array.
+   5 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-56 - 1]
+Diagnostic 1: noArrayDelete (5:9 - 5:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   4 |         const x = tag
+   5 |         delete `${s}`.split('')[0]
+     |         ~~~~~~
+   6 |       
+  Label: This expression evaluates to an array. (5:16 - 5:31)
+   4 |         const x = tag
+   5 |         delete `${s}`.split('')[0]
+     |                ^^^^^^^^^^^^^^^^ This expression evaluates to an array.
+   6 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-57 - 1]
+Diagnostic 1: noArrayDelete (2:26 - 2:31)
+Message: Using the `delete` operator with an array expression is unsafe.
+   1 | 
+   2 |         const fn = () => delete ({ a: [1] }.a[0]);
+     |                          ~~~~~~
+   3 |       
+  Label: This expression evaluates to an array. (2:34 - 2:45)
+   1 | 
+   2 |         const fn = () => delete ({ a: [1] }.a[0]);
+     |                                  ^^^^^^^^^^^^ This expression evaluates to an array.
+   3 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-58 - 1]
+Diagnostic 1: noArrayDelete (2:9 - 2:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   1 | 
+   2 |         delete ({ a: [1] }.a[0]);
+     |         ~~~~~~
+   3 |       
+  Label: This expression evaluates to an array. (2:17 - 2:28)
+   1 | 
+   2 |         delete ({ a: [1] }.a[0]);
+     |                 ^^^^^^^^^^^^ This expression evaluates to an array.
+   3 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-59 - 1]
+Diagnostic 1: noArrayDelete (2:9 - 2:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   1 | 
+   2 |         delete class { static arr = [1]; }.arr[0];
+     |         ~~~~~~
+   3 |       
+  Label: This expression evaluates to an array. (2:16 - 2:46)
+   1 | 
+   2 |         delete class { static arr = [1]; }.arr[0];
+     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ This expression evaluates to an array.
+   3 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-60 - 1]
+Diagnostic 1: noArrayDelete (8:9 - 8:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   7 |         }
+   8 |         delete async function () {}.arr[0];
+     |         ~~~~~~
+   9 |       
+  Label: This expression evaluates to an array. (8:16 - 8:39)
+   7 |         }
+   8 |         delete async function () {}.arr[0];
+     |                ^^^^^^^^^^^^^^^^^^^^^^^^ This expression evaluates to an array.
+   9 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-61 - 1]
+Diagnostic 1: noArrayDelete (2:24 - 2:29)
+Message: Using the `delete` operator with an array expression is unsafe.
+   1 | 
+   2 |         export default delete class { static arr = [1]; }.arr[0];
+     |                        ~~~~~~
+   3 |       
+  Label: This expression evaluates to an array. (2:31 - 2:61)
+   1 | 
+   2 |         export default delete class { static arr = [1]; }.arr[0];
+     |                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ This expression evaluates to an array.
+   3 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-62 - 1]
+Diagnostic 1: noArrayDelete (8:24 - 8:29)
+Message: Using the `delete` operator with an array expression is unsafe.
+   7 |         }
+   8 |         export default delete function () {}.arr[0];
+     |                        ~~~~~~
+   9 |       
+  Label: This expression evaluates to an array. (8:31 - 8:48)
+   7 |         }
+   8 |         export default delete function () {}.arr[0];
+     |                               ^^^^^^^^^^^^^^^^^^ This expression evaluates to an array.
+   9 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-63 - 1]
+Diagnostic 1: noArrayDelete (2:24 - 2:29)
+Message: Using the `delete` operator with an array expression is unsafe.
+   1 | 
+   2 |         export default delete { a: [1] }.a[0];
+     |                        ~~~~~~
+   3 |       
+  Label: This expression evaluates to an array. (2:31 - 2:42)
+   1 | 
+   2 |         export default delete { a: [1] }.a[0];
+     |                               ^^^^^^^^^^^^ This expression evaluates to an array.
+   3 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-64 - 1]
+Diagnostic 1: noArrayDelete (2:19 - 2:24)
+Message: Using the `delete` operator with an array expression is unsafe.
+   1 | 
+   2 |         const x = delete class { static arr = [1]; }.arr[0];
+     |                   ~~~~~~
+   3 |       
+  Label: This expression evaluates to an array. (2:26 - 2:56)
+   1 | 
+   2 |         const x = delete class { static arr = [1]; }.arr[0];
+     |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ This expression evaluates to an array.
+   3 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-65 - 1]
+Diagnostic 1: noArrayDelete (3:17 - 3:22)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         function f(arr: number[]) {
+   3 |           throw delete
+     |                 ~~~~~~
+   4 |             arr[0];
+  Label: This expression evaluates to an array. (4:13 - 4:15)
+   3 |           throw delete
+   4 |             arr[0];
+     |             ^^^ This expression evaluates to an array.
+   5 |         }
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-66 - 1]
+Diagnostic 1: noArrayDelete (3:18 - 3:23)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         function f(arr: number[]) {
+   3 |           return delete
+     |                  ~~~~~~
+   4 |             arr[0];
+  Label: This expression evaluates to an array. (4:13 - 4:15)
+   3 |           return delete
+   4 |             arr[0];
+     |             ^^^ This expression evaluates to an array.
+   5 |         }
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-67 - 1]
+Diagnostic 1: noArrayDelete (3:17 - 3:22)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         function* f(arr: number[]) {
+   3 |           yield delete
+     |                 ~~~~~~
+   4 |             arr[0];
+  Label: This expression evaluates to an array. (4:13 - 4:15)
+   3 |           yield delete
+   4 |             arr[0];
+     |             ^^^ This expression evaluates to an array.
+   5 |         }
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-68 - 1]
+Diagnostic 1: noArrayDelete (3:18 - 3:23)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         function f(arr: number[]) {
+   3 |           return delete
+     |                  ~~~~~~
+   4 |             (arr[0]);
+  Label: This expression evaluates to an array. (4:14 - 4:16)
+   3 |           return delete
+   4 |             (arr[0]);
+     |              ^^^ This expression evaluates to an array.
+   5 |         }
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-69 - 1]
+Diagnostic 1: noArrayDelete (3:18 - 3:23)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         function f(arr: number[]) {
+   3 |           return delete arr[0];
+     |                  ~~~~~~
+   4 |         }
+  Label: This expression evaluates to an array. (3:25 - 3:27)
+   2 |         function f(arr: number[]) {
+   3 |           return delete arr[0];
+     |                         ^^^ This expression evaluates to an array.
+   4 |         }
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-70 - 1]
+Diagnostic 1: noArrayDelete (3:19 - 3:24)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         function f(arr: number[]) {
+   3 |           return (delete
+     |                   ~~~~~~
+   4 |             arr[0]);
+  Label: This expression evaluates to an array. (4:13 - 4:15)
+   3 |           return (delete
+   4 |             arr[0]);
+     |             ^^^ This expression evaluates to an array.
+   5 |         }
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-71 - 1]
+Diagnostic 1: noArrayDelete (3:9 - 3:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         declare const a: readonly number[];
+   3 |         delete a[0];
+     |         ~~~~~~
+   4 |       
+  Label: This expression evaluates to an array. (3:16 - 3:16)
+   2 |         declare const a: readonly number[];
+   3 |         delete a[0];
+     |                ^ This expression evaluates to an array.
+   4 |       
+---
+
+[TestNoArrayDelete/invalid-72 - 1]
+Diagnostic 1: noArrayDelete (3:9 - 3:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         declare const a: readonly number[] & { [n: number]: number };
+   3 |         delete a[0];
+     |         ~~~~~~
+   4 |       
+  Label: This expression evaluates to an array. (3:16 - 3:16)
+   2 |         declare const a: readonly number[] & { [n: number]: number };
+   3 |         delete a[0];
+     |                ^ This expression evaluates to an array.
+   4 |       
+---
+
+[TestNoArrayDelete/invalid-73 - 1]
+Diagnostic 1: noArrayDelete (3:9 - 3:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         declare const a: readonly number[] & { [n: number]: number; splice: number };
+   3 |         delete a[0];
+     |         ~~~~~~
+   4 |       
+  Label: This expression evaluates to an array. (3:16 - 3:16)
+   2 |         declare const a: readonly number[] & { [n: number]: number; splice: number };
+   3 |         delete a[0];
+     |                ^ This expression evaluates to an array.
+   4 |       
+---
+
+[TestNoArrayDelete/invalid-74 - 1]
+Diagnostic 1: noArrayDelete (3:9 - 3:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         declare const a: number[] | readonly string[];
+   3 |         delete a[0];
+     |         ~~~~~~
+   4 |       
+  Label: This expression evaluates to an array. (3:16 - 3:16)
+   2 |         declare const a: number[] | readonly string[];
+   3 |         delete a[0];
+     |                ^ This expression evaluates to an array.
+   4 |       
+---
+
+[TestNoArrayDelete/invalid-75 - 1]
+Diagnostic 1: noArrayDelete (3:11 - 3:16)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         function deleteConstrained<T extends number[] & { tag: 1 }, U extends number[] | string[]>(a: T, b: U) {
+   3 |           delete a[0];
+     |           ~~~~~~
+   4 |           delete b[0];
+  Label: This expression evaluates to an array. (3:18 - 3:18)
+   2 |         function deleteConstrained<T extends number[] & { tag: 1 }, U extends number[] | string[]>(a: T, b: U) {
+   3 |           delete a[0];
+     |                  ^ This expression evaluates to an array.
+   4 |           delete b[0];
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+
+Diagnostic 2: noArrayDelete (4:11 - 4:16)
+Message: Using the `delete` operator with an array expression is unsafe.
+   3 |           delete a[0];
+   4 |           delete b[0];
+     |           ~~~~~~
+   5 |         }
+  Label: This expression evaluates to an array. (4:18 - 4:18)
+   3 |           delete a[0];
+   4 |           delete b[0];
+     |                  ^ This expression evaluates to an array.
+   5 |         }
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-76 - 1]
+Diagnostic 1: noArrayDelete (3:9 - 3:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         declare const a: number[] & { '4294967294'?: string };
+   3 |         delete a['4294967294'];
+     |         ~~~~~~
+   4 |       
+  Label: This expression evaluates to an array. (3:16 - 3:16)
+   2 |         declare const a: number[] & { '4294967294'?: string };
+   3 |         delete a['4294967294'];
+     |                ^ This expression evaluates to an array.
+   4 |       
+---
+
+[TestNoArrayDelete/invalid-77 - 1]
+Diagnostic 1: noArrayDelete (4:9 - 4:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   3 |         declare const k: string;
+   4 |         delete a[k];
+     |         ~~~~~~
+   5 |       
+  Label: This expression evaluates to an array. (4:16 - 4:16)
+   3 |         declare const k: string;
+   4 |         delete a[k];
+     |                ^ This expression evaluates to an array.
+   5 |       
+---
+
+[TestNoArrayDelete/invalid-78 - 1]
+Diagnostic 1: noArrayDelete (4:9 - 4:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   3 |         declare const k: number & { __brand: 1 };
+   4 |         delete a[k];
+     |         ~~~~~~
+   5 |       
+  Label: This expression evaluates to an array. (4:16 - 4:16)
+   3 |         declare const k: number & { __brand: 1 };
+   4 |         delete a[k];
+     |                ^ This expression evaluates to an array.
+   5 |       
+  Suggestion 1: [useSplice] Use `array.splice()` instead.
+---
+
+[TestNoArrayDelete/invalid-79 - 1]
+Diagnostic 1: noArrayDelete (4:9 - 4:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   3 |         declare const k: '0' & { __brand: 1 };
+   4 |         delete a[k];
+     |         ~~~~~~
+   5 |       
+  Label: This expression evaluates to an array. (4:16 - 4:16)
+   3 |         declare const k: '0' & { __brand: 1 };
+   4 |         delete a[k];
+     |                ^ This expression evaluates to an array.
+   5 |       
+---
+
+[TestNoArrayDelete/invalid-80 - 1]
+Diagnostic 1: noArrayDelete (5:9 - 5:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   4 |         declare const k2: `4294967294${string}`;
+   5 |         delete a[k1];
+     |         ~~~~~~
+   6 |         delete a[k2];
+  Label: This expression evaluates to an array. (5:16 - 5:16)
+   4 |         declare const k2: `4294967294${string}`;
+   5 |         delete a[k1];
+     |                ^ This expression evaluates to an array.
+   6 |         delete a[k2];
+
+Diagnostic 2: noArrayDelete (6:9 - 6:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   5 |         delete a[k1];
+   6 |         delete a[k2];
+     |         ~~~~~~
+   7 |       
+  Label: This expression evaluates to an array. (6:16 - 6:16)
+   5 |         delete a[k1];
+   6 |         delete a[k2];
+     |                ^ This expression evaluates to an array.
+   7 |       
+---
+
+[TestNoArrayDelete/invalid-81 - 1]
+Diagnostic 1: noArrayDelete (6:9 - 6:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   5 |         declare const a: number[] & Record<string, unknown>;
+   6 |         delete a[Keys.Zero];
+     |         ~~~~~~
+   7 |       
+  Label: This expression evaluates to an array. (6:16 - 6:16)
+   5 |         declare const a: number[] & Record<string, unknown>;
+   6 |         delete a[Keys.Zero];
+     |                ^ This expression evaluates to an array.
+   7 |       
+---
+
+[TestNoArrayDelete/invalid-82 - 1]
+Diagnostic 1: noArrayDelete (3:9 - 3:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   2 |         declare const a: number[];
+   3 |         delete a[0n];
+     |         ~~~~~~
+   4 |         delete a[4294967294n];
+  Label: This expression evaluates to an array. (3:16 - 3:16)
+   2 |         declare const a: number[];
+   3 |         delete a[0n];
+     |                ^ This expression evaluates to an array.
+   4 |         delete a[4294967294n];
+
+Diagnostic 2: noArrayDelete (4:9 - 4:14)
+Message: Using the `delete` operator with an array expression is unsafe.
+   3 |         delete a[0n];
+   4 |         delete a[4294967294n];
+     |         ~~~~~~
+   5 |       
+  Label: This expression evaluates to an array. (4:16 - 4:16)
+   3 |         delete a[0n];
+   4 |         delete a[4294967294n];
+     |                ^ This expression evaluates to an array.
+   5 |       
+---

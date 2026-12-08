@@ -101,6 +101,111 @@ interface Table {
 }
 declare function update<T extends Table>(values: Partial<T['row']>): void;
     `},
+		{Code: `
+interface Empty<T> {}
+type Alias = Empty<string>;
+    `},
+		{Code: `
+class Phantom<T> {}
+type Alias = Phantom<string>;
+    `},
+		{Code: `
+interface Empty<T> {}
+type Union = Empty<number> | string;
+    `},
+		{Code: `
+interface Empty<T> {}
+interface Derived<T> extends Empty<T> {}
+type Alias = Derived<string>;
+    `},
+		{Code: `
+interface Empty<T = string> {}
+type Both = Empty & Empty;
+    `},
+		{Code: `
+interface Empty<T> {}
+type NonNull = Exclude<Empty<string> | null, null>;
+    `},
+		{Code: `
+interface Empty<T> {}
+type Data = { a: string };
+type Combined = Empty<string> & Omit<Data, 'a'>;
+    `},
+		{Code: `
+type Data = { a: string };
+type Result = (Omit<Data, 'a'> & Omit<Data, 'a'>) & { b: number };
+    `},
+		{Code: `
+type Data = { a: string };
+type Result = (Omit<Data, 'a'> | { c: number }) & { b: number };
+    `},
+		{Code: `
+type Data = { a: string };
+type Result = ((Omit<Data, 'a'> & Omit<Data, 'a'>) | { c: number }) & { b: number };
+    `},
+		{Code: `
+type Result = Record<never, string> & { b: number };
+    `},
+		{Code: `
+type Result = Exclude<unknown, never>;
+    `},
+		{Code: `
+type Result = Exclude<any, never>;
+    `},
+		{Code: `
+type Data = { a: string };
+type Result = Omit<Data, 'a'> & any;
+    `},
+		{Code: `
+type Data = { a: string };
+type Result = Omit<Data, 'a'> & never;
+    `},
+		{Code: `
+type Marker = ThisType<{ a: number }>;
+    `},
+		{Code: `
+interface Empty<T> {}
+type Alias<T> = Empty<T>;
+type Result = Alias<string>;
+    `},
+		{Code: `
+const Phantom = class<T> {};
+type Result = InstanceType<typeof Phantom>;
+    `},
+		{Code: `
+interface Empty<T> {}
+namespace Empty {
+  export const value = 1;
+}
+type Result = Empty<string>;
+    `},
+		{Code: `
+type Data = { a: string };
+interface Foo<T> extends Omit<Data, 'a'> {}
+type Result = Foo<string>;
+    `},
+		{Code: `
+interface Empty<T> {}
+type Result = Empty<string> & Empty<number>;
+    `},
+		{Code: `
+interface Table {
+  row: {};
+  col: {};
+}
+declare function update<T extends Table>(
+  values: Partial<T['row']> & Partial<T['col']>,
+): void;
+    `},
+		{Code: `
+type Data = { a: string };
+type Result = Omit<Data, 'a'> & (string & {});
+    `},
+		{Code: `
+interface Box<T> {}
+type Data = { a: string };
+type Result = Box<Omit<Data, 'a'> & { b: number }>;
+    `},
 	}, []rule_tester.InvalidTestCase{
 		{Code: `
 type Data = { name: string; num: number };
@@ -150,5 +255,101 @@ type Unexpected = Omit<Data, 'a'> & Omit<Data, 'a'>;
 		{Code: `
 declare function pickNone<T>(value: Pick<T, never>): void;
       `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noGeneratedEmptyObjectType", Column: 37, EndColumn: 51, EndLine: 2, Line: 2}}},
+		{Code: `
+type GenericEmpty<T> = Omit<{ a: T }, 'a'>;
+type Unexpected = GenericEmpty<string>;
+      `, Errors: []rule_tester.InvalidTestCaseError{
+			{MessageId: "noGeneratedEmptyObjectType", Column: 24, EndColumn: 43, EndLine: 2, Line: 2},
+			{MessageId: "noGeneratedEmptyObjectType", Column: 19, EndColumn: 39, EndLine: 3, Line: 3},
+		}},
+		{Code: `
+type GenericOmit<T, K extends keyof T> = Omit<T, K>;
+type Unexpected = GenericOmit<{ a: string }, 'a'>;
+      `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noGeneratedEmptyObjectType", Column: 19, EndColumn: 50, EndLine: 3, Line: 3}}},
+		{Code: `
+type Data1 = { a: string };
+type Data2 = { b: number };
+type Unexpected = Omit<Data1, 'a'> & Omit<Data2, 'b'>;
+      `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noGeneratedEmptyObjectType", Column: 19, EndColumn: 54, EndLine: 4, Line: 4}}},
+		{Code: `
+interface Box<T> {}
+type Data = { a: string };
+type Unexpected = Box<Omit<Data, 'a'>>;
+      `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noGeneratedEmptyObjectType", Column: 23, EndColumn: 38, EndLine: 4, Line: 4}}},
+		{Code: `
+type Data = { a: string };
+type Unexpected = (Omit<Data, 'a'> & Omit<Data, 'a'>) & Omit<Data, 'a'>;
+      `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noGeneratedEmptyObjectType", Column: 19, EndColumn: 72, EndLine: 3, Line: 3}}},
+		{Code: `
+type Data = { a: string };
+type Unexpected = Omit<Data, 'a'> & (Omit<Data, 'a'> & Omit<Data, 'a'>);
+      `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noGeneratedEmptyObjectType", Column: 19, EndColumn: 72, EndLine: 3, Line: 3}}},
+		{Code: `
+type Data = { a: string };
+type Unexpected = (Omit<Data, 'a'> | { c: number });
+      `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noGeneratedEmptyObjectType", Column: 20, EndColumn: 35, EndLine: 3, Line: 3}}},
+		{Code: `
+type Data = { a: string };
+type Unexpected = ((Omit<Data, 'a'>));
+      `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noGeneratedEmptyObjectType", Column: 21, EndColumn: 36, EndLine: 3, Line: 3}}},
+		{Code: `
+type Data = { a: string };
+type Unexpected = (Omit<Data, 'a'> | { c: number }) & Omit<Data, 'a'>;
+      `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noGeneratedEmptyObjectType", Column: 19, EndColumn: 70, EndLine: 3, Line: 3}}},
+		{Code: `
+type Data = { a: string };
+type Unexpected = (Omit<Data, 'a'> | number) & (Omit<Data, 'a'> | string);
+      `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noGeneratedEmptyObjectType", Column: 19, EndColumn: 74, EndLine: 3, Line: 3}}},
+		{Code: `
+type Data = { a: string };
+type Unexpected = (Omit<Data, 'a'> | { c: number }) & Record<never, string>;
+      `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noGeneratedEmptyObjectType", Column: 19, EndColumn: 76, EndLine: 3, Line: 3}}},
+		{Code: `
+type Data = { a: string };
+type Unexpected = (Omit<Data, 'a'> & Omit<Data, 'a'>) | { b: number };
+      `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noGeneratedEmptyObjectType", Column: 20, EndColumn: 53, EndLine: 3, Line: 3}}},
+		{Code: `
+type Data = { a: string };
+type Unexpected = Array<Omit<Data, 'a'>> & { b: number };
+      `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noGeneratedEmptyObjectType", Column: 25, EndColumn: 40, EndLine: 3, Line: 3}}},
+		{Code: `
+interface Empty<T> {}
+type Unexpected = Partial<Empty<string>>;
+      `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noGeneratedEmptyObjectType", Column: 19, EndColumn: 41, EndLine: 3, Line: 3}}},
+		{Code: `
+interface Empty<T> {}
+type Unexpected = Readonly<Empty<string>>;
+      `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noGeneratedEmptyObjectType", Column: 19, EndColumn: 42, EndLine: 3, Line: 3}}},
+		{Code: `
+type Data = { a: string };
+type Unexpected = Omit<Data, 'a'> & unknown;
+      `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noGeneratedEmptyObjectType", Column: 19, EndColumn: 44, EndLine: 3, Line: 3}}},
+		{Code: `
+type Data1 = { a: string };
+type Data2 = { b: number };
+type Unexpected = (Omit<Data1, 'a'> | Omit<Data2, 'b'>) & unknown;
+      `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noGeneratedEmptyObjectType", Column: 19, EndColumn: 66, EndLine: 4, Line: 4}}},
+		{Code: `
+type Data = { a: string };
+type Unexpected =
+  | ((Omit<Data, 'a'> | { c: number }) & { b: number })
+  | Omit<Data, 'a'>;
+      `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noGeneratedEmptyObjectType", Column: 5, EndColumn: 20, EndLine: 5, Line: 5}}},
+		{Code: `
+declare function pickNone<T, U>(value: Pick<T, never> & Pick<U, never>): void;
+      `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noGeneratedEmptyObjectType", Column: 40, EndColumn: 71, EndLine: 2, Line: 2}}},
+		{Code: `
+type Data = { a: string };
+type Unexpected = [Omit<Data, 'a'>] & [unknown];
+      `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noGeneratedEmptyObjectType", Column: 20, EndColumn: 35, EndLine: 3, Line: 3}}},
+		{Code: `
+type Data = { a: string };
+type Unexpected = ((x: Omit<Data, 'a'>) => void) & { b: number };
+      `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noGeneratedEmptyObjectType", Column: 24, EndColumn: 39, EndLine: 3, Line: 3}}},
+		{Code: `
+interface Box<T> {}
+type Data = { a: string };
+type Unexpected = Box<Omit<Data, 'a'> & Omit<Data, 'a'>>;
+      `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noGeneratedEmptyObjectType", Column: 23, EndColumn: 56, EndLine: 4, Line: 4}}},
 	})
 }
