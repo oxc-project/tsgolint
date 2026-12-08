@@ -4650,6 +4650,47 @@ x?.s && x.s.t && x.s.t.length;`},
 		},
 	)
 
+	// https://github.com/oxc-project/oxc/issues/29385
+	// A plain tail of an OR chain is true for any truthy value, but inside an optional chain
+	// it is falsy when the base is nullish, so it has to stay outside the replacement.
+	declaration := "declare const foo: { bar?: { baz?: string } } | undefined;\n"
+	anyDeclaration := "declare const a: any;\n"
+	// A map keeps the other options at their defaults: a struct literal would also turn every check* option off.
+	unsafeFixes := map[string]any{"allowPotentiallyUnsafeFixesThatModifyTheReturnTypeIKnowWhatImDoing": true}
+	for _, options := range []any{nil, unsafeFixes} {
+		for _, expression := range []string{
+			"foo == null || foo.bar;",
+			"foo === undefined || foo.bar;",
+			"foo == null || foo.bar.baz;",
+			"foo.bar == null || foo.bar.baz;",
+			"!foo.bar || foo.bar.baz;",
+		} {
+			validCases = append(validCases, rule_tester.ValidTestCase{Code: declaration + expression, Options: options})
+		}
+		// An `any` operand turns the suggestion into a fix, so a rewrite here would silently invert the result.
+		for _, expression := range []string{
+			`!a.v || a.v.includes("x");`,
+			`a.v == null || a.v.includes("x");`,
+		} {
+			validCases = append(validCases, rule_tester.ValidTestCase{Code: anyDeclaration + expression, Options: options})
+		}
+	}
+	for _, options := range []any{nil, unsafeFixes} {
+		for _, c := range [][2]string{
+			{declaration + "foo == null || foo.bar == null || foo.bar.baz;", declaration + "foo?.bar == null || foo.bar.baz;"},
+			{declaration + "foo == null || foo.bar == null || foo.bar;", declaration + "foo?.bar == null || foo.bar;"},
+			{declaration + "!foo || !foo.bar || foo.bar.baz;", declaration + "!foo?.bar || foo.bar.baz;"},
+			{anyDeclaration + `!a || !a.v || a.v.includes("x");`, anyDeclaration + `!a?.v || a.v.includes("x");`},
+		} {
+			invalidCases = append(invalidCases, rule_tester.InvalidTestCase{
+				Code:    c[0],
+				Output:  []string{c[1]},
+				Options: options,
+				Errors:  []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+			})
+		}
+	}
+
 	validCases = append(validCases,
 		rule_tester.ValidTestCase{Code: `declare const o: { lockfile?: { kind: string } } | undefined; o === undefined || o.lockfile?.kind !== "x";`},
 		rule_tester.ValidTestCase{Code: `declare const o: { lockfile?: { kind: string } } | undefined; !o || o.lockfile?.kind !== "x";`},
