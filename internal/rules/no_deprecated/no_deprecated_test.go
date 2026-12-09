@@ -667,6 +667,395 @@ obj[key];
 obj[(key)];
       `,
 		},
+		// Concise arrow function parameters remain declarations (#1582)
+		{
+			Code: `
+const f = (/** @deprecated */ dep: number) => 1;
+      `,
+		},
+		{
+			Code: `
+/** @deprecated */
+const dep = 1;
+const f = (dep: number) => dep;
+      `,
+		},
+		{
+			Code: `
+/** @deprecated */
+const dep = 1;
+const f = (dep) => dep;
+      `,
+		},
+		{
+			Code: `
+/** @deprecated */
+const dep = 1;
+const f = ({ dep }: { dep: number }) => dep;
+      `,
+		},
+		{
+			Code: `
+/** @deprecated */
+class Dep {}
+const f = () => class {};
+const g = () => class Dep {};
+      `,
+		},
+		// Destructuring defaults and rest bindings are not property reads (#1583)
+		{
+			Code: `
+declare const obj2: {
+  ok?: number;
+  /** @deprecated */
+  def?: number;
+};
+const def = 1;
+const { ok = def } = obj2;
+      `,
+		},
+		{
+			Code: `
+declare const arr: number[] & {
+  /** @deprecated */
+  d?: number;
+  /** @deprecated */
+  rest?: number;
+};
+const d = 1;
+const [x = d, ...rest] = arr;
+      `,
+		},
+		{
+			Code: `
+declare const obj: {
+  ok: number;
+  /** @deprecated */
+  rest: number;
+};
+const { ok, ...rest } = obj;
+      `,
+		},
+		{
+			Code: `
+declare const obj: { a: number };
+/** @deprecated */
+const { a: local } = obj;
+      `,
+		},
+		{
+			Code: `
+declare const arr: number[];
+/** @deprecated */
+const [x] = arr;
+      `,
+		},
+		{
+			Code: `
+declare const obj: { ok: number; extra: number };
+/** @deprecated */
+const { ok, ...rest } = obj;
+      `,
+		},
+		{
+			Code: `
+declare const obj: { a: number };
+/** @deprecated */
+const { a } = obj;
+      `,
+		},
+		{
+			Code: `
+declare const obj: {
+  a?: number;
+  /** @deprecated */
+  local?: number;
+  /** @deprecated */
+  fallback?: number;
+};
+const key = 'a';
+const fallback = 1;
+const { [key]: local = fallback } = obj;
+      `,
+		},
+		{
+			Code: `
+declare const obj: {
+  'a'?: number;
+  /** @deprecated */
+  local?: number;
+  /** @deprecated */
+  fallback?: number;
+};
+const fallback = 1;
+const { 'a': local = fallback } = obj;
+      `,
+		},
+		{
+			Code: `
+interface Obj {
+  ok?: number;
+  /** @deprecated */
+  def?: number;
+}
+const def = 1;
+function f({ ok = def }: Obj) {
+  return ok;
+}
+      `,
+		},
+		{
+			Code: `
+const fallback = 'x';
+try {} catch ({ message: msg = fallback }: any) {
+  void msg;
+}
+      `,
+		},
+		// Private identifier in-check with allow (#1584)
+		{
+			Code: `
+class C {
+  /** @deprecated */
+  #secret = 1;
+  m() {
+    return #secret in this;
+  }
+}
+      `,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow": [{"from": "file", "name": "secret"}]}`),
+		},
+		// Element access calling non-deprecated overloads and respecting allow (#1585)
+		{
+			Code: `
+declare const obj: {
+  /** @deprecated */
+  fn(x: string): void;
+  fn(x: number): void;
+};
+const key = 'fn';
+obj['fn'](1);
+(obj['fn'])(1);
+obj[key](1);
+      `,
+		},
+		{
+			Code: `
+interface Obj {
+  /** @deprecated */
+  fn?(x: string): void;
+  fn?(x: number): void;
+}
+declare const obj: Obj | undefined;
+obj?.['fn']?.(1);
+      `,
+		},
+		{
+			Code: `
+class C {
+  /** @deprecated */
+  constructor(x: string);
+  constructor(x: number);
+  constructor(x: string | number) {}
+}
+const obj = { C };
+new obj['C'](1);
+new (obj['C'])(1);
+      `,
+		},
+		{
+			Code: `
+declare const obj: {
+  /** @deprecated */
+  tag(strings: TemplateStringsArray, x: string): void;
+  tag(strings: TemplateStringsArray, x: number): void;
+};
+obj['tag']` + "`${1}`" + `;
+      `,
+		},
+		{
+			Code: `
+interface A {
+  /** @deprecated */
+  fn(x: string): void;
+  fn(x: number): void;
+}
+interface B {
+  fn(x: number): void;
+}
+declare const obj: A | B;
+obj['fn'](1);
+      `,
+		},
+		{
+			Code: `
+declare const obj: {
+  cb: {
+    /** @deprecated */
+    (x: string): void;
+    (x: number): void;
+  };
+};
+obj['cb'](1);
+      `,
+		},
+		{
+			Code: `
+interface Fn {
+  /** @deprecated */
+  (x: string): void;
+  (x: number): void;
+}
+declare const dict: Record<string, Fn>;
+dict['k'](1);
+      `,
+		},
+		{
+			Code: `
+interface Fn {
+  /** @deprecated */
+  (x: string): void;
+  (x: number): void;
+}
+declare const dict: Record<string, Fn>;
+dict['k']('x');
+      `,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow": ["k"]}`),
+		},
+		{
+			Code: `
+interface Fn {
+  /** @deprecated */
+  (x: string): void;
+  (x: number): void;
+}
+declare const dict: Record<string, Fn>;
+dict['k']('x');
+      `,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow": [{"from": "file", "name": "Fn"}]}`),
+		},
+		{
+			Code: `
+interface Obj {
+  /** @deprecated */
+  fn(x: string): void;
+  fn(x: number): void;
+}
+declare const obj: undefined | Obj;
+obj?.['fn']('x');
+      `,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow": [{"from": "file", "name": "Obj"}]}`),
+		},
+		{
+			Code: `
+interface Obj {
+  /** @deprecated */
+  fn(x: string): void;
+  fn(x: number): void;
+}
+declare const obj: undefined | Obj;
+obj?.['fn']('x');
+      `,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow": [{"from": "file", "name": "fn"}]}`),
+		},
+		{
+			Code: `
+import * as imported from './deprecated';
+imported['deprecatedFunctionWithOverloads']();
+      `,
+		},
+		{
+			Code: `
+interface Foo {
+  /** @deprecated */
+  bar: number;
+}
+declare const f: Foo;
+const key = 'bar';
+f['bar'];
+f[key];
+      `,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow": [{"from": "file", "name": "bar"}]}`),
+		},
+		{
+			Code: `
+interface Foo {
+  /** @deprecated */
+  bar: number;
+}
+declare const f: Foo;
+f['bar'];
+      `,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow": ["bar"]}`),
+		},
+		{
+			Code: `
+interface BarType {
+  value: number;
+}
+interface Foo {
+  /** @deprecated */
+  bar: BarType;
+}
+declare const f: Foo;
+f['bar'];
+      `,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow": [{"from": "file", "name": "BarType"}]}`),
+		},
+		{
+			Code: `
+declare const obj: {
+  /** @deprecated */
+  fn(x: string): void;
+  fn(x: number): void;
+};
+obj['fn']('x');
+      `,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow": [{"from": "file", "name": "fn"}]}`),
+		},
+		{
+			Code: `
+declare module 'my-pkg' {
+  export interface Foo {
+    /** @deprecated */
+    bar: number;
+  }
+}
+import type { Foo } from 'my-pkg';
+declare const f: Foo;
+f['bar'];
+      `,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow": [{"from": "package", "package": "my-pkg", "name": "bar"}]}`),
+		},
+		{
+			Code: `
+'abc'['substr'](0, 1);
+      `,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow": [{"from": "lib", "name": "substr"}]}`),
+		},
+		{
+			Code: `
+import type { Foo } from './element-access-allow';
+declare const f: Foo;
+f['bar'];
+      `,
+			Files: map[string]string{
+				"element-access-allow.ts": "export interface Foo {\n  /** @deprecated */\n  bar: number;\n}\n",
+			},
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow": [{"from": "file", "path": "./element-access-allow.ts", "name": "bar"}]}`),
+		},
+		{
+			Code: `
+import * as barrel from './element-access-barrel';
+barrel['fn']();
+barrel['val'];
+      `,
+			Files: map[string]string{
+				"element-access-origin.ts": "/** @deprecated */\nexport function fn() {}\n/** @deprecated */\nexport const val = 1;\n",
+				"element-access-barrel.ts": "export { fn, val } from './element-access-origin';\n",
+			},
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow": [{"from": "file", "path": "./element-access-origin.ts", "name": ["fn", "val"]}]}`),
+		},
 		{
 			Code: `
 type Part =
@@ -3341,6 +3730,579 @@ obj[key];
 				{MessageId: "deprecated", Line: 8, Column: 5},
 			},
 		},
+		// Concise arrow function returning a bare deprecated identifier (#1582)
+		{
+			Code: `
+/** @deprecated */
+const dep = 1;
+const f = () => dep;
+const g = async () => dep;
+const h = () => (dep);
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 4, Column: 17, EndColumn: 20},
+				{MessageId: "deprecated", Line: 5, Column: 23, EndColumn: 26},
+				{MessageId: "deprecated", Line: 6, Column: 18, EndColumn: 21},
+			},
+		},
+		{
+			Code: `
+declare const obj: {
+  /** @deprecated */
+  dep: number;
+};
+const f = () => obj.dep;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 6, Column: 21, EndColumn: 24},
+			},
+		},
+		{
+			Code: `
+interface P {
+  /** @deprecated */
+  dep: number;
+}
+const f = ({ dep }: P) => dep;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 6, Column: 14, EndColumn: 17},
+			},
+		},
+		{
+			Code: `
+const f = (/** @deprecated */ dep: number) => dep;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 2, Column: 47, EndColumn: 50},
+			},
+		},
+		{
+			Code: `
+/** @deprecated */
+const dep = 1;
+const f = (x = dep) => x;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 4, Column: 16, EndColumn: 19},
+			},
+		},
+		// Destructuring rename, defaults, and nested patterns (#1583)
+		{
+			Code: `
+declare const obj1: {
+  /** @deprecated */
+  a?: number;
+  /** @deprecated */
+  local?: number;
+  /** @deprecated */
+  fallback?: number;
+};
+const fallback = 1;
+const { a: local = fallback } = obj1;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 11, Column: 9, EndColumn: 10},
+			},
+		},
+		{
+			Code: `
+declare const obj1: {
+  /** @deprecated */
+  a?: number;
+};
+const { a: local } = obj1;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 6, Column: 9, EndColumn: 10},
+			},
+		},
+		{
+			Code: `
+interface Obj {
+  /** @deprecated */
+  a?: number;
+}
+const fallback = 1;
+function f({ a: local = fallback }: Obj) {
+  return local;
+}
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 7, Column: 14, EndColumn: 15},
+			},
+		},
+		{
+			Code: `
+declare const obj: {
+  ok?: number;
+};
+/** @deprecated */
+const deprecatedFallback = 1;
+const { ok = deprecatedFallback } = obj;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 7, Column: 14, EndColumn: 32},
+			},
+		},
+		{
+			Code: `
+declare const obj: {
+  /** @deprecated */
+  a?: number;
+};
+/** @deprecated */
+const deprecatedFallback = 1;
+const { a = deprecatedFallback } = obj;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 8, Column: 9, EndColumn: 10},
+				{MessageId: "deprecated", Line: 8, Column: 13, EndColumn: 31},
+			},
+		},
+		{
+			Code: `
+declare const obj: {
+  /** @deprecated */
+  a?: number;
+};
+/** @deprecated */
+const deprecatedFallback = 1;
+const { a: local = deprecatedFallback } = obj;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 8, Column: 9, EndColumn: 10},
+				{MessageId: "deprecated", Line: 8, Column: 20, EndColumn: 38},
+			},
+		},
+		{
+			Code: `
+declare const arr: number[];
+/** @deprecated */
+const deprecatedFallback = 1;
+const [x = deprecatedFallback] = arr;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 5, Column: 12, EndColumn: 30},
+			},
+		},
+		{
+			Code: `
+declare const obj: {
+  /** @deprecated */
+  a: {
+    /** @deprecated */
+    b: number;
+  };
+};
+const { a: { b } } = obj;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 9, Column: 9, EndColumn: 10},
+				{MessageId: "deprecated", Line: 9, Column: 14, EndColumn: 15},
+			},
+		},
+		{
+			Code: `
+declare const obj: {
+  /** @deprecated */
+  a?: {
+    /** @deprecated */
+    b?: number;
+  };
+};
+const defaultA = { b: 1 };
+const fallback = 2;
+const { a: { b: localB = fallback } = defaultA } = obj;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 11, Column: 9, EndColumn: 10},
+				{MessageId: "deprecated", Line: 11, Column: 14, EndColumn: 15},
+			},
+		},
+		{
+			Code: `
+declare const obj: {
+  a?: {
+    /** @deprecated */
+    b?: number;
+  };
+};
+const { a: { b } = {} } = obj;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 8, Column: 14, EndColumn: 15},
+			},
+		},
+		{
+			Code: `
+declare const obj: { a?: number };
+/** @deprecated */
+const deprecatedFallback = 1;
+const { a: local = deprecatedFallback } = obj;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 5, Column: 20, EndColumn: 38},
+			},
+		},
+		{
+			Code: `
+declare const obj: { a?: number };
+/** @deprecated */
+const deprecatedKey = 'a';
+/** @deprecated */
+const deprecatedFallback = 1;
+const { [deprecatedKey]: local = deprecatedFallback } = obj;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 7, Column: 10, EndColumn: 23},
+				{MessageId: "deprecated", Line: 7, Column: 34, EndColumn: 52},
+			},
+		},
+		{
+			Code: `
+declare const obj: { 'a'?: number };
+/** @deprecated */
+const deprecatedFallback = 1;
+const { 'a': local = deprecatedFallback } = obj;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 5, Column: 22, EndColumn: 40},
+			},
+		},
+		{
+			Code: `
+interface Item {
+  /** @deprecated */
+  a?: number;
+  /** @deprecated */
+  local?: number;
+  /** @deprecated */
+  fallback?: number;
+}
+declare const items: Item[];
+const fallback = 1;
+for (const { a: local = fallback } of items) {
+  void local;
+}
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 12, Column: 14, EndColumn: 15},
+			},
+		},
+		{
+			Code: `
+/** @deprecated */
+const deprecatedFallback = 'x';
+try {} catch ({ message: msg = deprecatedFallback }: any) {
+  void msg;
+}
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 4, Column: 32, EndColumn: 50},
+			},
+		},
+		{
+			Code: `
+declare const obj: { a: number };
+/** @deprecated */
+const { a: local } = obj;
+void local;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 5, Column: 6, EndColumn: 11},
+			},
+		},
+		{
+			Code: `
+declare const arr: number[];
+/** @deprecated */
+const [x] = arr;
+void x;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 5, Column: 6, EndColumn: 7},
+			},
+		},
+		{
+			Code: `
+declare const obj: { ok: number; extra: number };
+/** @deprecated */
+const { ok, ...rest } = obj;
+void rest;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 5, Column: 6, EndColumn: 10},
+			},
+		},
+		{
+			Code: `
+declare const obj: {
+  /** @deprecated */
+  a: number;
+  b: number;
+};
+/** @deprecated */
+const { a, b } = obj;
+void a;
+void b;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 8, Column: 9, EndColumn: 10},
+				{MessageId: "deprecated", Line: 9, Column: 6, EndColumn: 7},
+				{MessageId: "deprecated", Line: 10, Column: 6, EndColumn: 7},
+			},
+		},
+		{
+			Code: `
+async function probe() {
+  const { val } = await import('./destructure-barrel');
+  void val;
+}
+      `,
+			Files: map[string]string{
+				"destructure-origin.ts": "/** @deprecated */\nexport const val = 1;\n",
+				"destructure-barrel.ts": "export { val } from './destructure-origin';\n",
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 3, Column: 11, EndColumn: 14},
+			},
+		},
+		// Private identifiers render with a single # (#1584)
+		{
+			Code: `
+class C {
+  /** @deprecated */
+  #secret = 1;
+  /** @deprecated Use #other. */
+  #old() {}
+  /** @deprecated */
+  get #val() {
+    return 1;
+  }
+  set #val(v: number) {}
+  m() {
+    this.#old();
+    this.#val = this.#val;
+    if (#secret in this) {
+      return this.#secret;
+    }
+    return 0;
+  }
+}
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 13, Column: 10, EndColumn: 14},
+				{MessageId: "deprecated", Line: 14, Column: 10, EndColumn: 14},
+				{MessageId: "deprecated", Line: 14, Column: 22, EndColumn: 26},
+				{MessageId: "deprecated", Line: 15, Column: 9, EndColumn: 16},
+				{MessageId: "deprecated", Line: 16, Column: 19, EndColumn: 26},
+			},
+		},
+		// Element access deprecated overloads and non-matching allow (#1585)
+		{
+			Code: `
+declare const obj: {
+  /** @deprecated */
+  fn(x: string): void;
+  fn(x: number): void;
+};
+const key = 'fn';
+obj['fn']('x');
+(obj['fn'])('x');
+obj[key]('x');
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 8, Column: 5, EndColumn: 9},
+				{MessageId: "deprecated", Line: 9, Column: 6, EndColumn: 10},
+				{MessageId: "deprecated", Line: 10, Column: 5, EndColumn: 8},
+			},
+		},
+		{
+			Code: `
+interface Obj {
+  /** @deprecated Use number overload. */
+  fn?(x: string): void;
+  fn?(x: number): void;
+}
+declare const obj: Obj | undefined;
+obj?.['fn']?.('x');
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 8, Column: 7, EndColumn: 11},
+			},
+		},
+		{
+			Code: `
+class C {
+  /** @deprecated */
+  constructor(x: string);
+  constructor(x: number);
+  constructor(x: string | number) {}
+}
+const obj = { C };
+new obj['C']('x');
+new (obj['C'])('x');
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 9, Column: 9, EndColumn: 12},
+				{MessageId: "deprecated", Line: 10, Column: 10, EndColumn: 13},
+			},
+		},
+		{
+			Code: `
+declare const obj: {
+  /** @deprecated */
+  tag(strings: TemplateStringsArray, x: string): void;
+  tag(strings: TemplateStringsArray, x: number): void;
+};
+obj['tag']` + "`${'x'}`" + `;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 7, Column: 5, EndColumn: 10},
+			},
+		},
+		{
+			Code: `
+declare const obj: {
+  /** @deprecated */
+  fn: (x: number) => void;
+};
+obj['fn'](1);
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 6, Column: 5, EndColumn: 9},
+			},
+		},
+		{
+			Code: `
+declare const obj: {
+  cb: {
+    /** @deprecated */
+    (x: string): void;
+    (x: number): void;
+  };
+};
+obj['cb']('x');
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 9, Column: 5, EndColumn: 9},
+			},
+		},
+		{
+			Code: `
+interface A {
+  /** @deprecated Reason A */
+  fn: (x: number) => void;
+}
+interface B {
+  /** @deprecated Reason B */
+  fn: (x: number) => void;
+}
+declare const obj: A | B;
+obj['fn'](1);
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 11, Column: 5, EndColumn: 9},
+			},
+		},
+		{
+			Code: `
+interface Fn {
+  /** @deprecated */
+  (x: string): void;
+  (x: number): void;
+}
+declare const dict: Record<string, Fn>;
+dict['k']('x');
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 8, Column: 6, EndColumn: 9},
+			},
+		},
+		{
+			Code: `
+interface Fn {
+  /** @deprecated */
+  (x: string): void;
+  (x: number): void;
+}
+declare const dict: Record<string, Fn>;
+dict['k']('x');
+      `,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow": [{"from": "file", "name": "k"}]}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 8, Column: 6, EndColumn: 9},
+			},
+		},
+		{
+			Code: `
+interface Fn {
+  /** @deprecated */
+  (x: string): void;
+  (x: number): void;
+}
+declare const dict: Record<string, Fn>;
+dict['k']('x');
+      `,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow": ["other"]}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 8, Column: 6, EndColumn: 9},
+			},
+		},
+		{
+			Code: `
+interface Foo {
+  /** @deprecated */
+  bar: number;
+}
+declare const f: Foo;
+f['bar'];
+      `,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow": [{"from": "file", "name": "other"}]}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 7, Column: 3, EndColumn: 8},
+			},
+		},
+		{
+			Code: `
+'abc'['substr'](0, 1);
+      `,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow": [{"from": "file", "name": "substr"}]}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 2, Column: 7, EndColumn: 15},
+			},
+		},
+		{
+			Code: `
+import type { Foo } from './element-access-allow';
+declare const f: Foo;
+f['bar'];
+      `,
+			Files: map[string]string{
+				"element-access-allow.ts": "export interface Foo {\n  /** @deprecated */\n  bar: number;\n}\n",
+			},
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow": [{"from": "file", "path": "./file.ts", "name": "bar"}]}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 4, Column: 3, EndColumn: 8},
+			},
+		},
+		{
+			Code: `
+import * as barrel from './element-access-barrel';
+barrel['fn']();
+barrel['val'];
+      `,
+			Files: map[string]string{
+				"element-access-origin.ts": "/** @deprecated */\nexport function fn() {}\n/** @deprecated */\nexport const val = 1;\n",
+				"element-access-barrel.ts": "export { fn, val } from './element-access-origin';\n",
+			},
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow": [{"from": "file", "path": "./element-access-barrel.ts", "name": ["fn", "val"]}]}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 3, Column: 8, EndColumn: 12},
+				{MessageId: "deprecated", Line: 4, Column: 8, EndColumn: 13},
+			},
+		},
 		{
 			Code: `
 type Part =
@@ -3534,7 +4496,7 @@ func TestNoDeprecatedDestructuredAllowanceSources(t *testing.T) {
   const { deprecatedValue: renamed } = await import('./deprecated');
 }`,
 			Files:   files,
-			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./deprecated.ts","name":["deprecatedValue","renamed"]}]}`),
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./deprecated.ts","name":"deprecatedValue"}]}`),
 		},
 	}, []rule_tester.InvalidTestCase{
 		{
