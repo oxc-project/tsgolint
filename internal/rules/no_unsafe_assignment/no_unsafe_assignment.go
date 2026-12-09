@@ -55,6 +55,13 @@ func buildUnsafeAssignmentMessage() rule.RuleMessage {
 	}
 }
 
+func buildUnsafeObjectPatternMessage(sender *checker.Type) rule.RuleMessage {
+	return rule.RuleMessage{
+		Id:          "unsafeObjectPattern",
+		Description: fmt.Sprintf("Unsafe object destructuring of a property with an %v value.", formatSenderType(sender)),
+	}
+}
+
 func buildAssignmentDiagnostic(
 	reportRange core.TextRange,
 	senderType string,
@@ -201,8 +208,7 @@ var NoUnsafeAssignmentRule = rule.Rule{
 
 				// check for the any type first so we can handle {x: {y: z}} = {x: any}
 				if utils.IsTypeAnyType(senderType) {
-					// TODO(port): why object reported with "array" message?
-					reportDestructure(propertyValue, senderType, diagnosticTypeText(ctx.TypeChecker, senderType), buildUnsafeArrayPatternFromTupleMessage(senderType))
+					reportDestructure(propertyValue, senderType, diagnosticTypeText(ctx.TypeChecker, senderType), buildUnsafeObjectPatternMessage(senderType))
 					return true
 				} else if ast.IsArrayBindingPattern(propertyValue) || ast.IsArrayLiteralExpression(propertyValue) {
 					return checkArrayDestructure(

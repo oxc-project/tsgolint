@@ -9,6 +9,7 @@ import (
 )
 
 func assignmentTest(
+	messageId string,
 	tests []struct {
 		code               string
 		col                int
@@ -27,7 +28,7 @@ func assignmentTest(
 						Column:    test.col + 6,
 						EndColumn: test.endCol + 6,
 						Line:      1,
-						MessageId: "unsafeArrayPatternFromTuple",
+						MessageId: messageId,
 					},
 				},
 			},
@@ -39,7 +40,7 @@ func assignmentTest(
 						Column:    test.col + 13,
 						EndColumn: test.endCol + 13,
 						Line:      1,
-						MessageId: "unsafeArrayPatternFromTuple",
+						MessageId: messageId,
 					},
 				},
 			},
@@ -53,7 +54,7 @@ func assignmentTest(
 						Column:    test.col + 1,
 						EndColumn: test.endCol + 1,
 						Line:      1,
-						MessageId: "unsafeArrayPatternFromTuple",
+						MessageId: messageId,
 					},
 				},
 			})
@@ -321,7 +322,7 @@ const {
       `,
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
-					MessageId: "unsafeArrayPatternFromTuple",
+					MessageId: "unsafeObjectPattern",
 				},
 				{
 					MessageId: "anyAssignment",
@@ -398,7 +399,7 @@ const [x] = [] as any[];
 			},
 		},
 	},
-		assignmentTest([]struct {
+		assignmentTest("unsafeArrayPatternFromTuple", []struct {
 			code               string
 			col                int
 			endCol             int
@@ -407,6 +408,13 @@ const [x] = [] as any[];
 			{"[x] = [1] as [any]", 2, 3, false},
 			{"[[[[x]]]] = [[[[1 as any]]]]", 5, 6, false},
 			{"[[[[x]]]] = [1 as any]", 2, 9, true},
+		}),
+		assignmentTest("unsafeObjectPattern", []struct {
+			code               string
+			col                int
+			endCol             int
+			skipAssignmentExpr bool
+		}{
 			{"[{x}] = [{x: 1}] as [{x: any}]", 3, 4, false},
 			{"[{['x']: x}] = [{['x']: 1}] as [{['x']: any}]", 10, 11, false},
 			{"[{[`x`]: x}] = [{[`x`]: 1}] as [{[`x`]: any}]", 10, 11, false},
@@ -451,7 +459,7 @@ const x = [...([] as any[])];
 				},
 			},
 		},
-		assignmentTest([]struct {
+		assignmentTest("unsafeObjectPattern", []struct {
 			code               string
 			col                int
 			endCol             int
@@ -460,6 +468,13 @@ const x = [...([] as any[])];
 			{"{x} = {x: 1} as {x: any}", 2, 3, false},
 			{"{x: y} = {x: 1} as {x: any}", 5, 6, false},
 			{"{x: {y}} = {x: {y: 1}} as {x: {y: any}}", 6, 7, false},
+		}),
+		assignmentTest("unsafeArrayPatternFromTuple", []struct {
+			code               string
+			col                int
+			endCol             int
+			skipAssignmentExpr bool
+		}{
 			{"{x: [y]} = {x: {y: 1}} as {x: [any]}", 6, 7, false},
 		}),
 
