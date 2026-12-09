@@ -92,6 +92,25 @@ func getReportedNodeName(node *ast.Node) string {
 	return node.Text()
 }
 
+// Mirrors TypeScript's Checker.isPossiblyDiscriminantValue so context-free type lookup
+// only runs on expressions that do not depend on their contextual type.
+func isPossiblyDiscriminantValue(node *ast.Node) bool {
+	if node == nil {
+		return false
+	}
+	switch node.Kind {
+	case ast.KindStringLiteral, ast.KindNumericLiteral, ast.KindBigIntLiteral,
+		ast.KindNoSubstitutionTemplateLiteral, ast.KindTemplateExpression,
+		ast.KindTrueKeyword, ast.KindFalseKeyword, ast.KindNullKeyword,
+		ast.KindIdentifier, ast.KindUndefinedKeyword:
+		return true
+	case ast.KindPropertyAccessExpression, ast.KindParenthesizedExpression:
+		return isPossiblyDiscriminantValue(node.Expression())
+	default:
+		return false
+	}
+}
+
 var NoDeprecatedRule = rule.Rule{
 	Name: "no-deprecated",
 	Run: func(ctx rule.RuleContext, options any) rule.RuleListeners {
@@ -460,6 +479,202 @@ var NoDeprecatedRule = rule.Rule{
 			return name.Text(), true
 		}
 
+		type contextualConstituentsKey struct {
+			objectLiteral  *ast.Node
+			contextualType *checker.Type
+		}
+		contextualConstituents := map[contextualConstituentsKey][]*checker.Type{}
+
+		isDiscriminantProperty := func(unionType *checker.Type, propName string) bool {
+			unionProp := checker.Checker_getPropertyOfType(ctx.TypeChecker, unionType, propName)
+			if unionProp == nil ||
+				unionProp.CheckFlags&ast.CheckFlagsSyntheticProperty == 0 ||
+				unionProp.CheckFlags&ast.CheckFlagsNonUniformAndLiteral != ast.CheckFlagsNonUniformAndLiteral {
+				return false
+			}
+			unionPropType := checker.Checker_getTypeOfSymbol(ctx.TypeChecker, unionProp)
+			return unionPropType == nil || !slices.ContainsFunc(utils.UnionTypeParts(unionPropType), func(t *checker.Type) bool {
+				return utils.IsTypeFlagSet(t, checker.TypeFlagsInstantiable)
+			})
+		}
+
+		typesCanOverlap := func(source *checker.Type, target *checker.Type) bool {
+			if utils.IsTypeFlagSet(source, checker.TypeFlagsNever) || utils.IsTypeFlagSet(target, checker.TypeFlagsNever) {
+				return false
+			}
+			return checker.Checker_isTypeAssignableTo(ctx.TypeChecker, source, target) ||
+				checker.Checker_isTypeAssignableTo(ctx.TypeChecker, target, source)
+		}
+
+		// Mirrors TypeScript's discriminateTypeByDiscriminableItems over object literal properties
+		// (including spreads) so non-deprecated discriminated union arms don't pick up sibling arms,
+		// while ambiguous or non-discriminated unions keep all compatible constituents.
+		getContextualConstituents := func(objectLiteral *ast.Node, contextualType *checker.Type, constituents []*checker.Type) []*checker.Type {
+			key := contextualConstituentsKey{objectLiteral: objectLiteral, contextualType: contextualType}
+			if cached, ok := contextualConstituents[key]; ok {
+				return cached
+			}
+
+			objectType := ctx.TypeChecker.GetTypeAtLocation(objectLiteral)
+			if objectType == nil {
+				contextualConstituents[key] = constituents
+				return constituents
+			}
+			nonPrimitiveUnion := checker.Checker_getUnionTypeEx(ctx.TypeChecker, constituents, checker.UnionReductionNone, nil, nil)
+			if nonPrimitiveUnion == nil {
+				contextualConstituents[key] = constituents
+				return constituents
+			}
+
+			var typeMayHaveProperty func(t *checker.Type, propName string) bool
+			typeMayHaveProperty = func(t *checker.Type, propName string) bool {
+				if t == nil {
+					return true
+				}
+				return slices.ContainsFunc(utils.UnionTypeParts(t), func(part *checker.Type) bool {
+					if utils.IsTypeFlagSet(part, checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsInstantiable) ||
+						checker.Checker_isGenericMappedType(ctx.TypeChecker, part) {
+						return true
+					}
+					if utils.IsTypeFlagSet(part, checker.TypeFlagsIntersection) {
+						return slices.ContainsFunc(utils.IntersectionTypeParts(part), func(interPart *checker.Type) bool {
+							return typeMayHaveProperty(interPart, propName)
+						})
+					}
+					return checker.Checker_getPropertyOfType(ctx.TypeChecker, part, propName) != nil ||
+						checker.Checker_getApplicableIndexInfoForName(ctx.TypeChecker, part, propName) != nil
+				})
+			}
+
+			props := objectLiteral.Properties()
+			hasDynamicComputedKey := slices.ContainsFunc(props, func(p *ast.Node) bool {
+				if ast.IsSpreadAssignment(p) {
+					return false
+				}
+				_, ok := getObjectLiteralPropertyName(p.Name())
+				return !ok
+			})
+			propertyMayBeOverwrittenAfter := func(startIdx int, propName string) bool {
+				for _, p := range props[startIdx:] {
+					if ast.IsSpreadAssignment(p) {
+						if typeMayHaveProperty(ctx.TypeChecker.GetTypeAtLocation(p.Expression()), propName) {
+							return true
+						}
+						continue
+					}
+					pName, ok := getObjectLiteralPropertyName(p.Name())
+					if !ok || pName == propName {
+						return true
+					}
+				}
+				return false
+			}
+
+			remaining := constituents
+			for _, objProp := range checker.Checker_getPropertiesOfType(ctx.TypeChecker, objectType) {
+				if !isDiscriminantProperty(nonPrimitiveUnion, objProp.Name) {
+					continue
+				}
+
+				var propType *checker.Type
+				decl := objProp.ValueDeclaration
+				if decl != nil && decl.Parent == objectLiteral {
+					declIdx := slices.Index(props, decl)
+					if declIdx < 0 || propertyMayBeOverwrittenAfter(declIdx+1, objProp.Name) {
+						continue
+					}
+					if ast.IsPropertyAssignment(decl) && isPossiblyDiscriminantValue(decl.Initializer()) {
+						propType = checker.Checker_getContextFreeTypeOfExpression(ctx.TypeChecker, decl.Initializer())
+					}
+				} else {
+					lastSpreadSourceIdx := -1
+					for i := len(props) - 1; i >= 0; i-- {
+						if ast.IsSpreadAssignment(props[i]) && typeMayHaveProperty(ctx.TypeChecker.GetTypeAtLocation(props[i].Expression()), objProp.Name) {
+							lastSpreadSourceIdx = i
+							break
+						}
+					}
+					if lastSpreadSourceIdx >= 0 && propertyMayBeOverwrittenAfter(lastSpreadSourceIdx+1, objProp.Name) {
+						continue
+					}
+				}
+				if propType == nil {
+					propType = checker.Checker_getTypeOfSymbol(ctx.TypeChecker, objProp)
+				}
+				if propType == nil {
+					continue
+				}
+
+				sourceParts := utils.UnionTypeParts(propType)
+				var matching []*checker.Type
+				matchedAny := false
+				for _, constituent := range remaining {
+					targetType := checker.Checker_getTypeOfPropertyOrIndexSignatureOfType(ctx.TypeChecker, constituent, objProp.Name)
+					if targetType == nil {
+						matching = append(matching, constituent)
+						continue
+					}
+					targetParts := utils.UnionTypeParts(targetType)
+					if slices.ContainsFunc(sourceParts, func(part *checker.Type) bool {
+						return slices.ContainsFunc(targetParts, func(targetPart *checker.Type) bool {
+							return typesCanOverlap(part, targetPart)
+						})
+					}) {
+						matchedAny = true
+						matching = append(matching, constituent)
+					}
+				}
+				if matchedAny && len(matching) > 0 {
+					remaining = matching
+					if len(remaining) == 1 {
+						contextualConstituents[key] = remaining
+						return remaining
+					}
+				}
+			}
+
+			if !hasDynamicComputedKey && utils.IsStrictCompilerOptionEnabled(ctx.Program.Options(), ctx.Program.Options().StrictNullChecks) && len(remaining) > 1 {
+				for _, unionProp := range checker.Checker_getPropertiesOfType(ctx.TypeChecker, nonPrimitiveUnion) {
+					if unionProp.Flags&ast.SymbolFlagsOptional == 0 ||
+						typeMayHaveProperty(objectType, unionProp.Name) ||
+						!isDiscriminantProperty(nonPrimitiveUnion, unionProp.Name) {
+						continue
+					}
+					var matching []*checker.Type
+					matchedAny := false
+					for _, constituent := range remaining {
+						prop := checker.Checker_getPropertyOfType(ctx.TypeChecker, constituent, unionProp.Name)
+						if prop == nil {
+							matching = append(matching, constituent)
+							continue
+						}
+						if prop.Flags&ast.SymbolFlagsOptional != 0 {
+							matchedAny = true
+							matching = append(matching, constituent)
+							continue
+						}
+						propType := checker.Checker_getTypeOfSymbol(ctx.TypeChecker, prop)
+						if propType != nil && slices.ContainsFunc(utils.UnionTypeParts(propType), func(t *checker.Type) bool {
+							return utils.IsTypeFlagSet(t, checker.TypeFlagsUndefined|checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsVoid)
+						}) {
+							matchedAny = true
+							matching = append(matching, constituent)
+						}
+					}
+					if matchedAny && len(matching) > 0 {
+						remaining = matching
+						if len(remaining) == 1 {
+							contextualConstituents[key] = remaining
+							return remaining
+						}
+					}
+				}
+			}
+
+			contextualConstituents[key] = remaining
+			return remaining
+		}
+
 		getContextualObjectLiteralPropertyDeprecation := func(propertyNode *ast.Node, name *ast.Node) (string, *checker.Type, *ast.Symbol, bool, string) {
 			if propertyNode == nil || propertyNode.Parent == nil || !ast.IsObjectLiteralExpression(propertyNode.Parent) {
 				return "", nil, nil, false, ""
@@ -483,6 +698,13 @@ var NoDeprecatedRule = rule.Rule{
 			constituent, property, isDeprecated, reason := getPropertyDeprecation(constituents, propertyName)
 			if !isDeprecated {
 				return propertyName, nil, nil, false, ""
+			}
+			if len(constituents) > 1 {
+				narrowed := getContextualConstituents(propertyNode.Parent, contextualType, constituents)
+				constituent, property, isDeprecated, reason = getPropertyDeprecation(narrowed, propertyName)
+				if !isDeprecated {
+					return propertyName, nil, nil, false, ""
+				}
 			}
 			return propertyName, constituent, property, true, reason
 		}
