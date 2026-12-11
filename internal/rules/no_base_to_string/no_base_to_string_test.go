@@ -3,6 +3,7 @@ package no_base_to_string
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/typescript-eslint/tsgolint/internal/rule_tester"
@@ -81,9 +82,27 @@ func TestNoBaseToStringRule(t *testing.T) {
 		}
 	})
 
+	// Every `"a0" | alias` is a union of its own, so no tuple reaches the alias
+	// itself again. A certainty computed again on every path into the cycle
+	// takes more than 16! steps.
+	tuplesThroughTheirOwnUnions := func(alias string) string {
+		members := make([]string, 16)
+		for i := range members {
+			members[i] = fmt.Sprintf(`["a%d" | %s, "b%d" | %s]`, i, alias, i, alias)
+		}
+		return strings.Join(members, " | ")
+	}
+
 	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.minimal.json", t, &NoBaseToStringRule, slices.Concat(
 		extraValid,
 		[]rule_tester.ValidTestCase{
+
+			{Code: `
+type Useful = ` + tuplesThroughTheirOwnUnions("Useful") + `;
+declare const useful: Useful;
+String(useful);
+` + "`${useful}`" + `;
+    `},
 
 			{Code: `
 declare const a: {
@@ -1988,6 +2007,67 @@ const obj = { id: 1 };
 					MessageId: "baseArrayJoin",
 					Line:      5,
 					Column:    2,
+				},
+			},
+		},
+		{
+			Code: `
+type Mixed = [{ id: number }] | ` + tuplesThroughTheirOwnUnions("Mixed") + `;
+declare const mixed: Mixed;
+String(mixed);
+mixed.join();
+`,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "baseToString",
+					Line:      4,
+				},
+				{
+					MessageId: "baseArrayJoin",
+					Line:      5,
+				},
+			},
+		},
+		// In a cycle through an intersection the reports depend on which check
+		// comes first: the union is "may" before the narrowed check and "will"
+		// after it.
+		{
+			Code: `
+type X = ([X] & { a: number }) | { b: number };
+declare const x: X;
+String(x);
+if ('a' in x) {
+  String(x);
+}
+`,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "baseToString",
+					Line:      4,
+				},
+				{
+					MessageId: "baseToString",
+					Line:      6,
+				},
+			},
+		},
+		{
+			Code: `
+type X = ([X] & { a: number }) | { b: number };
+declare const x: X;
+if ('a' in x) {
+  String(x);
+}
+String(x);
+`,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "baseToString",
+					Line:      5,
+				},
+				{
+					MessageId: "baseToString",
+					Line:      7,
 				},
 			},
 		},
