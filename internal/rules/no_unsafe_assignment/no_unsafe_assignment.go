@@ -254,18 +254,17 @@ var NoUnsafeAssignmentRule = rule.Rule{
 			return didReport
 		}
 
-		// returns true if the assignment reported
 		checkObjectDestructureHelper := func(
 			receiverNode *ast.Node,
 			senderNode *ast.Node,
-		) bool {
+		) {
 			if !ast.IsObjectBindingPattern(receiverNode) && !ast.IsObjectLiteralExpression(receiverNode) {
-				return false
+				return
 			}
 
 			senderType := ctx.TypeChecker.GetTypeAtLocation(senderNode)
 
-			return checkObjectDestructure(receiverNode, senderType, senderNode)
+			checkObjectDestructure(receiverNode, senderType, senderNode)
 		}
 
 		// returns true if the assignment reported

@@ -986,3 +986,57 @@ Help: Consider mapping the values to a meaningful string (e.g. pick a property o
      |  ~~~~~
    6 | 
 ---
+
+[TestNoBaseToStringRule/invalid-96 - 1]
+Diagnostic 1: baseToString (4:8 - 4:12)
+Message: 'mixed' may use Object's default stringification format ('[object Object]') when stringified.
+Help: Consider picking a property (e.g. `user.name`), using a formatter (or `JSON.stringify`), or implementing a custom `toString()`/`toLocaleString()` on the type.
+   3 | declare const mixed: Mixed;
+   4 | String(mixed);
+     |        ~~~~~
+   5 | mixed.join();
+
+Diagnostic 2: baseArrayJoin (5:1 - 5:5)
+Message: Using `join()` for mixed may use Object's default stringification format ('[object Object]') when stringified.
+Help: Consider mapping the values to a meaningful string (e.g. pick a property or call a formatter) before calling `join()`, or implementing a custom `toString()`/`toLocaleString()` on the element type.
+   4 | String(mixed);
+   5 | mixed.join();
+     | ~~~~~
+   6 | 
+---
+
+[TestNoBaseToStringRule/invalid-97 - 1]
+Diagnostic 1: baseToString (4:8 - 4:8)
+Message: 'x' may use Object's default stringification format ('[object Object]') when stringified.
+Help: Consider picking a property (e.g. `user.name`), using a formatter (or `JSON.stringify`), or implementing a custom `toString()`/`toLocaleString()` on the type.
+   3 | declare const x: X;
+   4 | String(x);
+     |        ~
+   5 | if ('a' in x) {
+
+Diagnostic 2: baseToString (6:10 - 6:10)
+Message: 'x' will use Object's default stringification format ('[object Object]') when stringified.
+Help: Consider picking a property (e.g. `user.name`), using a formatter (or `JSON.stringify`), or implementing a custom `toString()`/`toLocaleString()` on the type.
+   5 | if ('a' in x) {
+   6 |   String(x);
+     |          ~
+   7 | }
+---
+
+[TestNoBaseToStringRule/invalid-98 - 1]
+Diagnostic 1: baseToString (5:10 - 5:10)
+Message: 'x' will use Object's default stringification format ('[object Object]') when stringified.
+Help: Consider picking a property (e.g. `user.name`), using a formatter (or `JSON.stringify`), or implementing a custom `toString()`/`toLocaleString()` on the type.
+   4 | if ('a' in x) {
+   5 |   String(x);
+     |          ~
+   6 | }
+
+Diagnostic 2: baseToString (7:8 - 7:8)
+Message: 'x' will use Object's default stringification format ('[object Object]') when stringified.
+Help: Consider picking a property (e.g. `user.name`), using a formatter (or `JSON.stringify`), or implementing a custom `toString()`/`toLocaleString()` on the type.
+   6 | }
+   7 | String(x);
+     |        ~
+   8 | 
+---

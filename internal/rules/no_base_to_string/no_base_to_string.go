@@ -3,6 +3,7 @@ package no_base_to_string
 import (
 	"fmt"
 	"slices"
+	"sort"
 
 	"github.com/microsoft/typescript-go/shim/ast"
 	"github.com/microsoft/typescript-go/shim/checker"
@@ -47,53 +48,187 @@ const (
 	usefulnessSometimes
 )
 
+type certaintyFrame struct {
+	// cycleDepth is the shallowest depth of a type being computed that this
+	// one's certainty relied on.
+	cycleDepth int
+	// pendingStart is the length of certaintyMemo.pending when this type started.
+	pendingStart int
+}
+
+type pendingCertainty struct {
+	t         *checker.Type
+	certainty usefulness
+}
+
+// certaintyMemo holds the certainty of each type, shared by every check in a
+// file.
+//
+// A type that is reached again while it is being computed is first treated as
+// always useful, so recursive types terminate. A certainty that relied on an
+// enclosing type that is still being computed depends on how the type was
+// reached, so it is not cached in values. Recomputing it on every path takes
+// time exponential in the size of the cycle, so it stays in pending until the
+// outermost type of its cycle finishes. That type is then recomputed, with each
+// type that was reached again treated as the certainty it had on the last pass,
+// until none of them changes. Every type of the cycle then has the certainty
+// that a check starting at that type computes.
+//
+// That doesn't hold for a cycle through an intersection, where what a check
+// computes also depends on which checks ran before it. When an intersection is
+// in a cycle, the whole check starts over as unshared and recomputes on every
+// path, including any other cycle it reaches. Certainties already in values
+// stay.
+//
+// The loop ends because outside an intersection a certainty only moves from
+// always through sometimes to never when a certainty it relied on does, and
+// every assumed certainty starts at always. A union, tuple, array or type
+// parameter rule that can move a certainty the other way could repeat forever.
 type certaintyMemo struct {
-	values      map[*checker.Type]usefulness
-	depths      map[*checker.Type]int
-	cycleDepths []int
+	values map[*checker.Type]usefulness
+	depths map[*checker.Type]int
+	frames []certaintyFrame
+	// pending holds finished types whose certainty relied on a type that is
+	// still being computed.
+	pending        []pendingCertainty
+	pendingIndexes map[*checker.Type]int
+	// assumed is what each type that was reached again while being computed is
+	// treated as.
+	assumed  map[*checker.Type]usefulness
+	unshared bool
+	// abandoned is set when an intersection is in a cycle. Every type being
+	// computed then finishes without a certainty.
+	abandoned bool
 }
 
 func newCertaintyMemo() *certaintyMemo {
 	return &certaintyMemo{
-		values: map[*checker.Type]usefulness{},
-		depths: map[*checker.Type]int{},
+		values:         map[*checker.Type]usefulness{},
+		depths:         map[*checker.Type]int{},
+		pendingIndexes: map[*checker.Type]int{},
+		assumed:        map[*checker.Type]usefulness{},
 	}
 }
 
-// get returns the certainty of t, computing it if needed. A type that is
-// already being computed is treated as always useful, so recursive types
-// terminate. A result that relied on this for an enclosing type depends on how
-// t was reached, so it is not cached.
+// get returns the certainty of t, computing it if needed.
 func (m *certaintyMemo) get(t *checker.Type, compute func() usefulness) usefulness {
+	for {
+		if certainty, ok := m.start(t); ok {
+			return certainty
+		}
+		if certainty, ok := m.finish(t, compute()); ok {
+			return certainty
+		}
+	}
+}
+
+// start returns the certainty of t if it is known, or starts computing it.
+func (m *certaintyMemo) start(t *checker.Type) (usefulness, bool) {
 	if certainty, ok := m.values[t]; ok {
-		return certainty
+		return certainty, true
+	}
+
+	if m.abandoned {
+		return usefulnessAlways, true
 	}
 
 	if depth, ok := m.depths[t]; ok {
 		m.reachCycle(depth)
-		return usefulnessAlways
+		if m.unshared {
+			return usefulnessAlways, true
+		}
+		certainty, ok := m.assumed[t]
+		if !ok {
+			certainty = usefulnessAlways
+			m.assumed[t] = certainty
+		}
+		return certainty, true
 	}
 
-	depth := len(m.cycleDepths)
+	if index, ok := m.pendingIndexes[t]; ok {
+		// t relied on a type that was being computed when it finished and still
+		// is. The deepest such type is in a cycle with it, and has recorded what
+		// t relied on.
+		depth := sort.Search(len(m.frames), func(depth int) bool {
+			return m.frames[depth].pendingStart > index
+		}) - 1
+		m.reachCycle(depth)
+		return m.pending[index].certainty, true
+	}
+
+	depth := len(m.frames)
 	m.depths[t] = depth
-	m.cycleDepths = append(m.cycleDepths, depth)
-	certainty := compute()
-	cycleDepth := m.cycleDepths[depth]
-	m.cycleDepths = m.cycleDepths[:depth]
-	delete(m.depths, t)
+	m.frames = append(m.frames, certaintyFrame{cycleDepth: depth, pendingStart: len(m.pending)})
+	return usefulnessAlways, false
+}
 
-	if cycleDepth < depth {
-		m.reachCycle(cycleDepth)
-	} else {
-		m.values[t] = certainty
+// finish returns the certainty of t, or false when t has to be computed again.
+func (m *certaintyMemo) finish(t *checker.Type, certainty usefulness) (usefulness, bool) {
+	depth := m.depths[t]
+	delete(m.depths, t)
+	frame := m.frames[depth]
+	m.frames = m.frames[:depth]
+	reliedOnEnclosing := frame.cycleDepth < depth
+
+	if m.unshared {
+		if reliedOnEnclosing {
+			m.reachCycle(frame.cycleDepth)
+		} else {
+			m.values[t] = certainty
+		}
+		m.unshared = depth > 0
+		return certainty, true
 	}
 
-	return certainty
+	_, wasReached := m.assumed[t]
+	inCycle := reliedOnEnclosing || frame.pendingStart < len(m.pending) || wasReached
+	if m.abandoned || (inCycle && utils.IsIntersectionType(t)) {
+		m.abandoned = depth > 0
+		if m.abandoned {
+			return usefulnessAlways, true
+		}
+		m.pending = m.pending[:0]
+		clear(m.pendingIndexes)
+		clear(m.assumed)
+		m.unshared = true
+		return usefulnessAlways, false
+	}
+
+	if reliedOnEnclosing {
+		m.reachCycle(frame.cycleDepth)
+		m.pendingIndexes[t] = len(m.pending)
+		m.pending = append(m.pending, pendingCertainty{t, certainty})
+		return certainty, true
+	}
+
+	if !inCycle {
+		m.values[t] = certainty
+		return certainty, true
+	}
+
+	m.pending = append(m.pending, pendingCertainty{t, certainty})
+	members := m.pending[frame.pendingStart:]
+	changed := false
+	for _, member := range members {
+		if assumed, ok := m.assumed[member.t]; ok && assumed != member.certainty {
+			m.assumed[member.t] = member.certainty
+			changed = true
+		}
+	}
+	for _, member := range members {
+		delete(m.pendingIndexes, member.t)
+		if !changed {
+			delete(m.assumed, member.t)
+			m.values[member.t] = member.certainty
+		}
+	}
+	m.pending = m.pending[:frame.pendingStart]
+	return certainty, !changed
 }
 
 func (m *certaintyMemo) reachCycle(depth int) {
-	if top := len(m.cycleDepths) - 1; top >= 0 {
-		m.cycleDepths[top] = min(m.cycleDepths[top], depth)
+	if top := len(m.frames) - 1; top >= 0 {
+		m.frames[top].cycleDepth = min(m.frames[top].cycleDepth, depth)
 	}
 }
 
