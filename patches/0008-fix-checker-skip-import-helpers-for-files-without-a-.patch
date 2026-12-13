@@ -1,0 +1,32 @@
+From 523431a3d985bb89b28dbfa4e66c1cbc4602f639 Mon Sep 17 00:00:00 2001
+From: Cameron <cclark@cloudflare.com>
+Date: Tue, 1 Dec 2026 12:13:35 +0000
+Subject: [PATCH] fix(checker): skip import helpers for files without a helpers
+ import
+
+---
+ internal/checker/checker.go | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/internal/checker/checker.go b/internal/checker/checker.go
+index b639d488e..4e4e8c9b1 100644
+--- a/internal/checker/checker.go
++++ b/internal/checker/checker.go
+@@ -28430,8 +28430,12 @@ func (c *Checker) getHelperNames(helper ExternalEmitHelpers) []string {
+ func (c *Checker) resolveHelpersModule(file *ast.SourceFile, errorNode *ast.Node) *ast.Symbol {
+ 	links := c.sourceFileLinks.Get(file)
+ 	if links.externalHelpersModule == nil {
+-		location := c.program.GetImportHelpersImportSpecifier(file.Path())
+-		helpersModule := c.resolveExternalModule(location, externalHelpersModuleNameText, diagnostics.This_syntax_requires_an_imported_helper_but_module_0_cannot_be_found, errorNode, false /*isForAugmentation*/)
++		var helpersModule *ast.Symbol
++		// The program adds the helpers import using the file's own options, which can
++		// differ from the checker's options for a source file from a referenced project.
++		if location := c.program.GetImportHelpersImportSpecifier(file.Path()); location != nil {
++			helpersModule = c.resolveExternalModule(location, externalHelpersModuleNameText, diagnostics.This_syntax_requires_an_imported_helper_but_module_0_cannot_be_found, errorNode, false /*isForAugmentation*/)
++		}
+ 		if helpersModule == nil {
+ 			helpersModule = c.unknownSymbol
+ 		}
+-- 
+2.54.0 (Apple Git-157)
+
