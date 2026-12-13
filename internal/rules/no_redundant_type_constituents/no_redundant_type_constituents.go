@@ -334,18 +334,20 @@ var NoRedundantTypeConstituentsRule = rule.Rule{
 				 * This function checks if all the union members of `F` are assignable to the other member of `I`. If every member is assignable, then its reported else not.
 				 */
 				if len(seenUnionTypes) > 0 && (len(seenBigIntPrimitiveTypes) > 0 || len(seenBooleanPrimitiveTypes) > 0 || len(seenNumberPrimitiveTypes) > 0 || len(seenStringPrimitiveTypes) > 0) {
+					reportedPrimitiveTypes := map[*ast.Node]bool{}
 					for _, unionType := range seenUnionTypes {
 						var primitiveName string
+						var primitiveTypes []*ast.Node
 						for _, typeValue := range unionType.flags {
 							switch {
 							case typeValue.flags == checker.TypeFlagsBigIntLiteral && len(seenBigIntPrimitiveTypes) > 0:
-								primitiveName = "bigint"
+								primitiveName, primitiveTypes = "bigint", seenBigIntPrimitiveTypes
 							case typeValue.flags == checker.TypeFlagsBooleanLiteral && len(seenBooleanPrimitiveTypes) > 0:
-								primitiveName = "boolean"
+								primitiveName, primitiveTypes = "boolean", seenBooleanPrimitiveTypes
 							case typeValue.flags == checker.TypeFlagsNumberLiteral && len(seenNumberPrimitiveTypes) > 0:
-								primitiveName = "number"
+								primitiveName, primitiveTypes = "number", seenNumberPrimitiveTypes
 							case (typeValue.flags == checker.TypeFlagsStringLiteral || typeValue.flags == checker.TypeFlagsTemplateLiteral) && len(seenStringPrimitiveTypes) > 0:
-								primitiveName = "string"
+								primitiveName, primitiveTypes = "string", seenStringPrimitiveTypes
 							default:
 								primitiveName = ""
 							}
@@ -361,7 +363,13 @@ var NoRedundantTypeConstituentsRule = rule.Rule{
 						typeValuesLiteral := strings.Join(utils.Map(unionType.flags, func(t typeFlagsWithNodeOrType) string {
 							return t.ToString(ctx.TypeChecker)
 						}), " | ")
-						ctx.ReportNode(unionType.typeNode, buildPrimitiveOverriddenMessage(typeValuesLiteral, primitiveName))
+						for _, primitiveType := range primitiveTypes {
+							if reportedPrimitiveTypes[primitiveType] {
+								continue
+							}
+							reportedPrimitiveTypes[primitiveType] = true
+							ctx.ReportNode(primitiveType, buildPrimitiveOverriddenMessage(typeValuesLiteral, primitiveName))
+						}
 					}
 				}
 				if len(seenUnionTypes) > 0 {
