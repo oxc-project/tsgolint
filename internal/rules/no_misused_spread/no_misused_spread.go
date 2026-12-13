@@ -130,10 +130,12 @@ func isClassInstance(typeChecker *checker.Checker, t *checker.Type) bool {
 			return false
 		}
 
-		// If the type's symbol has a construct signature, the type is an instance
+		// A same-named value, such as an Effect schema, may construct an unrelated type
 		for _, decl := range symbol.Declarations {
-			if len(utils.GetConstructSignatures(typeChecker, typeChecker.GetTypeOfSymbolAtLocation(symbol, decl))) != 0 {
-				return true
+			for _, signature := range utils.GetConstructSignatures(typeChecker, typeChecker.GetTypeOfSymbolAtLocation(symbol, decl)) {
+				if checker.Type_symbol(checker.Checker_getReturnTypeOfSignature(typeChecker, signature)) == symbol {
+					return true
+				}
 			}
 		}
 		return false
