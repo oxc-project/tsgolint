@@ -770,3 +770,19 @@ Message: This value is used where an instance of class `Point` is expected, but 
      |                        ~~~~~~
    8 | 
 ---
+
+[TestNoUnsafeClassInstanceAssignmentRule/invalid-85 - 1]
+Diagnostic 1: nonInstance (7:7 - 7:11)
+Message: This value is used where an instance of class `Base` is expected, but was not created by its constructor.
+   6 | declare function takes(value: Base): void;
+   7 | takes(value);
+     |       ~~~~~
+   8 | const star: StarBase = value;
+
+Diagnostic 2: nonInstance (8:24 - 8:28)
+Message: This value is used where an instance of class `Base` is expected, but was not created by its constructor.
+   7 | takes(value);
+   8 | const star: StarBase = value;
+     |                        ~~~~~
+   9 | 
+---
