@@ -1056,6 +1056,150 @@ barrel['val'];
 			},
 			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow": [{"from": "file", "path": "./element-access-origin.ts", "name": ["fn", "val"]}]}`),
 		},
+		{
+			Code: `
+declare function definePlain<T extends Record<string, unknown>>(fields: T): T;
+declare function defineUnion<T extends Record<string, unknown>>(
+  fields: T | { fields: T },
+): T;
+declare function defineReadonly<T extends Record<string, unknown>>(
+  fields: Readonly<T>,
+): T;
+
+export const plain = definePlain({
+  /** @deprecated Use ` + "`current`" + ` instead. */
+  old: 1,
+  current: 2,
+});
+
+export const union = defineUnion({
+  /** @deprecated Use ` + "`current`" + ` instead. */
+  old: 1,
+  current: 2,
+});
+
+export const ro = defineReadonly({
+  /** @deprecated Use ` + "`current`" + ` instead. */
+  old: 1,
+  current: 2,
+});
+      `,
+		},
+		{
+			Code: `
+declare function definePlain<T extends Record<string, unknown>>(fields: T): T;
+
+export const members = definePlain({
+  /** @deprecated */
+  oldMethod() {},
+  /** @deprecated */
+  get oldAcc() {
+    return 1;
+  },
+  set oldAcc(_v: number) {},
+  /** @deprecated */
+  ['oldComputed']: 1,
+});
+
+interface PlainBase {
+  old?: number;
+}
+declare function extendPlain<T extends Record<string, unknown>>(
+  fields: PlainBase & T,
+): PlainBase & T;
+
+export const extended = extendPlain({
+  /** @deprecated Local note. */
+  old: 1,
+});
+
+const old = 1;
+export const shorthandGeneric = definePlain({
+  /** @deprecated Local note. */
+  old,
+});
+export const shorthandPlain = {
+  /** @deprecated Local note. */
+  old,
+};
+      `,
+		},
+		{
+			Code: `
+interface Legacy {
+  /** @deprecated Use ` + "`status`" + ` instead. */
+  code: number;
+  name: string;
+}
+
+declare const legacy: Legacy;
+declare function each<T>(cases: readonly T[]): T;
+declare function testEach<T extends any[] | [any]>(cases: readonly T[]): T;
+declare function eachReadonly<T>(cases: readonly Readonly<T>[]): T;
+
+export const inferredFirst = each([legacy, { code: 500 }]);
+export const inferredSecond = each([{ code: 500 }, legacy]);
+export const inferredMultipleFirst = each([legacy, { code: 400 }, { code: 500 }]);
+export const inferredMultipleSecond = each([{ code: 400 }, { code: 500 }, legacy]);
+export const rowsFirst = testEach([
+  ['legacy', legacy],
+  ['plain object', { code: 500 }],
+]);
+export const rowsSecond = testEach([
+  ['plain object', { code: 500 }],
+  ['legacy', legacy],
+]);
+export const rowsMultipleFirst = testEach([
+  ['legacy', legacy],
+  ['plain 400', { code: 400 }],
+  ['plain 500', { code: 500 }],
+]);
+export const rowsMultipleSecond = testEach([
+  ['plain 400', { code: 400 }],
+  ['plain 500', { code: 500 }],
+  ['legacy', legacy],
+]);
+export const readonlyFirst = eachReadonly([legacy, { code: 500 }]);
+export const readonlySecond = eachReadonly([{ code: 500 }, legacy]);
+export const readonlyMultipleFirst = eachReadonly([legacy, { code: 400 }, { code: 500 }]);
+export const readonlyMultipleSecond = eachReadonly([{ code: 400 }, { code: 500 }, legacy]);
+
+declare function runEach<T>(cases: readonly (() => T)[]): T;
+export const callbackMultiple = runEach([
+  () => legacy,
+  () => ({ code: 400 }),
+  () => ({ code: 500 }),
+]);
+export const spreadMultiple = each([legacy, ...[{ code: 400 }], { code: 500 }]);
+
+const plainSibling = { code: 400 };
+export const externalPlainSibling = each([legacy, plainSibling, { code: 500 }]);
+
+declare function eachLegacy<T>(cases: readonly (Legacy | T)[]): T;
+export const explicitUnionNonLegacy = eachLegacy([{ code: 400 }, { code: 500 }]);
+
+const code = 500;
+export const shorthandSibling = each([legacy, { code }]);
+export const accessorSibling = each([
+  legacy,
+  {
+    get code() {
+      return 500;
+    },
+    set code(_v: number) {},
+  },
+]);
+export const computedSibling = each([legacy, { ['code']: 500 }]);
+export const nestedSibling = each([{ item: legacy }, { item: { code: 500 } }]);
+export const selfDeprecatedSibling = each([
+  legacy,
+  {
+    /** @deprecated Local note. */
+    code: 500,
+  },
+]);
+      `,
+		},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Tsx: true,
@@ -4203,6 +4347,174 @@ barrel['val'];
 				{MessageId: "deprecated", Line: 4, Column: 8, EndColumn: 13},
 			},
 		},
+		{
+			Code: `
+declare function definePlain<T extends Record<string, unknown>>(fields: T): T;
+declare function defineUnion<T extends Record<string, unknown>>(
+  fields: T | { fields: T },
+): T;
+
+const plain = definePlain({
+  /** @deprecated Use ` + "`current`" + ` instead. */
+  old: 1,
+  current: 2,
+});
+const union = defineUnion({
+  /** @deprecated Use ` + "`current`" + ` instead. */
+  old: 1,
+  current: 2,
+});
+
+void plain.old;
+void union.old;
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 18, Column: 12, EndColumn: 15},
+				{MessageId: "deprecatedWithReason", Line: 19, Column: 12, EndColumn: 15},
+			},
+		},
+		{
+			Code: `
+interface Target {
+  /** @deprecated External reason. */
+  old?: number;
+}
+
+const x: Target = {
+  /** @deprecated Local note. */
+  old: 1,
+};
+
+declare function extendTarget<T extends Record<string, unknown>>(
+  fields: Target & T,
+): Target & T;
+
+export const extendedTarget = extendTarget({
+  /** @deprecated Local note. */
+  old: 1,
+});
+
+const old = 1;
+export const shorthandTarget: Target = {
+  /** @deprecated Local note. */
+  old,
+};
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 9, Column: 3, EndColumn: 6},
+				{MessageId: "deprecatedWithReason", Line: 18, Column: 3, EndColumn: 6},
+				{MessageId: "deprecatedWithReason", Line: 24, Column: 3, EndColumn: 6},
+			},
+		},
+		{
+			Code: `
+interface Legacy {
+  /** @deprecated Use ` + "`status`" + ` instead. */
+  code: number;
+  name: string;
+}
+
+declare const legacy: Legacy;
+declare function each<T>(cases: readonly T[]): T;
+
+export const assignableFirst = each([legacy, { code: 500, name: 'a' }]);
+export const assignableSecond = each([{ code: 500, name: 'a' }, legacy]);
+export const assignableMultiple = each([legacy, { code: 400, name: 'a' }, { code: 500, name: 'b' }]);
+
+interface Target {
+  /** @deprecated From Target. */
+  old?: number;
+}
+interface Other extends Target {
+  /** @deprecated From Other. */
+  code: number;
+  name: string;
+}
+declare const other: Other;
+declare function extendTargetEach<T>(items: readonly (Target & T)[]): T;
+
+export const intersectionFirst = extendTargetEach([other, { old: 1, code: 500 }]);
+export const intersectionSecond = extendTargetEach([{ old: 1, code: 500 }, other]);
+export const intersectionMultiple = extendTargetEach([other, { old: 1, code: 400 }, { old: 2, code: 500 }]);
+
+declare function extendUnion<T>(fields: (Target & T) | { fields: T }): T;
+export const intersectionUnion = extendUnion({
+  /** @deprecated Local note. */
+  old: 1,
+});
+
+/** @deprecated Local var. */
+const code = 500;
+export const shorthandDeprecatedVar = each([legacy, { code }]);
+
+const deprecatedShape = {
+  /** @deprecated Old shape. */
+  code: 400,
+};
+export const fromDeprecatedShape: typeof deprecatedShape = { code: 500 };
+
+declare function definePlain<T>(fields: T): T;
+const definedShape = definePlain({
+  /** @deprecated Old defined. */
+  code: 400,
+});
+export const fromDefinedShape: typeof definedShape = { code: 500 };
+
+export const externalDeprecatedSibling = each([legacy, deprecatedShape, { code: 500 }]);
+
+declare function applyTo<T>(target: T, patch: Partial<T>): T;
+export const applied = applyTo(
+  {
+    /** @deprecated From target. */
+    old: 1,
+    name: 'a',
+  },
+  { old: 2 },
+);
+
+declare function replace<T, K extends keyof T>(target: T, key: K, replacement: T[K]): void;
+replace(
+  {
+    entry: {
+      /** @deprecated Use current. */
+      old: 1,
+    },
+  },
+  'entry',
+  { old: 2 },
+);
+
+declare function eachLegacy<T>(cases: readonly (Legacy | T)[]): T;
+export const explicitUnionLegacyBoth = eachLegacy([
+  { code: 400, name: 'a' },
+  { code: 500, name: 'b' },
+]);
+export const explicitUnionLegacyMixed = eachLegacy([
+  { code: 400, name: 'a' },
+  { code: 500 },
+]);
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 11, Column: 48, EndColumn: 52},
+				{MessageId: "deprecatedWithReason", Line: 12, Column: 41, EndColumn: 45},
+				{MessageId: "deprecatedWithReason", Line: 13, Column: 51, EndColumn: 55},
+				{MessageId: "deprecatedWithReason", Line: 13, Column: 77, EndColumn: 81},
+				{MessageId: "deprecatedWithReason", Line: 27, Column: 61, EndColumn: 64},
+				{MessageId: "deprecatedWithReason", Line: 28, Column: 55, EndColumn: 58},
+				{MessageId: "deprecatedWithReason", Line: 29, Column: 64, EndColumn: 67},
+				{MessageId: "deprecatedWithReason", Line: 29, Column: 87, EndColumn: 90},
+				{MessageId: "deprecatedWithReason", Line: 34, Column: 3, EndColumn: 6},
+				{MessageId: "deprecatedWithReason", Line: 39, Column: 55, EndColumn: 59},
+				{MessageId: "deprecatedWithReason", Line: 45, Column: 62, EndColumn: 66},
+				{MessageId: "deprecatedWithReason", Line: 52, Column: 56, EndColumn: 60},
+				{MessageId: "deprecatedWithReason", Line: 54, Column: 75, EndColumn: 79},
+				{MessageId: "deprecatedWithReason", Line: 63, Column: 5, EndColumn: 8},
+				{MessageId: "deprecatedWithReason", Line: 75, Column: 5, EndColumn: 8},
+				{MessageId: "deprecatedWithReason", Line: 80, Column: 5, EndColumn: 9},
+				{MessageId: "deprecatedWithReason", Line: 81, Column: 5, EndColumn: 9},
+				{MessageId: "deprecatedWithReason", Line: 84, Column: 5, EndColumn: 9},
+			},
+		},
 	})
 }
 
@@ -4266,6 +4578,228 @@ func TestNoDeprecatedDestructuredAllowanceSources(t *testing.T) {
 			Files:   files,
 			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./missing.ts","name":"deprecatedValue"}]}`),
 			Errors:  []rule_tester.InvalidTestCaseError{{MessageId: "deprecated", Line: 2}},
+		},
+	})
+}
+
+func TestNoDeprecatedSelfDeclaredAllowanceSources(t *testing.T) {
+	t.Parallel()
+	const singleCode = `import type { Target } from './legacy';
+declare function extendTarget<T extends Record<string, unknown>>(fields: Target & T): Target & T;
+export const extended = extendTarget({
+  /** @deprecated Local note. */
+  old: 1,
+});`
+	const multiCode = `import type { Target } from './legacy';
+declare function extend<T>(values: readonly (Target & T)[]): T;
+export const extended = extend([
+  { old: 1, code: 400 },
+  { old: 2, code: 500 },
+]);`
+	const inheritedIntersectionCode = `import type { Patch } from './patch';
+import type { Derived } from './derived';
+export const data: Patch & Derived = { old: 1 };
+export const reversed: Derived & Patch = { old: 2 };`
+	const inheritDocIntersectionCode = `import type { InheritDirect } from './inherit-direct';
+import type { Derived } from './derived';
+export const ab: InheritDirect & Derived = { old: 1 };
+export const ba: Derived & InheritDirect = { old: 2 };`
+	const sharedBaseIntersectionCode = `import type { InheritCommon } from './inherit-common';
+import type { DerivedCommonOther } from './derived-common-other';
+export const ab: InheritCommon & DerivedCommonOther = { old: 1 };
+export const ba: DerivedCommonOther & InheritCommon = { old: 2 };`
+	const multiUnionCode = `import type { First } from './first';
+import type { Second } from './second';
+declare function each<T>(values: readonly (First | Second | T)[]): T;
+export const items = each([{ old: 1 }, { old: 2 }]);`
+	const namedUnionCode = `import type { Config } from './config';
+export const value: Config = { old: 1 };`
+	const dualIntersectionCode = `import type { First } from './first';
+import type { Second } from './second';
+export const firstThenSecond: First & Second = { old: 1 };
+export const secondThenFirst: Second & First = { old: 2 };`
+	const barrelReexportCode = `export const value: typeof import('./barrel') = { old: 1 };`
+	const barrelIntersectionCode = `declare function extendBarrel<T>(fields: typeof import('./barrel') & T): T;
+export const explicitInter: typeof import('./barrel') & { old: number } = { old: 2 };
+export const genericInter = extendBarrel({ old: 3 });`
+	const inheritedTriadCode = `import type { DerivedA } from './derived-a';
+import type { DerivedB } from './derived-b';
+import type { DerivedC } from './derived-c';
+export const abc: DerivedA & DerivedB & DerivedC = { old: 1 };
+export const cba: DerivedC & DerivedB & DerivedA = { old: 2 };`
+	files := map[string]string{
+		"legacy.ts":               "export interface Target {\n  /** @deprecated External reason. */\n  old?: number;\n}",
+		"patch.ts":                "export interface Patch {\n  /** @deprecated Patch reason. */\n  old?: number;\n}",
+		"base.ts":                 "export interface Base {\n  /** @deprecated Base reason. */\n  old?: number;\n}",
+		"derived.ts":              "import type { Base } from './base';\nexport interface Derived extends Base {\n  old?: number;\n}",
+		"inherit-direct.ts":       "import type { Base } from './base';\nexport interface InheritDirect extends Base {\n  /** @inheritDoc @deprecated Direct reason. */\n  old?: number;\n}",
+		"common.ts":               "export interface Common {\n  old: number;\n}",
+		"other.ts":                "export interface Other {\n  /** @deprecated Other reason. */\n  old: number;\n}",
+		"inherit-common.ts":       "import type { Common } from './common';\nexport interface InheritCommon extends Common {\n  /** @inheritDoc @deprecated A reason. */\n  old: number;\n}",
+		"derived-common-other.ts": "import type { Common } from './common';\nimport type { Other } from './other';\nexport interface DerivedCommonOther extends Common, Other {\n  old: number;\n}",
+		"derived-a.ts":            "import type { Base } from './base';\nexport interface DerivedA extends Base {\n  old?: number;\n}",
+		"derived-b.ts":            "import type { Base } from './base';\nexport interface DerivedB extends Base {\n  old?: number;\n}",
+		"derived-c.ts":            "import type { Base } from './base';\nexport interface DerivedC extends Base {\n  old?: number;\n}",
+		"first.ts":                "export interface First {\n  /** @deprecated First reason. */\n  old?: number;\n}",
+		"second.ts":               "export interface Second {\n  /** @deprecated Second reason. */\n  old?: number;\n}",
+		"config.ts":               "import type { Target } from './legacy';\nexport type Config = Target | { current: number };",
+		"origin.ts":               "/** @deprecated Origin reason. */\nexport const old: number = 1;",
+		"barrel.ts":               "export { old } from './origin';",
+	}
+	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.minimal.json", t, &NoDeprecatedRule, []rule_tester.ValidTestCase{
+		{
+			Code:    singleCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./legacy.ts","name":"old"}]}`),
+		},
+		{
+			Code:    multiCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./legacy.ts","name":"old"}]}`),
+		},
+		{
+			Code:    inheritedIntersectionCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./patch.ts","name":"old"}]}`),
+		},
+		{
+			Code:    multiUnionCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./first.ts","name":"old"},{"from":"file","path":"./second.ts","name":"old"}]}`),
+		},
+		{
+			Code:    namedUnionCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":["Config"]}`),
+		},
+		{
+			Code:    namedUnionCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./config.ts","name":"Config"}]}`),
+		},
+		{
+			Code:    dualIntersectionCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./first.ts","name":"old"},{"from":"file","path":"./second.ts","name":"old"}]}`),
+		},
+		{
+			Code:    barrelReexportCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./origin.ts","name":"old"}]}`),
+		},
+		{
+			Code:    barrelIntersectionCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./origin.ts","name":"old"}]}`),
+		},
+		{
+			Code:    inheritedTriadCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./derived-a.ts","name":"old"},{"from":"file","path":"./derived-b.ts","name":"old"},{"from":"file","path":"./derived-c.ts","name":"old"}]}`),
+		},
+		{
+			Code:    inheritDocIntersectionCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./inherit-direct.ts","name":"old"},{"from":"file","path":"./derived.ts","name":"old"}]}`),
+		},
+		{
+			Code:    sharedBaseIntersectionCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./inherit-common.ts","name":"old"}]}`),
+		},
+	}, []rule_tester.InvalidTestCase{
+		{
+			Code:    singleCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./file.ts","name":"old"}]}`),
+			Errors:  []rule_tester.InvalidTestCaseError{{MessageId: "deprecatedWithReason", Line: 5, Column: 3, EndColumn: 6}},
+		},
+		{
+			Code:    multiCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./file.ts","name":"old"}]}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 4, Column: 5, EndColumn: 8},
+				{MessageId: "deprecatedWithReason", Line: 5, Column: 5, EndColumn: 8},
+			},
+		},
+		{
+			Code:    multiUnionCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./first.ts","name":"old"}]}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 4, Column: 30, EndColumn: 33},
+				{MessageId: "deprecatedWithReason", Line: 4, Column: 42, EndColumn: 45},
+			},
+		},
+		{
+			Code:    dualIntersectionCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./first.ts","name":"old"}]}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 3, Column: 50, EndColumn: 53},
+				{MessageId: "deprecatedWithReason", Line: 4, Column: 50, EndColumn: 53},
+			},
+		},
+		{
+			Code:    barrelReexportCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./barrel.ts","name":"old"}]}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 1, Column: 51, EndColumn: 54},
+			},
+		},
+		{
+			Code:  barrelIntersectionCode,
+			Files: files,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 2, Column: 77, EndColumn: 80},
+				{MessageId: "deprecatedWithReason", Line: 3, Column: 44, EndColumn: 47},
+			},
+		},
+		{
+			Code:    barrelIntersectionCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./barrel.ts","name":"old"}]}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 2, Column: 77, EndColumn: 80},
+				{MessageId: "deprecatedWithReason", Line: 3, Column: 44, EndColumn: 47},
+			},
+		},
+		{
+			Code:    inheritedTriadCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./derived-a.ts","name":"old"},{"from":"file","path":"./derived-b.ts","name":"old"}]}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 4, Column: 54, EndColumn: 57},
+				{MessageId: "deprecatedWithReason", Line: 5, Column: 54, EndColumn: 57},
+			},
+		},
+		{
+			Code:    inheritDocIntersectionCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./inherit-direct.ts","name":"old"}]}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 3, Column: 46, EndColumn: 49},
+				{MessageId: "deprecatedWithReason", Line: 4, Column: 46, EndColumn: 49},
+			},
+		},
+		{
+			Code:    inheritDocIntersectionCode,
+			Files:   files,
+			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow":[{"from":"file","path":"./derived.ts","name":"old"}]}`),
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 3, Column: 46, EndColumn: 49},
+				{MessageId: "deprecatedWithReason", Line: 4, Column: 46, EndColumn: 49},
+			},
+		},
+		{
+			Code:  sharedBaseIntersectionCode,
+			Files: files,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 3, Column: 57, EndColumn: 60},
+				{MessageId: "deprecatedWithReason", Line: 4, Column: 57, EndColumn: 60},
+			},
 		},
 	})
 }
