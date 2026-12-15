@@ -2080,6 +2080,33 @@ Message: `val` is deprecated.
    5 |       
 ---
 
+[TestNoDeprecatedRule/invalid-212 - 1]
+Diagnostic 1: deprecated (7:11 - 7:11)
+Message: `f` is deprecated.
+   6 | 
+   7 | const g = f;
+     |           ~
+   8 | 
+---
+
+[TestNoDeprecatedRule/invalid-213 - 1]
+Diagnostic 1: deprecated (8:1 - 8:1)
+Message: `f` is deprecated.
+   7 | 
+   8 | f.g;
+     | ~
+   9 | 
+---
+
+[TestNoDeprecatedRule/invalid-214 - 1]
+Diagnostic 1: deprecated (14:19 - 14:22)
+Message: `send` is deprecated.
+  13 | 
+  14 | const alias = api.send;
+     |                   ~~~~
+  15 | 
+---
+
 [TestNoDeprecatedShorthandAllowanceSources/invalid-0 - 1]
 Diagnostic 1: deprecated (2:8 - 2:22)
 Message: `deprecatedValue` is deprecated.
