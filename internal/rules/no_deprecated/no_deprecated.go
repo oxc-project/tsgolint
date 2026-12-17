@@ -4,8 +4,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/microsoft/typescript-go/shim/ast"
-	"github.com/microsoft/typescript-go/shim/checker"
+	"github.com/microsoft/TypeScript/tsc/shim/ast"
+	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
@@ -149,7 +149,7 @@ var NoDeprecatedRule = rule.Rule{
 				return info
 			}
 			symbolDeprecations[symbol] = deprecationInfo{}
-			info := getDeclarationsDeprecation(symbol.Declarations)
+			info := getDeclarationsDeprecation(symbol.Declarations())
 			symbolDeprecations[symbol] = info
 			return info
 		}
@@ -161,7 +161,7 @@ var NoDeprecatedRule = rule.Rule{
 				return info
 			}
 			accessorDeprecations[key] = deprecationInfo{}
-			info := getDeclarationsDeprecation(utils.Filter(symbol.Declarations, func(declaration *ast.Node) bool {
+			info := getDeclarationsDeprecation(utils.Filter(symbol.Declarations(), func(declaration *ast.Node) bool {
 				return declaration.Kind == kind
 			}))
 			accessorDeprecations[key] = info
@@ -186,7 +186,7 @@ var NoDeprecatedRule = rule.Rule{
 				if extends := ast.GetClassExtendsHeritageElement(container); extends != nil {
 					superTypeNodes = append(superTypeNodes, extends)
 				}
-				superTypeNodes = append(superTypeNodes, ast.GetImplementsTypeNodes(container)...)
+				superTypeNodes = append(superTypeNodes, ast.GetImplementsHeritageClauseElements(container)...)
 			}
 
 			isStatic := ast.HasStaticModifier(declaration)
@@ -200,7 +200,7 @@ var NoDeprecatedRule = rule.Rule{
 				if isStatic && baseType.Symbol() != nil {
 					baseType = ctx.TypeChecker.GetTypeOfSymbol(baseType.Symbol())
 				}
-				property := checker.Checker_getPropertyOfType(ctx.TypeChecker, baseType, declaration.Symbol().Name)
+				property := checker.Checker_getPropertyOfType(ctx.TypeChecker, baseType, declaration.Symbol().Name())
 				if property == nil || slices.Contains(*seen, property) {
 					continue
 				}
@@ -210,7 +210,7 @@ var NoDeprecatedRule = rule.Rule{
 					if info := getAccessorDeprecation(property, declaration.Kind); info.hasTags {
 						return info, true
 					}
-				} else if len(property.Declarations) != 1 {
+				} else if len(property.Declarations()) != 1 {
 					continue
 				}
 				return getSymbolDeprecation(property), true
@@ -350,8 +350,8 @@ var NoDeprecatedRule = rule.Rule{
 
 			// For property-like signatures, check the symbol itself first
 			var symbolDeclarationKind ast.Kind
-			if aliasedSymbol != nil && len(aliasedSymbol.Declarations) > 0 {
-				symbolDeclarationKind = aliasedSymbol.Declarations[0].Kind
+			if aliasedSymbol != nil && len(aliasedSymbol.Declarations()) > 0 {
+				symbolDeclarationKind = aliasedSymbol.Declarations()[0].Kind
 			}
 
 			// Properties with function-like types have @deprecated on their symbols, not signatures
@@ -668,8 +668,8 @@ var NoDeprecatedRule = rule.Rule{
 						}
 
 						// Check shorthand assignment value symbol
-						if propertySymbol != nil && propertySymbol.ValueDeclaration != nil {
-							valueSymbol := checker.Checker_GetShorthandAssignmentValueSymbol(ctx.TypeChecker, propertySymbol.ValueDeclaration)
+						if propertySymbol != nil && propertySymbol.ValueDeclaration() != nil {
+							valueSymbol := checker.Checker_GetShorthandAssignmentValueSymbol(ctx.TypeChecker, propertySymbol.ValueDeclaration())
 							isDeprecated, reason = searchForDeprecationInAliasesChain(valueSymbol, true)
 							if isDeprecated {
 								return true, reason

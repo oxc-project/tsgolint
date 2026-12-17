@@ -6,6 +6,7 @@
   "ExtraMethods": {
     "Checker": [
       "getBaseConstraintOfType",
+      "getGlobalType",
       "getAssignmentReducedType",
       "getUnionTypeEx",
       "getTypeWithDefault",
@@ -75,14 +76,7 @@
     ],
     "Signature": [
       "parameters",
-      "declaration",
-      "resolvedTypePredicate"
-    ],
-    "Checker": [
-      "numberType",
-      "stringType",
-      "booleanType",
-      "globalRegExpType"
+      "declaration"
     ],
     "InterfaceType": [
       "thisType"

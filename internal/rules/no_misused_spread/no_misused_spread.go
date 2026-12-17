@@ -1,10 +1,10 @@
 package no_misused_spread
 
 import (
-	"github.com/microsoft/typescript-go/shim/ast"
-	"github.com/microsoft/typescript-go/shim/checker"
-	"github.com/microsoft/typescript-go/shim/compiler"
-	"github.com/microsoft/typescript-go/shim/scanner"
+	"github.com/microsoft/TypeScript/tsc/shim/ast"
+	"github.com/microsoft/TypeScript/tsc/shim/checker"
+	"github.com/microsoft/TypeScript/tsc/shim/compiler"
+	"github.com/microsoft/TypeScript/tsc/shim/scanner"
 	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
@@ -126,12 +126,12 @@ func isClassInstance(typeChecker *checker.Checker, t *checker.Type) bool {
 		}
 
 		symbol := checker.Type_symbol(t)
-		if symbol == nil || symbol.Declarations == nil {
+		if symbol == nil || symbol.Declarations() == nil {
 			return false
 		}
 
 		// If the type's symbol has a construct signature, the type is an instance
-		for _, decl := range symbol.Declarations {
+		for _, decl := range symbol.Declarations() {
 			if len(utils.GetConstructSignatures(typeChecker, typeChecker.GetTypeOfSymbolAtLocation(symbol, decl))) != 0 {
 				return true
 			}
@@ -147,7 +147,7 @@ func isClassDeclaration(t *checker.Type) bool {
 		}
 
 		symbol := checker.Type_symbol(t)
-		return symbol != nil && symbol.ValueDeclaration != nil && (ast.IsClassExpression(symbol.ValueDeclaration) || ast.IsClassDeclaration(symbol.ValueDeclaration))
+		return symbol != nil && symbol.ValueDeclaration() != nil && (ast.IsClassExpression(symbol.ValueDeclaration()) || ast.IsClassDeclaration(symbol.ValueDeclaration()))
 	})
 }
 

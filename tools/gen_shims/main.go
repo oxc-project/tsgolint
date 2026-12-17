@@ -18,7 +18,7 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
-const tsgoInternalPrefix = "github.com/microsoft/typescript-go/internal/"
+const tsgoInternalPrefix = "github.com/microsoft/TypeScript/tsc/internal/"
 
 func signatureHasUnexportedType(t types.Signature) bool {
 	if params := t.Params(); params != nil {
@@ -51,6 +51,7 @@ func main() {
 		"bundled",
 		"checker",
 		"compiler",
+		"contentmapper",
 		"core",
 		"jsnum",
 		"lsp/lsproto",
@@ -287,16 +288,11 @@ func main() {
 					}
 					mirrorStructName := "extra_" + name
 
-					var emitExtraStruct func(name string, s *types.Struct)
-					emitExtraStruct = func(name string, s *types.Struct) {
+					emitExtraStruct := func(name string, s *types.Struct) {
 						shimBuilder.WriteString("type extra_")
 						shimBuilder.WriteString(name)
 						shimBuilder.WriteString(" struct {")
 
-						dependencies := [](struct {
-							string
-							*types.Struct
-						}){}
 						for field := range s.Fields() {
 							shimBuilder.WriteString("\n  ")
 							if !field.Embedded() {
@@ -304,21 +300,23 @@ func main() {
 								shimBuilder.WriteByte(' ')
 							}
 
+							if named, ok := field.Type().(*types.Named); ok && !named.Obj().Exported() {
+								// A mirror cannot refer to an unexported named type from the
+								// source package. Its instantiated underlying type has the same
+								// layout and only needs to be structurally equivalent here.
+								shimBuilder.WriteString(types.TypeString(named.Underlying(), qualifierOnlyPackageName))
+								continue
+							}
+
 							ptrType, ok := field.Type().(*types.Pointer)
 							if ok {
 								named, ok := ptrType.Elem().(*types.Named)
 								if ok && !named.Obj().Exported() {
-									strct, ok := named.Underlying().(*types.Struct)
-									if ok {
-										n := named.Obj().Name()
-										dependencies = append(dependencies, struct {
-											string
-											*types.Struct
-										}{n, strct})
-										shimBuilder.WriteString("extra_")
-										shimBuilder.WriteString(n)
-										continue
+									if field.Embedded() {
+										shimBuilder.WriteString("_ ")
 									}
+									shimBuilder.WriteString("unsafe.Pointer")
+									continue
 								}
 							}
 
@@ -329,10 +327,6 @@ func main() {
 							shimBuilder.WriteString(fieldType)
 						}
 						shimBuilder.WriteString("\n}\n")
-
-						for _, dep := range dependencies {
-							emitExtraStruct(dep.string, dep.Struct)
-						}
 					}
 
 					strct, ok := named.Underlying().(*types.Struct)

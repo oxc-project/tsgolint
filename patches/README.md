@@ -1,5 +1,10 @@
 # Patches
 
+`0002-patch-expose-more-functions-via-the-shim-with-type-f.patch` wraps TypeScript's
+config registry for single-run project discovery. It creates a snapshot from the
+provided file system without editor overlays and exposes the three config lookups
+used by TSGolint without exporting the compiler's internal builder types.
+
 `0007-perf-batch-selected-file-declaration-diagnostics.patch` adds a compiler API
 for collecting declaration diagnostics for selected files after semantic checking.
 It runs one task per compiler-owned checker without holding the checker mutex,
@@ -14,10 +19,7 @@ associating them with checkers. Program order is unchanged, and single-checker
 pools skip sorting. All other values retain the original assignment. See the
 [checker scheduling options](https://github.com/oxc-project/tsgolint/pull/1240).
 
-These patches do not change the behavior of typescript-go.
-The main purpose of the patches is to tune tsgo performance a bit.
-
-Module resolution caching is tracked [here](https://github.com/microsoft/typescript-go/issues/673).
+These patches adapt the native TypeScript compiler for TSGolint and tune tsgo performance.
 
 TODO: propose upstreaming other patches
 

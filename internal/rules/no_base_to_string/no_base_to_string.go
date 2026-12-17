@@ -5,9 +5,9 @@ import (
 	"slices"
 	"sort"
 
-	"github.com/microsoft/typescript-go/shim/ast"
-	"github.com/microsoft/typescript-go/shim/checker"
-	"github.com/microsoft/typescript-go/shim/scanner"
+	"github.com/microsoft/TypeScript/tsc/shim/ast"
+	"github.com/microsoft/TypeScript/tsc/shim/checker"
+	"github.com/microsoft/TypeScript/tsc/shim/scanner"
 	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
@@ -237,10 +237,10 @@ func isIgnoredGenericDeclaration(t *checker.Type, ignoredTypeNames []string) boo
 	if alias := checker.Type_alias(t); alias != nil {
 		symbol = alias.Symbol()
 	}
-	if symbol == nil || len(symbol.Declarations) == 0 || !slices.Contains(ignoredTypeNames, symbol.Name) {
+	if symbol == nil || len(symbol.Declarations()) == 0 || !slices.Contains(ignoredTypeNames, symbol.Name()) {
 		return false
 	}
-	declaration := symbol.Declarations[0]
+	declaration := symbol.Declarations()[0]
 	if !ast.IsTypeAliasDeclaration(declaration) && !ast.IsInterfaceDeclaration(declaration) && !ast.IsClassDeclaration(declaration) {
 		return false
 	}
@@ -442,7 +442,7 @@ var NoBaseToStringRule = rule.Rule{
 				}
 
 				if utils.Some(checker.Checker_getPropertiesOfType(ctx.TypeChecker, t), func(property *ast.Symbol) bool {
-					return property.ValueDeclaration != nil && isSymbolToPrimitiveMethod(property.ValueDeclaration)
+					return property.ValueDeclaration() != nil && isSymbolToPrimitiveMethod(property.ValueDeclaration())
 				}) {
 					return usefulnessAlways
 				}
@@ -454,7 +454,7 @@ var NoBaseToStringRule = rule.Rule{
 						continue
 					}
 
-					declarations := property.Declarations
+					declarations := property.Declarations()
 					if len(declarations) == 0 {
 						continue
 					}
@@ -492,7 +492,7 @@ var NoBaseToStringRule = rule.Rule{
 				return false
 			}
 			symbol := ctx.TypeChecker.GetSymbolAtLocation(callee)
-			return symbol == nil || !utils.Some(symbol.Declarations, func(declaration *ast.Node) bool {
+			return symbol == nil || !utils.Some(symbol.Declarations(), func(declaration *ast.Node) bool {
 				return ast.GetSourceFileOfNode(declaration) == ctx.SourceFile
 			})
 		}

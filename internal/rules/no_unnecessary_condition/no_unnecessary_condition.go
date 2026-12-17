@@ -19,9 +19,9 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/microsoft/typescript-go/shim/ast"
-	"github.com/microsoft/typescript-go/shim/checker"
-	"github.com/microsoft/typescript-go/shim/core"
+	"github.com/microsoft/TypeScript/tsc/shim/ast"
+	"github.com/microsoft/TypeScript/tsc/shim/checker"
+	"github.com/microsoft/TypeScript/tsc/shim/core"
 	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
@@ -870,13 +870,13 @@ var NoUnnecessaryConditionRule = rule.Rule{
 				}
 				if propSymbol == nil {
 					for _, prop := range checker.Checker_getPropertiesOfType(ctx.TypeChecker, baseType) {
-						if prop.Name == propName {
+						if prop.Name() == propName {
 							propSymbol = prop
 							break
 						}
 					}
 				}
-				return propSymbol != nil && propSymbol.Flags&ast.SymbolFlagsOptional != 0
+				return propSymbol != nil && propSymbol.Flags()&ast.SymbolFlagsOptional != 0
 
 			case ast.KindElementAccessExpression:
 				return isNullableElementAccessExpression(node.AsElementAccessExpression())

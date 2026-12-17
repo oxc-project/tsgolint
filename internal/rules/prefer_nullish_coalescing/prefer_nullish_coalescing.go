@@ -3,9 +3,9 @@ package prefer_nullish_coalescing
 import (
 	"strings"
 
-	"github.com/microsoft/typescript-go/shim/ast"
-	"github.com/microsoft/typescript-go/shim/checker"
-	"github.com/microsoft/typescript-go/shim/core"
+	"github.com/microsoft/TypeScript/tsc/shim/ast"
+	"github.com/microsoft/TypeScript/tsc/shim/checker"
+	"github.com/microsoft/TypeScript/tsc/shim/core"
 	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
@@ -301,7 +301,7 @@ func isBooleanConstructorContext(ctx rule.RuleContext, node *ast.Node) bool {
 			symbol := ctx.TypeChecker.GetSymbolAtLocation(callExpr.Expression)
 			if symbol != nil {
 				// Check if this is the global Boolean (no user-defined declarations in source files)
-				for _, decl := range symbol.Declarations {
+				for _, decl := range symbol.Declarations() {
 					sf := ast.GetSourceFileOfNode(decl)
 					if sf != nil && !sf.IsDeclarationFile {
 						return false // User-defined Boolean

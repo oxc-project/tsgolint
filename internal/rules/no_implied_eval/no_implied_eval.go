@@ -3,8 +3,8 @@ package no_implied_eval
 import (
 	"slices"
 
-	"github.com/microsoft/typescript-go/shim/ast"
-	"github.com/microsoft/typescript-go/shim/checker"
+	"github.com/microsoft/TypeScript/tsc/shim/ast"
+	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
@@ -95,7 +95,7 @@ var NoImpliedEvalRule = rule.Rule{
 				return false
 			}
 			symbol := ctx.TypeChecker.GetSymbolAtLocation(callee)
-			return symbol != nil && utils.Some(symbol.Declarations, func(d *ast.Node) bool {
+			return symbol != nil && utils.Some(symbol.Declarations(), func(d *ast.Node) bool {
 				return ast.GetSourceFileOfNode(d) == ctx.SourceFile
 			})
 		}

@@ -3,8 +3,8 @@ package no_unsafe_enum_assignment
 import (
 	"fmt"
 
-	"github.com/microsoft/typescript-go/shim/ast"
-	"github.com/microsoft/typescript-go/shim/checker"
+	"github.com/microsoft/TypeScript/tsc/shim/ast"
+	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
@@ -322,7 +322,7 @@ var NoUnsafeEnumAssignmentRule = rule.Rule{
 					return
 				}
 				var receivers []*checker.Type
-				for _, declaration := range symbol.Declarations {
+				for _, declaration := range symbol.Declarations() {
 					receivers = append(receivers, mappedKeyConstraintTypes(ctx.TypeChecker, declaration)...)
 				}
 				if !utils.Some(receivers, func(receiver *checker.Type) bool {
