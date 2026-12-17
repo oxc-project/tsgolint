@@ -228,7 +228,7 @@ var NoRedundantTypeConstituentsRule = rule.Rule{
 			t := ctx.TypeChecker.GetTypeAtLocation(node)
 
 			var typeParts []*checker.Type
-			if t == checker.Checker_booleanType(ctx.TypeChecker) {
+			if t == ctx.TypeChecker.GetBooleanType() {
 				typeParts = []*checker.Type{t}
 			} else {
 				typeParts = utils.UnionTypeParts(t)

@@ -7,10 +7,11 @@ import "context"
 import "github.com/microsoft/TypeScript/tsc/internal/ast"
 import "github.com/microsoft/TypeScript/tsc/internal/contentmapper"
 import "github.com/microsoft/TypeScript/tsc/internal/locale"
+import "github.com/microsoft/TypeScript/tsc/internal/tspath"
 import _ "unsafe"
 
 //go:linkname CheckSupplementalFileNameCollisions github.com/microsoft/TypeScript/tsc/internal/contentmapper.CheckSupplementalFileNameCollisions
-func CheckSupplementalFileNameCollisions(files contentmapper.SourceFiles, fileExists func(string) bool) error
+func CheckSupplementalFileNameCollisions(files contentmapper.SourceFiles, fileExists func(tspath.RootedFilePath) bool) error
 type CloseProjectParams = contentmapper.CloseProjectParams
 type Definition = contentmapper.Definition
 type Diagnostic = contentmapper.Diagnostic
@@ -26,6 +27,11 @@ const DiagnosticDirectivePolicyExpect = contentmapper.DiagnosticDirectivePolicyE
 const DiagnosticDirectivePolicyIgnore = contentmapper.DiagnosticDirectivePolicyIgnore
 type DiagnosticDirectives = contentmapper.DiagnosticDirectives
 var ErrProjectUnavailable = contentmapper.ErrProjectUnavailable
+type FileMatcher = contentmapper.FileMatcher
+//go:linkname FilterExtensionRewrites github.com/microsoft/TypeScript/tsc/internal/contentmapper.FilterExtensionRewrites
+func FilterExtensionRewrites(rewrites []tspath.ExtensionRewrite, extension string, caseSensitivity tspath.CaseSensitivity) []tspath.ExtensionRewrite
+//go:linkname HasReservedSourceExtension github.com/microsoft/TypeScript/tsc/internal/contentmapper.HasReservedSourceExtension
+func HasReservedSourceExtension(extension string) bool
 type Host = contentmapper.Host
 type HostOptions = contentmapper.HostOptions
 type InitializeError = contentmapper.InitializeError
@@ -36,7 +42,6 @@ const InitializeErrorKindNoResponse = contentmapper.InitializeErrorKindNoRespons
 const InitializeErrorKindPositionEncoding = contentmapper.InitializeErrorKindPositionEncoding
 const InitializeErrorKindProcessExit = contentmapper.InitializeErrorKindProcessExit
 const InitializeErrorKindProcessStart = contentmapper.InitializeErrorKindProcessStart
-const InitializeErrorKindProtocolVersion = contentmapper.InitializeErrorKindProtocolVersion
 const InitializeErrorKindRequest = contentmapper.InitializeErrorKindRequest
 const InitializeErrorKindReservedDiagnosticSource = contentmapper.InitializeErrorKindReservedDiagnosticSource
 type InitializeParams = contentmapper.InitializeParams
@@ -44,6 +49,8 @@ type InitializeResult = contentmapper.InitializeResult
 type InvalidVirtualExtensionError = contentmapper.InvalidVirtualExtensionError
 //go:linkname IsSupportedVirtualExtension github.com/microsoft/TypeScript/tsc/internal/contentmapper.IsSupportedVirtualExtension
 func IsSupportedVirtualExtension(extension string) bool
+//go:linkname IsValidExtension github.com/microsoft/TypeScript/tsc/internal/contentmapper.IsValidExtension
+func IsValidExtension(extension string) bool
 type Logger = contentmapper.Logger
 type Manifest = contentmapper.Manifest
 type MappedDiagnosticDirective = contentmapper.MappedDiagnosticDirective
@@ -55,6 +62,8 @@ const MethodCloseProject = contentmapper.MethodCloseProject
 const MethodInitialize = contentmapper.MethodInitialize
 const MethodOpenProject = contentmapper.MethodOpenProject
 const MethodTransform = contentmapper.MethodTransform
+//go:linkname NewFileMatcher github.com/microsoft/TypeScript/tsc/internal/contentmapper.NewFileMatcher
+func NewFileMatcher(mappers []*contentmapper.Mapper, baseDirectory tspath.RootedDirectoryPath, caseSensitivity tspath.CaseSensitivity) *contentmapper.FileMatcher
 //go:linkname NewHost github.com/microsoft/TypeScript/tsc/internal/contentmapper.NewHost
 func NewHost(ctx context.Context, spawner contentmapper.Spawner, diagnosticLocale locale.Locale) contentmapper.Host
 //go:linkname NewHostWithOptions github.com/microsoft/TypeScript/tsc/internal/contentmapper.NewHostWithOptions
@@ -79,10 +88,12 @@ const ProjectErrorKindNonAbsoluteWatchedFile = contentmapper.ProjectErrorKindNon
 const ProjectErrorKindUnexpectedConfigIdentity = contentmapper.ProjectErrorKindUnexpectedConfigIdentity
 const ProjectErrorKindUnexpectedWatchedFiles = contentmapper.ProjectErrorKindUnexpectedWatchedFiles
 type ProjectSpec = contentmapper.ProjectSpec
-const ProtocolVersion = contentmapper.ProtocolVersion
 type Request = contentmapper.Request
 type Result = contentmapper.Result
+//go:linkname RewritesForImport github.com/microsoft/TypeScript/tsc/internal/contentmapper.RewritesForImport
+func RewritesForImport(rewrites []tspath.ExtensionRewrite, importingFile tspath.RootedFilePath, specifier tspath.ModuleSpecifier, extensionForFileName func(tspath.RootedFilePath) string, caseSensitivity tspath.CaseSensitivity) []tspath.ExtensionRewrite
 type SourceFiles = contentmapper.SourceFiles
+type SpanMapSegment = contentmapper.SpanMapSegment
 type Spawner = contentmapper.Spawner
 type SpawnerFunc = contentmapper.SpawnerFunc
 type SupplementalFileCollisionError = contentmapper.SupplementalFileCollisionError

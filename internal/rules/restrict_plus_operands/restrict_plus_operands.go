@@ -86,7 +86,7 @@ var RestrictPlusOperandsRule = rule.Rule{
 			return checker.Checker_getBaseTypeOfLiteralType(ctx.TypeChecker, utils.GetConstrainedTypeAtLocation(ctx.TypeChecker, node))
 		}
 
-		globalRegexpType := checker.Checker_globalRegExpType(ctx.TypeChecker)
+		globalRegexpType := checker.Checker_getGlobalType(ctx.TypeChecker, "RegExp", 0, false)
 
 		invalidFlags := checker.TypeFlagsESSymbolLike |
 			checker.TypeFlagsNever |

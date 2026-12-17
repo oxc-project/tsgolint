@@ -227,7 +227,7 @@ var NoUnnecessaryTypeConversionRule = rule.Rule{
 
 		isEnumMemberType := func(t *checker.Type) bool {
 			symbol := checker.Type_symbol(t)
-			return symbol != nil && symbol.Flags&ast.SymbolFlagsEnumMember != 0
+			return symbol != nil && symbol.Flags()&ast.SymbolFlagsEnumMember != 0
 		}
 
 		isAllNumberLiteralIntegers := func(t *checker.Type) bool {
@@ -493,7 +493,7 @@ var NoUnnecessaryTypeConversionRule = rule.Rule{
 				return
 			}
 
-			if symbol := ctx.TypeChecker.GetSymbolAtLocation(callee); symbol != nil && utils.Some(symbol.Declarations, func(declaration *ast.Node) bool {
+			if symbol := ctx.TypeChecker.GetSymbolAtLocation(callee); symbol != nil && utils.Some(symbol.Declarations(), func(declaration *ast.Node) bool {
 				return ast.GetSourceFileOfNode(declaration) == ctx.SourceFile
 			}) {
 				return

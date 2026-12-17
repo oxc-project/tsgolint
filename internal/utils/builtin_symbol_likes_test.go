@@ -18,9 +18,9 @@ func TestIsSymbolFromDefaultLibrary(t *testing.T) {
 		filePath := tspath.ResolvePath(rootDir, "file.ts")
 		fs := NewOverlayVFSForFile(filePath, code)
 
-		program, _, err := CreateProgram(true, fs, rootDir, "tsconfig.minimal.json", CreateCompilerHost(rootDir, fs), false)
+		program, _, err := CreateProgram(true, fs, rootDir, "tsconfig.minimal.json", CreateCompilerHost(fs), false)
 		assert.NilError(t, err, "couldn't create program")
-		sourceFile := program.GetSourceFile(filePath)
+		sourceFile := program.GetSourceFile(tspath.RootedFilePathFromAbsolute(filePath))
 		c, done := program.GetTypeChecker(t.Context())
 		defer done()
 		t := c.GetTypeAtLocation(sourceFile.Statements.Nodes[0].AsTypeAliasDeclaration().Name())

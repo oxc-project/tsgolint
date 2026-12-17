@@ -185,6 +185,10 @@ interface Foo<T> extends Omit<Data, 'a'> {}
 type Result = Foo<string>;
     `},
 		{Code: `
+type Data = { a: string };
+class Foo implements Omit<Data, 'a'> {}
+    `},
+		{Code: `
 interface Empty<T> {}
 type Result = Empty<string> & Empty<number>;
     `},

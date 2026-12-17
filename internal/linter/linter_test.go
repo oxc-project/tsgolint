@@ -35,12 +35,12 @@ function greet(name: string): string {
 		cachedBaseFS,
 		map[string]string{filePath: code},
 	)
-	host := utils.CreateCompilerHost(rootDir, fs)
+	host := utils.CreateCompilerHost(fs)
 
 	program, _, err := utils.CreateProgram(true, fs, rootDir, "tsconfig.minimal.json", host, false)
 	assert.NilError(t, err, "couldn't create program")
 
-	sourceFiles := []*ast.SourceFile{program.GetSourceFile(filePath)}
+	sourceFiles := []*ast.SourceFile{program.GetSourceFile(tspath.RootedFilePathFromAbsolute(filePath))}
 
 	const ruleName = "multi-listener-rule"
 	funcMessage := rule.RuleMessage{
@@ -94,7 +94,7 @@ function greet(name: string): string {
 	for i, d := range diagnostics {
 		assert.Equal(t, d.RuleName, ruleName, "diagnostic %d should have the correct rule name", i)
 		assert.Assert(t, d.SourceFile != nil, "diagnostic %d should have a non-nil source file", i)
-		assert.Equal(t, d.SourceFile.FileName(), filePath, "diagnostic %d source file should match the input file", i)
+		assert.Equal(t, d.SourceFile.FileName().AsString(), filePath, "diagnostic %d source file should match the input file", i)
 	}
 
 	// Verify each listener produced the expected diagnostic (order matches AST traversal)
@@ -117,12 +117,12 @@ function add(a: number, b: number): number {
 		cachedBaseFS,
 		map[string]string{filePath: code},
 	)
-	host := utils.CreateCompilerHost(rootDir, fs)
+	host := utils.CreateCompilerHost(fs)
 
 	program, _, err := utils.CreateProgram(true, fs, rootDir, "tsconfig.minimal.json", host, false)
 	assert.NilError(t, err, "couldn't create program")
 
-	sourceFiles := []*ast.SourceFile{program.GetSourceFile(filePath)}
+	sourceFiles := []*ast.SourceFile{program.GetSourceFile(tspath.RootedFilePathFromAbsolute(filePath))}
 
 	const ruleA = "no-variables"
 	const ruleB = "no-functions"
@@ -183,7 +183,7 @@ function add(a: number, b: number): number {
 	// All diagnostics should reference the correct source file
 	for i, d := range diagnostics {
 		assert.Assert(t, d.SourceFile != nil, "diagnostic %d should have a non-nil source file", i)
-		assert.Equal(t, d.SourceFile.FileName(), filePath, "diagnostic %d source file should match the input file", i)
+		assert.Equal(t, d.SourceFile.FileName().AsString(), filePath, "diagnostic %d source file should match the input file", i)
 	}
 
 	// Each diagnostic should be attributed to the correct rule.
@@ -206,12 +206,12 @@ func TestRunLinterOnProgram_DiagnosticsEmittedInRun(t *testing.T) {
 		cachedBaseFS,
 		map[string]string{filePath: code},
 	)
-	host := utils.CreateCompilerHost(rootDir, fs)
+	host := utils.CreateCompilerHost(fs)
 
 	program, _, err := utils.CreateProgram(true, fs, rootDir, "tsconfig.minimal.json", host, false)
 	assert.NilError(t, err, "couldn't create program")
 
-	sourceFiles := []*ast.SourceFile{program.GetSourceFile(filePath)}
+	sourceFiles := []*ast.SourceFile{program.GetSourceFile(tspath.RootedFilePathFromAbsolute(filePath))}
 
 	const ruleA = "file-checker-a"
 	const ruleB = "file-checker-b"
@@ -272,7 +272,7 @@ func TestRunLinterOnProgram_DiagnosticsEmittedInRun(t *testing.T) {
 	// Both diagnostics should have the correct source file set by the linter
 	for i, d := range diagnostics {
 		assert.Assert(t, d.SourceFile != nil, "diagnostic %d should have a non-nil source file", i)
-		assert.Equal(t, d.SourceFile.FileName(), filePath, "diagnostic %d source file should match the input file", i)
+		assert.Equal(t, d.SourceFile.FileName().AsString(), filePath, "diagnostic %d source file should match the input file", i)
 	}
 
 	// Verify each diagnostic is attributed to the correct rule
@@ -298,12 +298,12 @@ function greet() {
 		cachedBaseFS,
 		map[string]string{filePath: code},
 	)
-	host := utils.CreateCompilerHost(rootDir, fs)
+	host := utils.CreateCompilerHost(fs)
 
 	program, _, err := utils.CreateProgram(true, fs, rootDir, "tsconfig.minimal.json", host, false)
 	assert.NilError(t, err, "couldn't create program")
 
-	sourceFiles := []*ast.SourceFile{program.GetSourceFile(filePath)}
+	sourceFiles := []*ast.SourceFile{program.GetSourceFile(tspath.RootedFilePathFromAbsolute(filePath))}
 
 	const ruleA = "timed-variable-rule"
 	const ruleB = "timed-function-rule"
@@ -376,13 +376,13 @@ func TestVisitLintNodes_DestructuringAssignmentKeys(t *testing.T) {
 		cachedBaseFS,
 		map[string]string{filePath: `({ [k]: x, a: y } = o);`},
 	)
-	host := utils.CreateCompilerHost(rootDir, fs)
+	host := utils.CreateCompilerHost(fs)
 
 	program, _, err := utils.CreateProgram(true, fs, rootDir, "tsconfig.minimal.json", host, false)
 	assert.NilError(t, err, "couldn't create program")
 
 	var identifiers []string
-	visitLintNodes(program.GetSourceFile(filePath), func(kind ast.Kind, node *ast.Node) {
+	visitLintNodes(program.GetSourceFile(tspath.RootedFilePathFromAbsolute(filePath)), func(kind ast.Kind, node *ast.Node) {
 		if kind == ast.KindIdentifier {
 			identifiers = append(identifiers, node.Text())
 		}
@@ -398,12 +398,12 @@ func TestVisitLintNodes_DestructuringDefaultTargets(t *testing.T) {
 		cachedBaseFS,
 		map[string]string{filePath: `[[a] = [b]] = c;`},
 	)
-	host := utils.CreateCompilerHost(rootDir, fs)
+	host := utils.CreateCompilerHost(fs)
 
 	program, _, err := utils.CreateProgram(true, fs, rootDir, "tsconfig.minimal.json", host, false)
 	assert.NilError(t, err, "couldn't create program")
 
-	sourceFile := program.GetSourceFile(filePath)
+	sourceFile := program.GetSourceFile(tspath.RootedFilePathFromAbsolute(filePath))
 	nodeText := func(node *ast.Node) string {
 		textRange := utils.TrimNodeTextRange(sourceFile, node)
 		return sourceFile.Text()[textRange.Pos():textRange.End()]
@@ -432,12 +432,12 @@ func TestVisitLintNodes_ForInOfTargets(t *testing.T) {
 for ({ c } in { d }) {}
 for (const [e] of [[f]]) {}`},
 	)
-	host := utils.CreateCompilerHost(rootDir, fs)
+	host := utils.CreateCompilerHost(fs)
 
 	program, _, err := utils.CreateProgram(true, fs, rootDir, "tsconfig.minimal.json", host, false)
 	assert.NilError(t, err, "couldn't create program")
 
-	sourceFile := program.GetSourceFile(filePath)
+	sourceFile := program.GetSourceFile(tspath.RootedFilePathFromAbsolute(filePath))
 	nodeText := func(node *ast.Node) string {
 		textRange := utils.TrimNodeTextRange(sourceFile, node)
 		return sourceFile.Text()[textRange.Pos():textRange.End()]

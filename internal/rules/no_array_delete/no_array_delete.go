@@ -247,7 +247,7 @@ var NoArrayDeleteRule = rule.Rule{
 					},
 				}
 
-				if !checker.Checker_isTypeAssignableTo(ctx.TypeChecker, keyType, checker.Checker_numberType(ctx.TypeChecker)) ||
+				if !checker.Checker_isTypeAssignableTo(ctx.TypeChecker, keyType, ctx.TypeChecker.GetNumberType()) ||
 					!hasCallableSplice(ctx.TypeChecker, argType, expression.Expression) {
 					ctx.ReportDiagnostic(diagnostic)
 					return

@@ -1,10 +1,7 @@
 module github.com/microsoft/TypeScript/tsc/shim/core
 
-go 1.26
+go 1.27
 
-require github.com/microsoft/TypeScript/tsc v0.0.0-20260820043310-6d44e0584a85
+require github.com/microsoft/TypeScript/tsc v0.0.0-20261217180605-715a8bf8d11b
 
-require (
-	github.com/go-json-experiment/json v0.0.0-20260623181947-01eb4420fa68 // indirect
-	golang.org/x/sync v0.21.0 // indirect
-)
+require golang.org/x/sync v0.25.0 // indirect

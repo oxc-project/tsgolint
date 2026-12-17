@@ -1,6 +1,6 @@
 github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=
 github.com/google/go-cmp v0.7.0/go.mod h1:pXiqmnSA92OHEEa9HXL2W4E7lf9JzCmGVUdgjX3N/iU=
-github.com/microsoft/TypeScript/tsc v0.0.0-20260820043310-6d44e0584a85 h1:vnfEH/SjfGo64tORZJzGV7fA27giUjq/z76MLZHyMg4=
-github.com/microsoft/TypeScript/tsc v0.0.0-20260820043310-6d44e0584a85/go.mod h1:2USAqH0/ZrmSUEwdGE1GnjKnsGyqbPCFE1HSHtehTw8=
+github.com/microsoft/TypeScript/tsc v0.0.0-20261217180605-715a8bf8d11b h1:JGjlWvVYa5UpBw82VU3QoTZ0jUZoODPbN/6xOrlmH1M=
+github.com/microsoft/TypeScript/tsc v0.0.0-20261217180605-715a8bf8d11b/go.mod h1:hW3RlGP1ivsxVZQmpU6AIw8Mt3vT2nveCgRI2pGznMk=
 gotest.tools/v3 v3.5.2 h1:7koQfIKdy+I8UTetycgUqXWSDwpgv193Ka+qRsmBY8Q=
 gotest.tools/v3 v3.5.2/go.mod h1:LtdLGcnqToBH83WByAAi/wiwSFCArdFIUV/xxN4pcjA=

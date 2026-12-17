@@ -14,39 +14,37 @@ import (
 
 type TsConfigResolver struct {
 	fs                        vfs.FS
-	currentDirectory          string
+	currentDirectory          tspath.RootedDirectoryPath
 	configFileRegistryBuilder *project.ConfigFileRegistryBuilder
 }
 
 func NewTsConfigResolver(fs vfs.FS, currentDirectory string) *TsConfigResolver {
+	directory := tspath.RootedDirectoryPathFromAbsolute(currentDirectory)
 	return &TsConfigResolver{
-		fs:               fs,
-		currentDirectory: currentDirectory,
-		configFileRegistryBuilder: project.NewConfigFileRegistryBuilder(
-			false,
-			project.TsGoLintNewSnapshotFSBuilder(fs, currentDirectory), &project.ConfigFileRegistry{}, project.NewExtendedConfigCache(), 0, &project.SessionOptions{
-				CurrentDirectory: currentDirectory,
-			}, "", nil),
+		fs:                        fs,
+		currentDirectory:          directory,
+		configFileRegistryBuilder: project.NewConfigFileRegistryBuilder(fs, directory),
 	}
 }
 
 // Finds the tsconfig.json that governs the given file
 // Reference: `findOrCreateDefaultConfiguredProjectForOpenScriptInfo` typescript/tsc/internal/project/projectcollectionbuilder.go:629-671
 func (r *TsConfigResolver) FindTsconfigForFile(filePath string, skipSearchInDirectoryOfFile bool) (configPath string, found bool) {
-	configFileName := r.configFileRegistryBuilder.ComputeConfigFileName(filePath, skipSearchInDirectoryOfFile, nil)
+	file := r.currentDirectory.ResolveFile(filePath)
+	configFileName := r.configFileRegistryBuilder.ComputeConfigFileName(file, skipSearchInDirectoryOfFile)
 
 	if configFileName == "" {
 		return "", false
 	}
 
-	normalizedPath := tspath.ToPath(filePath, r.currentDirectory, r.fs.UseCaseSensitiveFileNames())
+	normalizedPath := r.toPath(file)
 
 	// Search through the config and its references
 	// This corresponds to findOrCreateDefaultConfiguredProjectWorker
-	result := r.findConfigWithReferences(filePath, normalizedPath, configFileName, nil, nil)
+	result := r.findConfigWithReferences(file, normalizedPath, configFileName, nil, nil)
 
 	if result.configFileName != "" {
-		return result.configFileName, true
+		return result.configFileName.AsString(), true
 	}
 
 	return "", false
@@ -54,23 +52,23 @@ func (r *TsConfigResolver) FindTsconfigForFile(filePath string, skipSearchInDire
 
 // Reference: `searchResult`: typescript/tsc/internal/project/projectcollectionbuilder.go:461-465
 type configSearchResult struct {
-	configFileName string
+	configFileName tspath.RootedFilePath
 }
 
 // Reference: `searchNode`: typescript/tsc/internal/project/projectcollectionbuilder.go:467-471
 type searchNode struct {
-	configFileName string
+	configFileName tspath.RootedFilePath
 }
 
 // Reference: `findOrCreateDefaultConfiguredProjectWorker`: typescript/tsc/internal/project/projectcollectionbuilder.go:480-627
 func (r *TsConfigResolver) findConfigWithReferences(
-	fileName string,
-	path tspath.Path,
-	configFileName string,
+	fileName tspath.RootedFilePath,
+	path tspath.PathKey,
+	configFileName tspath.RootedFilePath,
 	visited *collections.SyncSet[searchNode],
 	fallback *configSearchResult,
 ) configSearchResult {
-	var configs collections.SyncMap[tspath.Path, *tsoptions.ParsedCommandLine]
+	var configs collections.SyncMap[tspath.PathKey, *tsoptions.ParsedCommandLine]
 	if visited == nil {
 		visited = &collections.SyncSet[searchNode]{}
 	}
@@ -80,7 +78,7 @@ func (r *TsConfigResolver) findConfigWithReferences(
 		func(node searchNode) []searchNode {
 			if config, ok := configs.Load(r.toPath(node.configFileName)); ok && len(config.ProjectReferences()) > 0 {
 				references := config.ResolvedProjectReferencePaths()
-				return Map(references, func(configFileName string) searchNode {
+				return Map(references, func(configFileName tspath.RootedFilePath) searchNode {
 					return searchNode{configFileName: configFileName}
 				})
 			}
@@ -90,7 +88,7 @@ func (r *TsConfigResolver) findConfigWithReferences(
 			configFilePath := r.toPath(node.configFileName)
 
 			config := r.configFileRegistryBuilder.FindOrAcquireConfigForFile(
-				node.configFileName, configFilePath, path, project.ProjectLoadKindCreate, nil,
+				node.configFileName, configFilePath, path,
 			)
 			if config == nil {
 				return false, false
@@ -108,7 +106,7 @@ func (r *TsConfigResolver) findConfigWithReferences(
 				}
 			}
 
-			if _, ok := config.FileNamesByPath()[path]; ok {
+			if config.FilePaths().Has(path) {
 				return true, true
 			}
 
@@ -124,7 +122,7 @@ func (r *TsConfigResolver) findConfigWithReferences(
 		},
 	)
 
-	tsconfig := ""
+	var tsconfig tspath.RootedFilePath
 	if len(search.Path) > 0 {
 		tsconfig = search.Path[0].configFileName
 	} else {
@@ -163,14 +161,14 @@ func (r *TsConfigResolver) findConfigWithReferences(
 	return configSearchResult{configFileName: ""}
 }
 
-func (r *TsConfigResolver) getAncestorConfigFileName(fileName string, path tspath.Path, nearestConfigFileName string) string {
-	ancestorConfigName := r.configFileRegistryBuilder.GetAncestorConfigFileName(fileName, path, nearestConfigFileName, nil)
+func (r *TsConfigResolver) getAncestorConfigFileName(fileName tspath.RootedFilePath, path tspath.PathKey, nearestConfigFileName tspath.RootedFilePath) tspath.RootedFilePath {
+	ancestorConfigName := r.configFileRegistryBuilder.GetAncestorConfigFileName(fileName, path, nearestConfigFileName)
 	if ancestorConfigName != "" {
 		return ancestorConfigName
 	}
 	// Intentionally pass the nearest tsconfig path so the ancestor search
 	// resumes from that config's parent directory rather than from the source file.
-	return r.configFileRegistryBuilder.ComputeConfigFileName(nearestConfigFileName, true, nil)
+	return r.configFileRegistryBuilder.ComputeConfigFileName(nearestConfigFileName, true)
 }
 
 type ResolutionResult struct {
@@ -182,7 +180,7 @@ const resolutionBatchSize = 16
 
 type resolutionTask struct {
 	files      []string
-	configName string
+	configName tspath.RootedFilePath
 	search     bool
 }
 
@@ -190,9 +188,9 @@ func (r *TsConfigResolver) work(in chan resolutionTask, out chan<- ResolutionRes
 	for task := range in {
 		if task.search {
 			for _, file := range task.files {
-				filePath := r.toPath(file)
-				result := r.findConfigWithReferences(file, filePath, task.configName, nil, nil)
-				out <- ResolutionResult{file: file, config: result.configFileName}
+				rooted := r.currentDirectory.ResolveFile(file)
+				result := r.findConfigWithReferences(rooted, r.toPath(rooted), task.configName, nil, nil)
+				out <- ResolutionResult{file: file, config: result.configFileName.AsString()}
 			}
 		} else {
 			r.resolveDirectory(task.files, in, out, pending)
@@ -204,18 +202,14 @@ func (r *TsConfigResolver) work(in chan resolutionTask, out chan<- ResolutionRes
 func (r *TsConfigResolver) resolveDirectory(files []string, in chan<- resolutionTask, out chan<- ResolutionResult, pending *sync.WaitGroup) {
 	// ComputeConfigFileName only inspects the containing directory and its
 	// ancestors. Files in one directory therefore share this lookup.
-	configName := r.configFileRegistryBuilder.ComputeConfigFileName(files[0], false, nil)
-	var includedFiles map[tspath.Path]string
+	first := r.currentDirectory.ResolveFile(files[0])
+	configName := r.configFileRegistryBuilder.ComputeConfigFileName(first, false)
+	var config *tsoptions.ParsedCommandLine
 	if configName != "" {
 		configPath := r.toPath(configName)
-		config := r.configFileRegistryBuilder.FindOrAcquireConfigForFile(
-			configName, configPath, r.toPath(files[0]), project.ProjectLoadKindCreate, nil,
+		config = r.configFileRegistryBuilder.FindOrAcquireConfigForFile(
+			configName, configPath, r.toPath(first),
 		)
-		if config != nil {
-			// A file included by the nearest config cannot be claimed by a
-			// reference or ancestor. Only misses need the full search.
-			includedFiles = config.FileNamesByPath()
-		}
 	}
 	var misses []string
 	for _, file := range files {
@@ -224,9 +218,8 @@ func (r *TsConfigResolver) resolveDirectory(files []string, in chan<- resolution
 			continue
 		}
 
-		fileNormalized := tspath.ToPath(file, r.currentDirectory, r.fs.UseCaseSensitiveFileNames())
-		if _, ok := includedFiles[fileNormalized]; ok {
-			out <- ResolutionResult{file: file, config: configName}
+		if config != nil && config.FilePaths().Has(r.toPath(r.currentDirectory.ResolveFile(file))) {
+			out <- ResolutionResult{file: file, config: configName.AsString()}
 			continue
 		}
 
@@ -286,8 +279,8 @@ func (r *TsConfigResolver) FindTsConfigParallel(fileNames []string) map[string]s
 }
 
 // Reference: `toPath`: typescript/tsc/internal/project/projectcollectionbuilder.go:687-689
-func (b *TsConfigResolver) toPath(fileName string) tspath.Path {
-	return tspath.ToPath(fileName, b.currentDirectory, b.fs.UseCaseSensitiveFileNames())
+func (b *TsConfigResolver) toPath(fileName tspath.RootedFilePath) tspath.PathKey {
+	return b.fs.CaseSensitivity().PathKey(fileName.AsPath())
 }
 
 func (r *TsConfigResolver) FS() vfs.FS {
@@ -295,5 +288,5 @@ func (r *TsConfigResolver) FS() vfs.FS {
 }
 
 func (r *TsConfigResolver) GetCurrentDirectory() string {
-	return r.currentDirectory
+	return r.currentDirectory.AsString()
 }

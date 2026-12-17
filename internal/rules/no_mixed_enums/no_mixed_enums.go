@@ -62,7 +62,7 @@ var NoMixedEnumsRule = rule.Rule{
 			if symbol == nil {
 				return allowedTypeUnknown, false
 			}
-			valueDeclaration := symbol.ValueDeclaration
+			valueDeclaration := symbol.ValueDeclaration()
 			if valueDeclaration == nil || !ast.IsEnumDeclaration(valueDeclaration) || len(valueDeclaration.Members()) == 0 {
 				return allowedTypeUnknown, false
 			}
@@ -71,11 +71,11 @@ var NoMixedEnumsRule = rule.Rule{
 		getDesiredTypeForDefinition := func(node *ast.Node) allowedType {
 			name := node.Name().Text()
 			for current := node.Parent; current != nil; current = current.Parent {
-				local := current.Locals()[name]
+				local := current.Locals().Get(name)
 				if local == nil || !utils.IsSymbolFlagSet(local, ast.SymbolFlagsAlias) {
 					continue
 				}
-				for _, declaration := range local.Declarations {
+				for _, declaration := range local.Declarations() {
 					switch declaration.Kind {
 					case ast.KindImportClause, ast.KindImportSpecifier, ast.KindNamespaceImport, ast.KindImportEqualsDeclaration:
 						if typeFromImported, ok := getTypeFromImported(declaration); ok {
@@ -86,7 +86,7 @@ var NoMixedEnumsRule = rule.Rule{
 			}
 
 			if symbol := ctx.TypeChecker.GetSymbolAtLocation(node.Name()); symbol != nil {
-				for _, declaration := range symbol.Declarations {
+				for _, declaration := range symbol.Declarations() {
 					if ast.IsEnumDeclaration(declaration) &&
 						ast.GetSourceFileOfNode(declaration) == ctx.SourceFile &&
 						declaration.Pos() < node.Pos() &&

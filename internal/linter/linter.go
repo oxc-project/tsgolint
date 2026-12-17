@@ -13,12 +13,12 @@ import (
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
-	"github.com/microsoft/TypeScript/tsc/shim/bundled"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/microsoft/TypeScript/tsc/shim/compiler"
 	"github.com/microsoft/TypeScript/tsc/shim/core"
 	"github.com/microsoft/TypeScript/tsc/shim/tspath"
 	"github.com/microsoft/TypeScript/tsc/shim/vfs"
+	"github.com/microsoft/TypeScript/tsc/shim/vfs/cachedvfs"
 )
 
 type ConfiguredRule struct {
@@ -91,7 +91,7 @@ func RunLinter(options RunLinterOptions) error {
 		}
 
 		currentDirectory := tspath.GetDirectoryPath(configFileName)
-		host := utils.NewCachedFSCompilerHost(currentDirectory, fs, bundled.LibPath(), nil, nil)
+		host := utils.CreateCompilerHost(cachedvfs.From(fs))
 
 		program, diagnostics, err := utils.CreateProgram(false, fs, currentDirectory, configFileName, host, suppressProgramDiagnostics)
 
@@ -111,16 +111,17 @@ func RunLinter(options RunLinterOptions) error {
 			log.Printf("Program created with %d source files", len(program.GetSourceFiles()))
 		}
 
-		fileSet := make(map[tspath.Path]string, len(filePaths))
+		directory := tspath.RootedDirectoryPathFromAbsolute(currentDirectory)
+		fileSet := make(map[tspath.PathKey]string, len(filePaths))
 		for _, f := range filePaths {
-			fileSet[tspath.ToPath(f, currentDirectory, fs.UseCaseSensitiveFileNames())] = f
+			fileSet[fs.CaseSensitivity().PathKey(directory.ResolveFile(f).AsPath())] = f
 		}
 
 		sourceFiles := make([]*ast.SourceFile, 0, len(filePaths))
 		for _, sf := range program.SourceFiles() {
-			if _, ok := fileSet[sf.Path()]; ok {
+			if _, ok := fileSet[sf.PathKey()]; ok {
 				sourceFiles = append(sourceFiles, sf)
-				delete(fileSet, sf.Path())
+				delete(fileSet, sf.PathKey())
 			}
 		}
 
@@ -134,7 +135,7 @@ func RunLinter(options RunLinterOptions) error {
 
 			var programFiles []string
 			for _, k := range program.SourceFiles() {
-				programFiles = append(programFiles, k.FileName())
+				programFiles = append(programFiles, k.FileName().AsString())
 			}
 			log.Printf("Program source files (%d): %s", len(programFiles), strings.Join(programFiles, ", "))
 
@@ -161,7 +162,7 @@ func RunLinter(options RunLinterOptions) error {
 	}
 
 	{
-		host := utils.NewCachedFSCompilerHost(currentDirectory, fs, bundled.LibPath(), nil, nil)
+		host := utils.CreateCompilerHost(cachedvfs.From(fs))
 		program, diagnostics, err := utils.CreateInferredProjectProgram(false, fs, currentDirectory, host, workload.UnmatchedFiles)
 
 		if err != nil {
@@ -176,7 +177,7 @@ func RunLinter(options RunLinterOptions) error {
 
 		files := make([]*ast.SourceFile, 0, len(workload.UnmatchedFiles))
 		for _, f := range workload.UnmatchedFiles {
-			sf := program.GetSourceFile(f)
+			sf := program.GetSourceFile(program.BaseDirectory().ResolveFile(f))
 			if sf == nil {
 				panic(fmt.Sprintf("Expected file '%s' to be in inferred program", f))
 			}
@@ -309,14 +310,14 @@ func newRuleContext(ctxBuilder *ruleContextBuilder) rule.RuleContext {
 func reportTypeScriptDiagnostics(program *compiler.Program, files []*ast.SourceFile, typeErrors TypeErrors, onInternalDiagnostic func(d diagnostic.Internal)) {
 	ctx := core.WithRequestID(context.Background(), "__single_run__")
 	var configFilePath *string
-	if path := program.Options().ConfigFilePath; path != "" {
+	if path := program.Options().ConfigFilePath.AsString(); path != "" {
 		configFilePath = &path
 	}
 	reportDiagnostic := func(d *ast.Diagnostic) {
 		filePath := configFilePath
 		textRange := core.UndefinedTextRange()
 		if file := d.File(); file != nil {
-			fileName := file.FileName()
+			fileName := file.FileName().AsString()
 			filePath = &fileName
 			textRange = d.Loc()
 		}
@@ -342,7 +343,7 @@ func reportTypeScriptDiagnostics(program *compiler.Program, files []*ast.SourceF
 	}
 
 	if typeErrors.ReportSemantic {
-		semanticDiagnosticsByFile := program.GetSemanticDiagnosticsWithoutNoEmitFiltering(ctx, files)
+		semanticDiagnosticsByFile := program.GetSemanticDiagnosticsForIncremental(ctx, files)
 
 		programOption := program.Options()
 		var declarationDiagnosticsByFile [][]*ast.Diagnostic
@@ -484,7 +485,7 @@ func RunLinterOnProgram(options RunLinterOnProgramOptions) error {
 	reportTypeScriptDiagnostics(program, files, typeErrors, onInternalDiagnostic)
 	scheduler := newCheckerScheduler(scheduling, program, files, workers)
 
-	wg := core.NewWorkGroup(scheduler.workers == 1)
+	wg := core.NewWorkGroup(core.WorkGroupConcurrency(scheduler.workers == 1))
 	for i := range scheduler.workers {
 		wg.Queue(func() {
 			initial, hasWork := scheduler.initialWorkload(i)

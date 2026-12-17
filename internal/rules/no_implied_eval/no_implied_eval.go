@@ -95,7 +95,7 @@ var NoImpliedEvalRule = rule.Rule{
 				return false
 			}
 			symbol := ctx.TypeChecker.GetSymbolAtLocation(callee)
-			return symbol != nil && utils.Some(symbol.Declarations, func(d *ast.Node) bool {
+			return symbol != nil && utils.Some(symbol.Declarations(), func(d *ast.Node) bool {
 				return ast.GetSourceFileOfNode(d) == ctx.SourceFile
 			})
 		}

@@ -1,28 +1,35 @@
-From 942322033cfd9362151ad005b4ea9f6283064e88 Mon Sep 17 00:00:00 2001
+From a7569da273c67a0d7c2cfcda8355d40d3e06db47 Mon Sep 17 00:00:00 2001
 From: Cameron Clark <cameron.clark@hey.com>
 Date: Fri, 13 Feb 2026 18:37:25 +0000
-Subject: [PATCH 4/5] fix(collections): avoid internal json import in
+Subject: [PATCH 4/7] fix(collections): avoid internal json import in
  ordered_map
 
 ---
- tsc/internal/collections/ordered_map.go | 17 +++++++++--------
- 1 file changed, 9 insertions(+), 8 deletions(-)
+ tsc/internal/collections/ordered_map.go | 18 +++++++++---------
+ 1 file changed, 9 insertions(+), 9 deletions(-)
 
 diff --git a/tsc/internal/collections/ordered_map.go b/tsc/internal/collections/ordered_map.go
-index d4d84f3f8e9..02f0a567814 100644
+index 8c58f679f..3d61bd5ad 100644
 --- a/tsc/internal/collections/ordered_map.go
 +++ b/tsc/internal/collections/ordered_map.go
-@@ -9,7 +9,8 @@ import (
+@@ -2,14 +2,14 @@ package collections
+ 
+ import (
+ 	"encoding"
++	"encoding/json/jsontext"
++	"encoding/json/v2"
+ 	"errors"
+ 	"iter"
+ 	"maps"
+ 	"reflect"
  	"slices"
  	"strconv"
- 
+-
 -	"github.com/microsoft/TypeScript/tsc/internal/json"
-+	"github.com/go-json-experiment/json"
-+	"github.com/go-json-experiment/json/jsontext"
  )
  
  // OrderedMap is an insertion ordered map.
-@@ -214,8 +215,8 @@ func (m *OrderedMap[K, V]) clone() OrderedMap[K, V] {
+@@ -231,8 +231,8 @@ func (m *OrderedMap[K, V]) EqualFunc(other *OrderedMap[K, V], equal func(V, V) b
  
  var _ json.MarshalerTo = (*OrderedMap[string, string])(nil)
  
@@ -33,7 +40,7 @@ index d4d84f3f8e9..02f0a567814 100644
  		return err
  	}
  
-@@ -235,7 +236,7 @@ func (m *OrderedMap[K, V]) MarshalJSONTo(enc *json.Encoder) error {
+@@ -252,7 +252,7 @@ func (m *OrderedMap[K, V]) MarshalJSONTo(enc *json.Encoder) error {
  		}
  	}
  
@@ -42,7 +49,7 @@ index d4d84f3f8e9..02f0a567814 100644
  }
  
  func resolveKeyName(k reflect.Value) (string, error) {
-@@ -260,22 +261,22 @@ func resolveKeyName(k reflect.Value) (string, error) {
+@@ -277,22 +277,22 @@ func resolveKeyName(k reflect.Value) (string, error) {
  
  var _ json.UnmarshalerFrom = (*OrderedMap[string, string])(nil)
  

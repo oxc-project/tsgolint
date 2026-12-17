@@ -1440,7 +1440,7 @@ func (processor *chainProcessor) isGlobalReference(node *ast.Node) bool {
 	if symbol == nil {
 		return true
 	}
-	return !slices.ContainsFunc(symbol.Declarations, func(declaration *ast.Node) bool {
+	return !slices.ContainsFunc(symbol.Declarations(), func(declaration *ast.Node) bool {
 		return ast.GetSourceFileOfNode(declaration) == processor.ctx.SourceFile && ast.FindAncestor(declaration, ast.IsGlobalScopeAugmentation) == nil
 	})
 }
@@ -3261,7 +3261,7 @@ func (processor *chainProcessor) generateAndChainFixAndReport(node *ast.Node, ch
 		if hasNonTypeofAfterFirst && chain[0].comparedExpr != nil {
 			typeofTarget := chain[0].comparedExpr
 			symbol := processor.ctx.TypeChecker.GetSymbolAtLocation(typeofTarget)
-			isUndeclared := symbol == nil || len(symbol.Declarations) == 0
+			isUndeclared := symbol == nil || len(symbol.Declarations()) == 0
 
 			if isUndeclared {
 				effectiveChainStart = 1

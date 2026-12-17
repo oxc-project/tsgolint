@@ -1,5 +1,10 @@
 # Patches
 
+`0002-patch-expose-more-functions-via-the-shim-with-type-f.patch` wraps TypeScript's
+config registry for single-run project discovery. It creates a snapshot from the
+provided file system without editor overlays and exposes the three config lookups
+used by TSGolint without exporting the compiler's internal builder types.
+
 `0007-perf-batch-selected-file-declaration-diagnostics.patch` adds a compiler API
 for collecting declaration diagnostics for selected files after semantic checking.
 It runs one task per compiler-owned checker without holding the checker mutex,

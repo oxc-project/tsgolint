@@ -63,7 +63,7 @@ func TypeRecurser(t *checker.Type, predicate func(t *checker.Type) /* should sto
 }
 
 func GetNumberIndexType(typeChecker *checker.Checker, t *checker.Type) *checker.Type {
-	return checker.Checker_getIndexTypeOfType(typeChecker, t, checker.Checker_numberType(typeChecker))
+	return checker.Checker_getIndexTypeOfType(typeChecker, t, typeChecker.GetNumberType())
 }
 func GetHeritageClauses(node *ast.Node) *ast.NodeList {
 	switch node.Kind {

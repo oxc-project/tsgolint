@@ -44,7 +44,7 @@ func setupBenchmarkEnv(b *testing.B, singleThreaded bool) benchmarkEnv {
 	tsconfigPath := filepath.Join(dir, "tsconfig.json")
 
 	fs := bundled.WrapFS(cachedvfs.From(osvfs.FS()))
-	host := utils.CreateCompilerHost(dir, fs)
+	host := utils.CreateCompilerHost(fs)
 
 	program, diags, err := utils.CreateProgram(singleThreaded, fs, dir, tsconfigPath, host, false)
 	if err != nil {
@@ -56,9 +56,9 @@ func setupBenchmarkEnv(b *testing.B, singleThreaded bool) benchmarkEnv {
 
 	// Collect all source files under the fixture directory (skip node_modules/lib files).
 	var files []*ast.SourceFile
-	prefix := string(tspath.ToPath("", dir, fs.UseCaseSensitiveFileNames()).EnsureTrailingDirectorySeparator())
+	prefix := tspath.EnsureTrailingDirectorySeparator(fs.CaseSensitivity().Canonicalize(tspath.NormalizePath(dir)))
 	for _, sf := range program.SourceFiles() {
-		if strings.HasPrefix(string(sf.Path()), prefix) {
+		if strings.HasPrefix(string(sf.PathKey()), prefix) {
 			files = append(files, sf)
 		}
 	}

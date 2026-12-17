@@ -1,17 +1,18 @@
-From da2f48a9cab620edf2eeb2cca40f1f17f9a3138c Mon Sep 17 00:00:00 2001
+From 3306279578bc61ca1e9f36416e7159e7dec2ea3d Mon Sep 17 00:00:00 2001
 From: Codex <codex@example.com>
 Date: Sat, 10 Oct 2026 11:30:56 +0100
-Subject: [PATCH] perf(compiler): batch selected-file declaration diagnostics
+Subject: [PATCH 7/7] perf(compiler): batch selected-file declaration
+ diagnostics
 
 ---
  tsc/internal/compiler/program.go | 37 ++++++++++++++++++++++++++++++++
  1 file changed, 37 insertions(+)
 
 diff --git a/tsc/internal/compiler/program.go b/tsc/internal/compiler/program.go
-index 5b05af669..c771f6c71 100644
+index 350b461de..246c73f5f 100644
 --- a/tsc/internal/compiler/program.go
 +++ b/tsc/internal/compiler/program.go
-@@ -1436,6 +1436,43 @@ func (p *Program) GetDeclarationDiagnostics(ctx context.Context, sourceFile *ast
+@@ -1675,6 +1675,43 @@ func (p *Program) GetDeclarationDiagnostics(ctx context.Context, sourceFile *ast
  	return p.collectDiagnostics(ctx, sourceFile, true /*concurrent*/, p.getDeclarationDiagnosticsForFile)
  }
  
@@ -40,7 +41,7 @@ index 5b05af669..c771f6c71 100644
 +	}
 +	// Do not use forEachCheckerGroupDo: declaration emit resolvers acquire the
 +	// checker mutex internally, so holding it around collection would deadlock.
-+	wg := core.NewWorkGroup(p.SingleThreaded())
++	wg := core.NewWorkGroup(core.WorkGroupConcurrency(p.SingleThreaded()))
 +	for _, indexes := range filesByChecker {
 +		wg.Queue(func() {
 +			for _, i := range indexes {
@@ -55,6 +56,3 @@ index 5b05af669..c771f6c71 100644
  func FilterNoEmitSemanticDiagnostics(diagnostics []*ast.Diagnostic, options *core.CompilerOptions) []*ast.Diagnostic {
  	if !options.NoEmit.IsTrue() {
  		return diagnostics
--- 
-2.54.0 (Apple Git-157)
-

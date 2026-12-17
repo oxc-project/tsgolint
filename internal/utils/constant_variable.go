@@ -13,10 +13,10 @@ func GetConstantVariableInitializer(typeChecker *checker.Checker, node *ast.Node
 		return nil
 	}
 	symbol := typeChecker.GetSymbolAtLocation(node)
-	if symbol == nil || len(symbol.Declarations) != 1 {
+	if symbol == nil || len(symbol.Declarations()) != 1 {
 		return nil
 	}
-	declaration := symbol.Declarations[0]
+	declaration := symbol.Declarations()[0]
 	if !ast.IsVariableDeclaration(declaration) || !ast.IsIdentifier(declaration.Name()) {
 		return nil
 	}

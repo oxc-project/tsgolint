@@ -870,13 +870,13 @@ var NoUnnecessaryConditionRule = rule.Rule{
 				}
 				if propSymbol == nil {
 					for _, prop := range checker.Checker_getPropertiesOfType(ctx.TypeChecker, baseType) {
-						if prop.Name == propName {
+						if prop.Name() == propName {
 							propSymbol = prop
 							break
 						}
 					}
 				}
-				return propSymbol != nil && propSymbol.Flags&ast.SymbolFlagsOptional != 0
+				return propSymbol != nil && propSymbol.Flags()&ast.SymbolFlagsOptional != 0
 
 			case ast.KindElementAccessExpression:
 				return isNullableElementAccessExpression(node.AsElementAccessExpression())

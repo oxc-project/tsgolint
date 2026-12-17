@@ -83,7 +83,7 @@ func RunRuleTester(rootDir string, tsconfigPath string, t *testing.T, r *rule.Ru
 			virtualFiles[tspath.ResolvePath(rootDir, relativePath)] = source
 		}
 		fs := utils.NewOverlayVFS(cachedBaseFS, virtualFiles)
-		host := utils.CreateCompilerHost(rootDir, fs)
+		host := utils.CreateCompilerHost(fs)
 
 		tsconfigPath := tsconfigPath
 		if tsconfigPathOverride != "" {
@@ -97,14 +97,12 @@ func RunRuleTester(rootDir string, tsconfigPath string, t *testing.T, r *rule.Ru
 		}
 		assert.Assert(t, program != nil, "couldn't create program")
 
-		sourceFile := program.GetSourceFile(fileName)
-		if sourceFile == nil {
-			sourceFile = program.GetSourceFile(resolvedFileName)
-		}
+		sourceFile := program.GetSourceFile(tspath.RootedFilePathFromAbsolute(resolvedFileName))
+
 		if sourceFile == nil {
 			programFiles := make([]string, 0, len(program.SourceFiles()))
 			for _, sf := range program.SourceFiles() {
-				programFiles = append(programFiles, sf.FileName())
+				programFiles = append(programFiles, sf.FileName().AsString())
 			}
 			slices.Sort(programFiles)
 			assert.Assert(t, false, "couldn't get source file: "+fileName+" (resolved: "+resolvedFileName+"). program source files ("+strconv.Itoa(len(programFiles))+"): "+strings.Join(programFiles, ", "))

@@ -1,11 +1,10 @@
 package utils
 
 import (
-	"errors"
+	"context"
 	"fmt"
 	"strings"
 
-	"github.com/microsoft/TypeScript/tsc/shim/bundled"
 	"github.com/microsoft/TypeScript/tsc/shim/compiler"
 	"github.com/microsoft/TypeScript/tsc/shim/core"
 	"github.com/microsoft/TypeScript/tsc/shim/tsoptions"
@@ -13,11 +12,6 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/vfs"
 	"github.com/typescript-eslint/tsgolint/internal/diagnostic"
 )
-
-func CreateCompilerHost(cwd string, fs vfs.FS) compiler.CompilerHost {
-	defaultLibraryPath := bundled.LibPath()
-	return NewCompilerHost(cwd, fs, defaultLibraryPath, nil, nil)
-}
 
 func enhanceHelpDiagnosticMessage(msg string) string {
 	if strings.Contains(msg, "Please remove it from your configuration.") {
@@ -28,20 +22,20 @@ func enhanceHelpDiagnosticMessage(msg string) string {
 }
 
 func CreateProgram(singleThreaded bool, fs vfs.FS, cwd string, tsconfigPath string, host compiler.CompilerHost, suppressProgramDiagnostics bool) (*compiler.Program, []diagnostic.Internal, error) {
-	resolvedConfigPath := tspath.ResolvePath(cwd, tsconfigPath)
+	resolvedConfigPath := tspath.ToRootedFilePath(tsconfigPath, tspath.RootedDirectoryPathFromAbsolute(cwd))
 	if !fs.FileExists(resolvedConfigPath) {
 		return nil, nil, fmt.Errorf("couldn't read tsconfig at %v", resolvedConfigPath)
 	}
 
-	configParseResult, diagnostics := tsoptions.GetParsedCommandLineOfConfigFile(tsconfigPath, &core.CompilerOptions{}, nil, host, nil)
+	configParseResult, diagnostics := tsoptions.GetParsedCommandLineOfConfigFile(resolvedConfigPath, &core.CompilerOptions{}, nil, tsoptions.NewDefaultParseConfigHost(host.FS()), nil)
 
 	if len(diagnostics) > 0 {
 		internalDiags := make([]diagnostic.Internal, len(diagnostics))
 		for i, d := range diagnostics {
 			loc := d.Loc()
-			filePath := resolvedConfigPath
+			filePath := resolvedConfigPath.AsString()
 			if d.File() != nil && d.File().FileName() != "" {
-				filePath = d.File().FileName()
+				filePath = d.File().FileName().AsString()
 			}
 			internalDiags[i] = diagnostic.Internal{
 				Range:       core.NewTextRange(loc.Pos(), loc.End()),
@@ -58,9 +52,9 @@ func CreateProgram(singleThreaded bool, fs vfs.FS, cwd string, tsconfigPath stri
 		internalDiags := make([]diagnostic.Internal, len(configParseResult.Errors))
 		for i, e := range configParseResult.Errors {
 			loc := e.Loc()
-			filePath := resolvedConfigPath
+			filePath := resolvedConfigPath.AsString()
 			if e.File() != nil && e.File().FileName() != "" {
-				filePath = e.File().FileName()
+				filePath = e.File().FileName().AsString()
 			}
 			internalDiags[i] = diagnostic.Internal{
 				Range:       core.NewTextRange(loc.Pos(), loc.End()),
@@ -84,9 +78,9 @@ func CreateProgram(singleThreaded bool, fs vfs.FS, cwd string, tsconfigPath stri
 	if !singleThreaded {
 		opts.SingleThreaded = core.TSFalse
 	}
-	program := compiler.NewProgram(opts)
-	if program == nil {
-		return nil, nil, errors.New("couldn't create program")
+	program, err := compiler.NewProgram(context.Background(), opts)
+	if err != nil {
+		return nil, nil, err
 	}
 
 	program_diagnostics := program.GetProgramDiagnostics()
@@ -95,9 +89,9 @@ func CreateProgram(singleThreaded bool, fs vfs.FS, cwd string, tsconfigPath stri
 		internalDiags := make([]diagnostic.Internal, len(program_diagnostics))
 		for i, d := range program_diagnostics {
 			loc := d.Loc()
-			filePath := resolvedConfigPath
+			filePath := resolvedConfigPath.AsString()
 			if d.File() != nil && d.File().FileName() != "" {
-				filePath = d.File().FileName()
+				filePath = d.File().FileName().AsString()
 			}
 			internalDiags[i] = diagnostic.Internal{
 				Range:       core.NewTextRange(loc.Pos(), loc.End()),
@@ -118,33 +112,32 @@ func CreateProgram(singleThreaded bool, fs vfs.FS, cwd string, tsconfigPath stri
 }
 
 func CreateInferredProjectProgram(singleThreaded bool, fs vfs.FS, cwd string, host compiler.CompilerHost, fileNames []string) (*compiler.Program, []diagnostic.Internal, error) {
+	directory := tspath.RootedDirectoryPathFromAbsolute(cwd)
 	opts := compiler.ProgramOptions{
-		Config: &tsoptions.ParsedCommandLine{
-			ParsedConfig: &tsoptions.ParsedOptions{
-				CompilerOptions: &core.CompilerOptions{
-					AllowJs:                    core.TSTrue,
-					Module:                     core.ModuleKindESNext,
-					ModuleResolution:           core.ModuleResolutionKindBundler,
-					Target:                     core.ScriptTargetES2022,
-					Jsx:                        core.JsxEmitReactJSX,
-					AllowImportingTsExtensions: core.TSTrue,
-					StrictNullChecks:           core.TSTrue,
-					StrictFunctionTypes:        core.TSTrue,
-					SourceMap:                  core.TSTrue,
-					ESModuleInterop:            core.TSTrue,
-					AllowNonTsExtensions:       core.TSTrue,
-					ResolveJsonModule:          core.TSTrue,
-				},
-				FileNames: fileNames,
-			},
-		},
+		Config: tsoptions.NewParsedCommandLine(&core.CompilerOptions{
+			AllowJs:                    core.TSTrue,
+			Module:                     core.ModuleKindESNext,
+			ModuleResolution:           core.ModuleResolutionKindBundler,
+			Target:                     core.ScriptTargetES2022,
+			Jsx:                        core.JsxEmitReactJSX,
+			AllowImportingTsExtensions: core.TSTrue,
+			StrictNullChecks:           core.TSTrue,
+			StrictFunctionTypes:        core.TSTrue,
+			SourceMap:                  core.TSTrue,
+			ESModuleInterop:            core.TSTrue,
+			AllowNonTsExtensions:       core.TSTrue,
+			ResolveJsonModule:          core.TSTrue,
+		}, Map(fileNames, directory.ResolveFile), nil, directory, fs.CaseSensitivity()),
 		SingleThreaded: core.TSTrue,
 		Host:           host,
 	}
 	if !singleThreaded {
 		opts.SingleThreaded = core.TSFalse
 	}
-	program := compiler.NewProgram(opts)
+	program, err := compiler.NewProgram(context.Background(), opts)
+	if err != nil {
+		return nil, nil, err
+	}
 
 	// TODO: report syntactic diagnostics?
 

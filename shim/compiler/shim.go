@@ -11,6 +11,7 @@ import "github.com/microsoft/TypeScript/tsc/internal/contentmapper"
 import "github.com/microsoft/TypeScript/tsc/internal/core"
 import "github.com/microsoft/TypeScript/tsc/internal/diagnostics"
 import "github.com/microsoft/TypeScript/tsc/internal/tsoptions"
+import "github.com/microsoft/TypeScript/tsc/internal/tspath"
 import "github.com/microsoft/TypeScript/tsc/internal/vfs"
 import _ "unsafe"
 
@@ -36,11 +37,11 @@ func GetDiagnosticsOfAnyProgram(ctx context.Context, program compiler.ProgramLik
 func HandleNoEmitOptions(ctx context.Context, program compiler.ProgramLike, files []*ast.SourceFile, emitBuildInfo func() *compiler.EmitResult) *compiler.EmitResult
 type LibFile = compiler.LibFile
 //go:linkname NewCachedFSCompilerHost github.com/microsoft/TypeScript/tsc/internal/compiler.NewCachedFSCompilerHost
-func NewCachedFSCompilerHost(currentDirectory string, fs vfs.FS, defaultLibraryPath string, extendedConfigCache tsoptions.ExtendedConfigCache, trace func(msg *diagnostics.Message, args ...any), contentMapperProject contentmapper.Project) compiler.CompilerHost
+func NewCachedFSCompilerHost(fs vfs.FS, defaultLibraryPath tspath.RootedDirectoryPath, extendedConfigCache tsoptions.ExtendedConfigCache, trace func(msg *diagnostics.Message, args ...any), contentMapperProject contentmapper.Project) compiler.CompilerHost
 //go:linkname NewCompilerHost github.com/microsoft/TypeScript/tsc/internal/compiler.NewCompilerHost
-func NewCompilerHost(currentDirectory string, fs vfs.FS, defaultLibraryPath string, extendedConfigCache tsoptions.ExtendedConfigCache, trace func(msg *diagnostics.Message, args ...any), contentMapperProject contentmapper.Project) compiler.CompilerHost
+func NewCompilerHost(fs vfs.FS, defaultLibraryPath tspath.RootedDirectoryPath, extendedConfigCache tsoptions.ExtendedConfigCache, trace func(msg *diagnostics.Message, args ...any), contentMapperProject contentmapper.Project) compiler.CompilerHost
 //go:linkname NewProgram github.com/microsoft/TypeScript/tsc/internal/compiler.NewProgram
-func NewProgram(opts compiler.ProgramOptions) *compiler.Program
+func NewProgram(ctx context.Context, opts compiler.ProgramOptions) (*compiler.Program, error)
 type Program = compiler.Program
 //go:linkname Program_ForEachCheckerParallel github.com/microsoft/TypeScript/tsc/internal/compiler.(*Program).ForEachCheckerParallel
 func Program_ForEachCheckerParallel(recv *compiler.Program, cb func(idx int, c *checker.Checker))
@@ -52,6 +53,9 @@ func Program_GetSemanticDiagnostics(recv *compiler.Program, ctx context.Context,
 func Program_GetGlobalDiagnostics(recv *compiler.Program, ctx context.Context) []*ast.Diagnostic
 //go:linkname Program_GetDeclarationDiagnosticsForFiles github.com/microsoft/TypeScript/tsc/internal/compiler.(*Program).GetDeclarationDiagnosticsForFiles
 func Program_GetDeclarationDiagnosticsForFiles(recv *compiler.Program, ctx context.Context, sourceFiles []*ast.SourceFile) [][]*ast.Diagnostic
+type ProgramConfig = compiler.ProgramConfig
+type ProgramFactories = compiler.ProgramFactories
+type ProgramHosts = compiler.ProgramHosts
 type ProgramLike = compiler.ProgramLike
 type ProgramOptions = compiler.ProgramOptions
 //go:linkname SortAndDeduplicateDiagnostics github.com/microsoft/TypeScript/tsc/internal/compiler.SortAndDeduplicateDiagnostics
