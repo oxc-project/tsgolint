@@ -770,3 +770,12 @@ Message: This value is used where an instance of class `Point` is expected, but 
      |                        ~~~~~~
    8 | 
 ---
+
+[TestNoUnsafeClassInstanceAssignmentRule/invalid-85 - 1]
+Diagnostic 1: nonInstance (10:26 - 10:34)
+Message: This value is used where an instance of class `Base` is expected, but was not created by its constructor.
+   9 | class Sub extends extendOther {}
+  10 | export const bad: Base = new Sub();
+     |                          ~~~~~~~~~
+  11 | 
+---
