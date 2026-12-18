@@ -596,6 +596,19 @@ var NoUnnecessaryConditionRule = rule.Rule{
 			return isNullablePropertyType(objectType, propertyType)
 		}
 
+		// A deferred conditional type has no nullish flags of its own, so check its
+		// base constraint instead, and assume it may be nullish if that can't be resolved.
+		var isPossiblyNullishType func(t *checker.Type) bool
+		isPossiblyNullishType = func(t *checker.Type) bool {
+			return slices.ContainsFunc(utils.UnionTypeParts(t), func(part *checker.Type) bool {
+				if checker.Type_flags(part)&checker.TypeFlagsConditional == 0 {
+					return isNullishType(part)
+				}
+				constraint := checker.Checker_getBaseConstraintOfType(ctx.TypeChecker, part)
+				return constraint == nil || constraint == part || isPossiblyNullishType(constraint)
+			})
+		}
+
 		isCallExpressionNullableOriginFromCallee := func(callExpr *ast.CallExpression) bool {
 			if callExpr == nil {
 				return false
@@ -611,7 +624,7 @@ var NoUnnecessaryConditionRule = rule.Rule{
 				signatures := ctx.TypeChecker.GetCallSignatures(part)
 				for _, sig := range signatures {
 					returnType := ctx.TypeChecker.GetReturnTypeOfSignature(sig)
-					if returnType != nil && isNullishType(returnType) {
+					if returnType != nil && isPossiblyNullishType(returnType) {
 						isOwnNullable = true
 						break
 					}
@@ -682,7 +695,7 @@ var NoUnnecessaryConditionRule = rule.Rule{
 
 				propType := checker.Checker_getTypeOfPropertyOfType(ctx.TypeChecker, part, propertyName)
 				if propType != nil {
-					if isNullishType(propType) {
+					if isPossiblyNullishType(propType) {
 						isOwnNullable = true
 						break
 					}
@@ -693,7 +706,7 @@ var NoUnnecessaryConditionRule = rule.Rule{
 					if utils.GetTypeName(ctx.TypeChecker, info.KeyType()) != "string" {
 						continue
 					}
-					if noUncheckedIndexedAccess || isNullishType(info.ValueType()) {
+					if noUncheckedIndexedAccess || isPossiblyNullishType(info.ValueType()) {
 						isOwnNullable = true
 						break
 					}
