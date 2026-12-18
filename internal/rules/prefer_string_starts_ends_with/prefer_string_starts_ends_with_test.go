@@ -489,6 +489,17 @@ func TestPreferStringStartsEndsWithRule(t *testing.T) {
         }
       `,
 		},
+		{Code: `
+      function f(RegExp: new (pattern: string) => { test(x: string): boolean }, s: string) {
+        return new RegExp('^a').test(s);
+      }
+    `},
+		{Code: `
+      function f(RegExp: new (pattern: string) => { test(x: string): boolean }, s: string) {
+        const pattern = new RegExp('^bar');
+        return pattern.test(s);
+      }
+    `},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
