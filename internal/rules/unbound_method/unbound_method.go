@@ -198,15 +198,15 @@ var UnboundMethodRule = rule.Rule{
 	Run: func(ctx rule.RuleContext, options any) rule.RuleListeners {
 		opts := utils.UnmarshalOptions[UnboundMethodOptions](options, "unbound-method")
 
-		isSpecBoundBuiltinMethod := func(objectType *checker.Type, property *ast.Node) bool {
+		isSpecBoundBuiltinMethod := func(objectType *checker.Type, propertyName string) bool {
 			// Intl.Collator.prototype.compare is a bound getter in ECMA-402,
 			// but TypeScript declares it as an ordinary method. Only exempt the
 			// method declared on the default-library Collator, including when
 			// inherited by a subclass, but not a user-defined override.
-			if !ast.IsIdentifier(property) || property.Text() != "compare" {
+			if propertyName != "compare" {
 				return false
 			}
-			symbol := checker.Checker_getPropertyOfType(ctx.TypeChecker, objectType, property.Text())
+			symbol := checker.Checker_getPropertyOfType(ctx.TypeChecker, objectType, propertyName)
 			if symbol == nil || len(symbol.Declarations()) == 0 {
 				return false
 			}
@@ -219,7 +219,9 @@ var UnboundMethodRule = rule.Rule{
 			return true
 		}
 
-		isNativelyBound := func(object *ast.Node, property *ast.Node) bool {
+		// memberNode is the node whose type is the member's type: the property name
+		// of a dot access or of a binding, or the whole element access expression.
+		isNativelyBound := func(object *ast.Node, propertyName string, memberNode *ast.Node) bool {
 			// We can't rely entirely on the type-level checks made at the end of this
 			// function, because sometimes type declarations don't come from the
 			// default library, but come from, for example, "@types/node". And we can't
@@ -227,9 +229,9 @@ var UnboundMethodRule = rule.Rule{
 			// the interface.
 			//
 			// See related discussion https://github.com/typescript-eslint/typescript-eslint/pull/8952#discussion_r1576543310
-			if ast.IsIdentifier(object) && ast.IsIdentifier(property) {
+			if ast.IsIdentifier(object) {
 				if members, ok := nativelyBoundMembers[object.Text()]; ok {
-					if _, ok := members[property.Text()]; ok {
+					if _, ok := members[propertyName]; ok {
 						objectSymbol := ctx.TypeChecker.GetSymbolAtLocation(object)
 						if objectSymbol != nil && isNotImported(objectSymbol, ctx.SourceFile) {
 							return true
@@ -239,13 +241,24 @@ var UnboundMethodRule = rule.Rule{
 			}
 
 			objectType := ctx.TypeChecker.GetTypeAtLocation(object)
-			if isSpecBoundBuiltinMethod(objectType, property) {
+			if isSpecBoundBuiltinMethod(objectType, propertyName) {
 				return true
 			}
 
 			// if `${object.name}.${property.name}` doesn't match any of
 			// the nativelyBoundMembers, then we fallback to type-level checks
-			return utils.IsBuiltinSymbolLike(ctx.Program, ctx.TypeChecker, objectType, supportedGlobalTypes...) && utils.IsAnyBuiltinSymbolLike(ctx.Program, ctx.TypeChecker, ctx.TypeChecker.GetTypeAtLocation(property))
+			return utils.IsBuiltinSymbolLike(ctx.Program, ctx.TypeChecker, objectType, supportedGlobalTypes...) && utils.IsAnyBuiltinSymbolLike(ctx.Program, ctx.TypeChecker, ctx.TypeChecker.GetTypeAtLocation(memberNode))
+		}
+
+		// GetSymbolAtLocation returns nil for an element access expression, so
+		// resolve the member from the key's type, as the checker does for
+		// `obj["method"]`, `obj[key]` with a literal-typed key, and `obj[Symbol.iterator]`.
+		getElementAccessPropertyName := func(node *ast.Node) (string, bool) {
+			keyType := ctx.TypeChecker.GetTypeAtLocation(node.AsElementAccessExpression().ArgumentExpression)
+			if keyType == nil || !checker.IsTypeUsableAsPropertyName(keyType) {
+				return "", false
+			}
+			return checker.GetPropertyNameFromType(keyType), true
 		}
 
 		checkIfMethodAndReport := func(node *ast.Node, dangerousReference *ast.Node, symbol *ast.Symbol) bool {
@@ -274,7 +287,7 @@ var UnboundMethodRule = rule.Rule{
 			}
 
 			if initNode != nil {
-				if !isNativelyBound(initNode, propertyName) {
+				if !isNativelyBound(initNode, propertyName.Text(), propertyName) {
 					reported := checkIfMethodAndReport(propertyName, propertyName, checker.Checker_getPropertyOfType(ctx.TypeChecker, ctx.TypeChecker.GetTypeAtLocation(initNode), propertyName.Text()))
 					if reported {
 						return
@@ -289,7 +302,7 @@ var UnboundMethodRule = rule.Rule{
 			}
 
 			utils.TypeRecurser(ctx.TypeChecker.GetTypeAtLocation(patternNode), func(t *checker.Type) bool {
-				if isSpecBoundBuiltinMethod(t, propertyName) {
+				if isSpecBoundBuiltinMethod(t, propertyName.Text()) {
 					return false
 				}
 				return checkIfMethodAndReport(propertyName, propertyName, checker.Checker_getPropertyOfType(ctx.TypeChecker, t, propertyName.Text()))
@@ -298,11 +311,23 @@ var UnboundMethodRule = rule.Rule{
 
 		return rule.RuleListeners{
 			ast.KindPropertyAccessExpression: func(node *ast.Node) {
-				if isSafeUse(node) || isNativelyBound(node.Expression(), node.Name()) {
+				if isSafeUse(node) || isNativelyBound(node.Expression(), node.Name().Text(), node.Name()) {
 					return
 				}
 
 				checkIfMethodAndReport(node, node.Name(), ctx.TypeChecker.GetSymbolAtLocation(node))
+			},
+			ast.KindElementAccessExpression: func(node *ast.Node) {
+				if isSafeUse(node) {
+					return
+				}
+				propertyName, ok := getElementAccessPropertyName(node)
+				if !ok || isNativelyBound(node.Expression(), propertyName, node) {
+					return
+				}
+
+				objectType := checker.Checker_getApparentType(ctx.TypeChecker, ctx.TypeChecker.GetTypeAtLocation(node.Expression()))
+				checkIfMethodAndReport(node, node.AsElementAccessExpression().ArgumentExpression, checker.Checker_getPropertyOfType(ctx.TypeChecker, objectType, propertyName))
 			},
 
 			rule.ListenerOnAllowPattern(ast.KindObjectLiteralExpression): func(node *ast.Node) {
