@@ -80,6 +80,22 @@ func endsWithUnescapedDollarSign(str string) bool {
 	return backslashes%2 == 0
 }
 
+func endsWithNullCharacterEscape(str string) bool {
+	if !strings.HasSuffix(str, "0") {
+		return false
+	}
+
+	backslashes := 0
+	for i := len(str) - 2; i >= 0 && str[i] == '\\'; i-- {
+		backslashes++
+	}
+	return backslashes%2 == 1
+}
+
+func isDecimalDigit(character byte) bool {
+	return character >= '0' && character <= '9'
+}
+
 func escapeTemplateRawText(text string) string {
 	var builder strings.Builder
 	for i := range len(text) {
@@ -265,7 +281,7 @@ var NoUnnecessaryTemplateExpressionRule = rule.Rule{
 			return nil
 		}
 
-		buildLiteralReplacementText := func(literal *ast.Node, nextCharacterIsOpeningCurlyBrace bool) (string, bool, bool) {
+		buildLiteralReplacementText := func(literal *ast.Node, nextCharacter byte) string {
 			textRange := utils.TrimNodeTextRange(ctx.SourceFile, literal)
 			var text string
 			switch literal.Kind {
@@ -286,10 +302,13 @@ var NoUnnecessaryTemplateExpressionRule = rule.Rule{
 			}
 
 			text = escapeTemplateRawText(text)
-			if nextCharacterIsOpeningCurlyBrace && endsWithUnescapedDollarSign(text) {
+			if nextCharacter == '{' && endsWithUnescapedDollarSign(text) {
 				text = text[:len(text)-1] + `\$`
 			}
-			return text, strings.HasPrefix(text, "{"), text != ""
+			if isDecimalDigit(nextCharacter) && endsWithNullCharacterEscape(text) {
+				text = text[:len(text)-1] + "x00"
+			}
+			return text
 		}
 
 		isTrivialInterpolation := func(templateSpans *ast.NodeList, head *ast.TemplateHeadNode, interpolation *ast.Node, firstSpanLiteral *ast.Node) bool {
@@ -304,7 +323,9 @@ var NoUnnecessaryTemplateExpressionRule = rule.Rule{
 		}
 
 		checkTemplateSpans := func(templateSpans *ast.NodeList, head *ast.TemplateHeadNode) {
-			nextCharacterIsOpeningCurlyBrace := false
+			// The first character of the text that follows the current interpolation once every
+			// interpolation to its right is fixed, or 0 when nothing follows it.
+			var nextCharacter byte
 
 			for i := len(templateSpans.Nodes) - 1; i >= 0; i-- {
 				span := templateSpans.Nodes[i]
@@ -328,13 +349,14 @@ var NoUnnecessaryTemplateExpressionRule = rule.Rule{
 				}
 
 				if !isUnnecessaryValueInterpolation(expr, literal) {
+					nextCharacter = '$'
 					continue
 				}
 				expr = ast.SkipTypeParentheses(ast.SkipParentheses(expr))
 
 				raw := getRawText(literal)
 				if raw != "" {
-					nextCharacterIsOpeningCurlyBrace = strings.HasPrefix(raw, "{")
+					nextCharacter = raw[0]
 				}
 
 				exprRange := utils.TrimNodeTextRange(ctx.SourceFile, expr)
@@ -344,27 +366,31 @@ var NoUnnecessaryTemplateExpressionRule = rule.Rule{
 				}
 
 				if literal := getLiteral(expr); literal != nil {
-					replacement, startsWithOpeningCurlyBrace, shouldUpdateNextCharacter := buildLiteralReplacementText(literal, nextCharacterIsOpeningCurlyBrace)
-					if shouldUpdateNextCharacter {
-						nextCharacterIsOpeningCurlyBrace = startsWithOpeningCurlyBrace
+					replacement := buildLiteralReplacementText(literal, nextCharacter)
+					if replacement != "" {
+						nextCharacter = replacement[0]
 					}
 					fixes = append(fixes, rule.RuleFixReplace(ctx.SourceFile, literal, replacement))
 				} else if templateLiteral := getTemplateLiteral(expr); templateLiteral != nil {
 					templateLiteralRange := utils.TrimNodeTextRange(ctx.SourceFile, templateLiteral)
 					templateExpr := templateLiteral.AsTemplateExpression()
 					lastSpan := templateExpr.TemplateSpans.Nodes[len(templateExpr.TemplateSpans.Nodes)-1].AsTemplateSpan()
-					if nextCharacterIsOpeningCurlyBrace && endsWithUnescapedDollarSign(lastSpan.Literal.RawText()) {
+					lastRaw := lastSpan.Literal.RawText()
+					if nextCharacter == '{' && endsWithUnescapedDollarSign(lastRaw) {
 						fixes = append(fixes, rule.RuleFixReplaceRange(core.NewTextRange(templateLiteralRange.End()-2, templateLiteralRange.End()-2), `\`))
 					}
-					if templateExpr.Head.AsTemplateHead().RawText != "" {
-						nextCharacterIsOpeningCurlyBrace = strings.HasPrefix(templateExpr.Head.AsTemplateHead().RawText, "{")
+					if isDecimalDigit(nextCharacter) && endsWithNullCharacterEscape(lastRaw) {
+						fixes = append(fixes, rule.RuleFixReplaceRange(core.NewTextRange(templateLiteralRange.End()-2, templateLiteralRange.End()-1), "x00"))
+					}
+					if headRaw := templateExpr.Head.AsTemplateHead().RawText; headRaw != "" {
+						nextCharacter = headRaw[0]
 					}
 					fixes = append(fixes,
 						rule.RuleFixRemoveRange(core.NewTextRange(templateLiteralRange.Pos(), templateLiteralRange.Pos()+1)),
 						rule.RuleFixRemoveRange(core.NewTextRange(templateLiteralRange.End()-1, templateLiteralRange.End())),
 					)
 				} else {
-					nextCharacterIsOpeningCurlyBrace = false
+					nextCharacter = nodeText(expr)[0]
 				}
 
 				prevRaw := ""
@@ -378,8 +404,11 @@ var NoUnnecessaryTemplateExpressionRule = rule.Rule{
 						prevRaw = prevSpan.AsTemplateLiteralTypeSpan().Literal.RawText()
 					}
 				}
-				if nextCharacterIsOpeningCurlyBrace && endsWithUnescapedDollarSign(prevRaw) {
+				if nextCharacter == '{' && endsWithUnescapedDollarSign(prevRaw) {
 					fixes = append(fixes, rule.RuleFixReplaceRange(core.NewTextRange(prevQuasiEnd-3, prevQuasiEnd-2), `\$`))
+				}
+				if isDecimalDigit(nextCharacter) && endsWithNullCharacterEscape(prevRaw) {
+					fixes = append(fixes, rule.RuleFixReplaceRange(core.NewTextRange(prevQuasiEnd-3, prevQuasiEnd-2), "x00"))
 				}
 
 				reportRange := core.NewTextRange(prevQuasiEnd-2, utils.TrimNodeTextRange(ctx.SourceFile, literal).Pos()+1)
