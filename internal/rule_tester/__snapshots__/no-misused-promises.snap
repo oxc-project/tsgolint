@@ -2430,3 +2430,17 @@ Message: Promise-returning function provided to property where a void return was
      |                        ^^^^^^^^^^ This context accepts a `void`-returning callback through type `() => void`.
    3 |   run:
 ---
+
+[TestNoMisusedPromisesRule/invalid-119 - 1]
+Diagnostic 1: voidReturnProperty (9:21 - 9:22)
+Message: Promise-returning function provided to property where a void return was expected.
+   8 | export const handlers: Handlers = {
+   9 |   [Key.A]: async () => {},
+     |                     ~~
+  10 | };
+  Label: This callback has type `() => Promise<void>`. (9:21 - 9:22)
+   8 | export const handlers: Handlers = {
+   9 |   [Key.A]: async () => {},
+     |                     ^^ This callback has type `() => Promise<void>`.
+  10 | };
+---

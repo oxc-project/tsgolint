@@ -767,6 +767,10 @@ var NoMisusedPromisesRule = rule.Rule{
 			if propertyNode.Name() == nil || !ast.IsObjectLiteralExpression(propertyNode.Parent) {
 				return nil
 			}
+			// Computed property names have no static text to look up
+			if ast.IsComputedPropertyName(propertyNode.Name()) {
+				return nil
+			}
 			objType := checker.Checker_getContextualType(ctx.TypeChecker, propertyNode.Parent, checker.ContextFlagsNone)
 			if objType == nil {
 				return nil
