@@ -842,7 +842,7 @@ func isValidOperandForChainType(op Operand, operatorKind ast.Kind) bool {
 	}
 }
 
-// Catches patterns like `foo != null || foo.bar` which have opposite semantics to optional chaining.
+// Catches patterns like `foo.bar != null || foo.bar.baz` which have opposite semantics to optional chaining.
 // Also catches patterns like `foo.bar === false || foo.bar === undefined` which compare against non-nullish values.
 // This mirrors the logic in isOrChainComparisonSafe but for the starting operand of an OR chain.
 func (processor *chainProcessor) isInvalidOrChainStartingOperand(op Operand) bool {
@@ -855,41 +855,13 @@ func (processor *chainProcessor) isInvalidOrChainStartingOperand(op Operand) boo
 		return false
 	}
 
-	isLeftNullish := utils.IsNullishLiteral(bin.left)
-	isRightNullish := utils.IsNullishLiteral(bin.right)
-
-	// For strict equality (===) against non-nullish values, the comparison cannot be
-	// converted to optional chaining because optional chaining only handles nullish.
-	// This mirrors the logic in isOrChainComparisonSafe where === is only safe if
-	// comparing to undefined.
-	// Pattern: `foo.bar === false || foo.bar === undefined` should NOT be flagged.
-	// Reference: typescript-eslint's isValidOrLastChainOperand for ComparisonType.StrictEqual
-	// returns true only if the comparison value's type is undefined.
-	if bin.operator == ast.KindEqualsEqualsEqualsToken {
-		// For ===, only comparisons against undefined are valid for optional chaining.
-		// If neither side is nullish, this is an invalid starting operand.
-		if !isLeftNullish && !isRightNullish {
-			return true
-		}
+	switch bin.operator {
+	case ast.KindExclamationEqualsToken, ast.KindExclamationEqualsEqualsToken:
+		return true
+	case ast.KindEqualsEqualsToken, ast.KindEqualsEqualsEqualsToken:
+		return !utils.IsNullishLiteral(bin.left) && !utils.IsNullishLiteral(bin.right)
 	}
-
-	if bin.operator != ast.KindExclamationEqualsToken && bin.operator != ast.KindExclamationEqualsEqualsToken {
-		return false
-	}
-
-	if !isLeftNullish && !isRightNullish {
-		return false
-	}
-
-	var checkedExpr *ast.Node
-	if isRightNullish {
-		checkedExpr = bin.left
-	} else {
-		checkedExpr = bin.right
-	}
-
-	isBaseIdentifier := ast.IsIdentifier(checkedExpr) || checkedExpr.Kind == ast.KindThisKeyword
-	return isBaseIdentifier
+	return false
 }
 
 // Allows extending through a call expression when compareNodes returns NodeInvalid.
