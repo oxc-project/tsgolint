@@ -5532,27 +5532,91 @@ Message: Prefer using an optional chain expression instead, as it's more concise
 ---
 
 [TestPreferOptionalChainRule/invalid-618 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:45)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { bar?: { baz?: string } } | undefined;
+   2 | foo == null || foo.bar == null || foo.bar.baz;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-619 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:41)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { bar?: { baz?: string } } | undefined;
+   2 | foo == null || foo.bar == null || foo.bar;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-620 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:31)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { bar?: { baz?: string } } | undefined;
+   2 | !foo || !foo.bar || foo.bar.baz;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-621 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:31)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const a: any;
+   2 | !a || !a.v || a.v.includes("x");
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-622 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:45)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { bar?: { baz?: string } } | undefined;
+   2 | foo == null || foo.bar == null || foo.bar.baz;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-623 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:41)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { bar?: { baz?: string } } | undefined;
+   2 | foo == null || foo.bar == null || foo.bar;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-624 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:31)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { bar?: { baz?: string } } | undefined;
+   2 | !foo || !foo.bar || foo.bar.baz;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-625 - 1]
+Diagnostic 1: preferOptionalChain (2:1 - 2:31)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const a: any;
+   2 | !a || !a.v || a.v.includes("x");
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-626 - 1]
 Diagnostic 1: preferOptionalChain (1:54 - 1:78)
 Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
    1 | declare const g: { a?: { b?: number } } | undefined; g && g.a?.b !== undefined;
      |                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~
 ---
 
-[TestPreferOptionalChainRule/invalid-619 - 1]
+[TestPreferOptionalChainRule/invalid-627 - 1]
 Diagnostic 1: preferOptionalChain (1:54 - 1:72)
 Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
    1 | declare const g: { a?: { b?: number } } | undefined; g && g.a?.b != null;
      |                                                      ~~~~~~~~~~~~~~~~~~~
 ---
 
-[TestPreferOptionalChainRule/invalid-620 - 1]
+[TestPreferOptionalChainRule/invalid-628 - 1]
 Diagnostic 1: preferOptionalChain (1:62 - 1:89)
 Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
    1 | declare const g: { a?: { c?: { d?: number } } } | undefined; !g || !g.a || g.a.c?.d !== 1;
      |                                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ---
 
-[TestPreferOptionalChainRule/invalid-621 - 1]
+[TestPreferOptionalChainRule/invalid-629 - 1]
 Diagnostic 1: preferOptionalChain (1:28 - 1:52)
 Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
    1 | declare const thing: true; thing && thing.toString();
@@ -5560,7 +5624,7 @@ Message: Prefer using an optional chain expression instead, as it's more concise
   Suggestion 1: [optionalChainSuggest] Change to an optional chain.
 ---
 
-[TestPreferOptionalChainRule/invalid-622 - 1]
+[TestPreferOptionalChainRule/invalid-630 - 1]
 Diagnostic 1: preferOptionalChain (1:23 - 1:35)
 Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
    1 | declare const s: 'x'; s && s.length;
@@ -5568,21 +5632,21 @@ Message: Prefer using an optional chain expression instead, as it's more concise
   Suggestion 1: [optionalChainSuggest] Change to an optional chain.
 ---
 
-[TestPreferOptionalChainRule/invalid-623 - 1]
+[TestPreferOptionalChainRule/invalid-631 - 1]
 Diagnostic 1: preferOptionalChain (1:28 - 1:54)
 Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
    1 | declare const thing: true; !thing || !thing.toString();
      |                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ---
 
-[TestPreferOptionalChainRule/invalid-624 - 1]
+[TestPreferOptionalChainRule/invalid-632 - 1]
 Diagnostic 1: preferOptionalChain (1:46 - 1:69)
 Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
    1 | declare const box: { flag: boolean } | null; box == null || !box.flag;
      |                                              ~~~~~~~~~~~~~~~~~~~~~~~~
 ---
 
-[TestPreferOptionalChainRule/invalid-625 - 1]
+[TestPreferOptionalChainRule/invalid-633 - 1]
 Diagnostic 1: preferOptionalChain (4:1 - 4:59)
 Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
    3 | declare const region: string;
