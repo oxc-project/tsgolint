@@ -345,6 +345,11 @@ func reportTypeScriptDiagnostics(program *compiler.Program, files []*ast.SourceF
 	if typeErrors.ReportSemantic {
 		semanticDiagnosticsByFile := program.GetSemanticDiagnosticsForIncremental(ctx, files)
 
+		// Snapshot globals after semantic checking, before declaration serialization.
+		// Like the compiler pipeline, exclude checker diagnostics produced as a side
+		// effect of declaration emit (e.g. TS2589 with no current source node).
+		globalDiagnostics := program.GetGlobalDiagnostics(ctx)
+
 		programOption := program.Options()
 		var declarationDiagnosticsByFile [][]*ast.Diagnostic
 		if programOption.GetEmitDeclarations() {
@@ -377,7 +382,7 @@ func reportTypeScriptDiagnostics(program *compiler.Program, files []*ast.SourceF
 		}
 
 		// Global diagnostics have no source file and may be discovered during checking.
-		for _, d := range program.GetGlobalDiagnostics(ctx) {
+		for _, d := range globalDiagnostics {
 			reportDiagnostic(d)
 		}
 	}
