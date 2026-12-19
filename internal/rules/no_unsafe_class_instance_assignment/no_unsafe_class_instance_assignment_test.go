@@ -591,6 +591,17 @@ type Target = (Target | Point)[];
 declare const source: Source;
 const target: Target = source;
 `},
+		{Code: `
+import * as StarBase from './export-equals-class';
+import Base = require('./export-equals-class');
+
+interface Child extends StarBase {}
+declare const child: Child;
+declare function takes(value: Base): void;
+takes(child);
+`, Files: map[string]string{"export-equals-class.d.ts": `declare class Base { b?: number }
+export = Base;
+`}},
 	}, []rule_tester.InvalidTestCase{
 		{Code: `
 class Point {
@@ -1486,5 +1497,19 @@ type Target = [Target, Point | OtherPoint, Point];
 declare const source: Source;
 const target: Target = source;
 `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "nonInstance", Line: 7, Column: 24, EndLine: 7, EndColumn: 30}}},
+		{Code: `
+import * as StarBase from './export-equals-class';
+import Base = require('./export-equals-class');
+
+declare const value: { b?: number };
+declare function takes(value: Base): void;
+takes(value);
+const star: StarBase = value;
+`, Files: map[string]string{"export-equals-class.d.ts": `declare class Base { b?: number }
+export = Base;
+`}, Errors: []rule_tester.InvalidTestCaseError{
+			{MessageId: "nonInstance", Line: 7, Column: 7, EndLine: 7, EndColumn: 12},
+			{MessageId: "nonInstance", Line: 8, Column: 24, EndLine: 8, EndColumn: 29},
+		}},
 	})
 }
