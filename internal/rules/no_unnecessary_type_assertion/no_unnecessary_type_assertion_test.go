@@ -1616,6 +1616,25 @@ function narrow(value: string | number | undefined, fallback: string) {
   return value.length;
 }
 `},
+		// https://github.com/oxc-project/tsgolint/issues/1245
+		{Code: `
+declare const pipe: <A, B>(a: A, ab: (a: A) => B) => B;
+declare const reduce: <A, B>(b: B, f: (b: B, a: A) => B) => (as: readonly A[]) => B;
+declare const brand: unique symbol;
+type Id = string & { readonly [brand]: 'Id' };
+declare const ids: readonly Id[];
+
+export const a = pipe(
+  ids,
+  reduce({} as Record<Id, number>, (acc, id) => ({ ...acc, [id]: 1 })),
+);
+export const b = pipe(
+  ids,
+  reduce({ byId: {} as Record<Id, number> }, (acc, id) => ({
+    byId: { ...acc.byId, [id]: 1 },
+  })),
+);
+`},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code:   "const foo = <3>3;",
@@ -4994,6 +5013,29 @@ register(
 );
 `},
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "contextuallyUnnecessary", Line: 7}},
+		},
+		{
+			Code: `
+declare const pipe: <A, B>(a: A, ab: (a: A) => B) => B;
+declare const reduce: <A, B>(b: B, f: (b: B, a: A) => B) => (as: readonly A[]) => B;
+declare const strings: readonly string[];
+
+export const c = pipe(
+  strings,
+  reduce({} as Record<string, number>, (acc, s) => ({ ...acc, [s]: 1 })),
+);
+`,
+			Output: []string{`
+declare const pipe: <A, B>(a: A, ab: (a: A) => B) => B;
+declare const reduce: <A, B>(b: B, f: (b: B, a: A) => B) => (as: readonly A[]) => B;
+declare const strings: readonly string[];
+
+export const c = pipe(
+  strings,
+  reduce({}, (acc, s) => ({ ...acc, [s]: 1 })),
+);
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "contextuallyUnnecessary", Line: 8, Column: 10}},
 		},
 	})
 }
