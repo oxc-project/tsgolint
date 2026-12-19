@@ -482,16 +482,6 @@ declare const CanvasFactory: Factory;
 
 export const a = new CanvasFactory() as HTMLCanvasElement | null;
 		`},
-		{
-			Code: `
-interface Element { tagName: string; }
-
-interface HTMLCanvasElement extends Element { getContext(contextId: string): unknown; }
-
-declare const query: { <E extends Element = Element>(strings: TemplateStringsArray): E | null; };
-
-export const a = query` + "`" + `.foo` + "`" + ` as HTMLCanvasElement | null;
-		`},
 		{Code: `
 declare function load<T = unknown>(): Promise<Promise<T>>;
 

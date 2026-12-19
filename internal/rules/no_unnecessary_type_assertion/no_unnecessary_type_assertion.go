@@ -568,9 +568,17 @@ var NoUnnecessaryTypeAssertionRule = rule.Rule{
 			for {
 				expression = ast.SkipParentheses(expression)
 				switch expression.Kind {
-				case ast.KindCallExpression:
-					if expression.TypeArguments() != nil ||
-						!hasGenericCallSignature(ctx.TypeChecker.GetTypeAtLocation(expression.Expression())) {
+				case ast.KindCallExpression, ast.KindTaggedTemplateExpression:
+					if expression.TypeArguments() != nil {
+						return false
+					}
+					var callee *ast.Node
+					if ast.IsTaggedTemplateExpression(expression) {
+						callee = expression.AsTaggedTemplateExpression().Tag
+					} else {
+						callee = expression.Expression()
+					}
+					if !hasGenericCallSignature(ctx.TypeChecker.GetTypeAtLocation(callee)) {
 						return false
 					}
 					signature := checker.Checker_getResolvedSignature(ctx.TypeChecker, expression, nil, checker.CheckModeNormal)
