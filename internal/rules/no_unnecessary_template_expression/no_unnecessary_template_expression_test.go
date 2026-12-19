@@ -1840,5 +1840,70 @@ export {};
 			Output: []string{"type Out = `n=a`;"},
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noUnnecessaryTemplateExpression"}},
 		},
+		{
+			Code:   "declare const x: string;\nconst out = `${'\\0'}1${x}`;",
+			Output: []string{"declare const x: string;\nconst out = `\\x001${x}`;"},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noUnnecessaryTemplateExpression"}},
+		},
+		{
+			Code:   "declare const x: string;\nconst out = `${'\\0'}${'1'}${x}`;",
+			Output: []string{"declare const x: string;\nconst out = `\\x001${x}`;"},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noUnnecessaryTemplateExpression"}, {MessageId: "noUnnecessaryTemplateExpression"}},
+		},
+		{
+			Code:   "declare const x: string;\nconst out = `${'\\0'}${1}${x}`;",
+			Output: []string{"declare const x: string;\nconst out = `\\x001${x}`;"},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noUnnecessaryTemplateExpression"}, {MessageId: "noUnnecessaryTemplateExpression"}},
+		},
+		{
+			Code:   "declare const x: string;\nconst out = `\\0${1}${x}`;",
+			Output: []string{"declare const x: string;\nconst out = `\\x001${x}`;"},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noUnnecessaryTemplateExpression"}},
+		},
+		{
+			Code:   "declare const x: string;\nconst out = `${\"abc\\0\"}2${x}`;",
+			Output: []string{"declare const x: string;\nconst out = `abc\\x002${x}`;"},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noUnnecessaryTemplateExpression"}},
+		},
+		{
+			Code:   "declare const x: string;\nconst out = `${`\\0`}3${x}`;",
+			Output: []string{"declare const x: string;\nconst out = `\\x003${x}`;"},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noUnnecessaryTemplateExpression"}},
+		},
+		{
+			Code:   "declare const x: string;\nconst out = `${'\\\\0'}1${x}`;",
+			Output: []string{"declare const x: string;\nconst out = `\\\\01${x}`;"},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noUnnecessaryTemplateExpression"}},
+		},
+		{
+			Code:   "declare const x: string;\nconst out = `${'\\\\\\0'}1${x}`;",
+			Output: []string{"declare const x: string;\nconst out = `\\\\\\x001${x}`;"},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noUnnecessaryTemplateExpression"}},
+		},
+		{
+			Code:   "declare const x: string;\nconst out = `${`\\0${x}\\0`}4${x}`;",
+			Output: []string{"declare const x: string;\nconst out = `\\0${x}\\x004${x}`;"},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noUnnecessaryTemplateExpression"}},
+		},
+		{
+			Code:   "declare const x: string;\nconst out = `\\0${`1${x}`}`;",
+			Output: []string{"declare const x: string;\nconst out = `\\x001${x}`;"},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noUnnecessaryTemplateExpression"}},
+		},
+		{
+			Code:   "declare const x: string;\nconst out = `${'\\0'}a${x}`;",
+			Output: []string{"declare const x: string;\nconst out = `\\0a${x}`;"},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noUnnecessaryTemplateExpression"}},
+		},
+		{
+			Code:   "declare const x: string;\nconst out = `${'\\0'}${x}${1}`;",
+			Output: []string{"declare const x: string;\nconst out = `\\0${x}1`;"},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noUnnecessaryTemplateExpression"}, {MessageId: "noUnnecessaryTemplateExpression"}},
+		},
+		{
+			Code:   "type Out = `${'\\0'}1${string}`;",
+			Output: []string{"type Out = `\\x001${string}`;"},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "noUnnecessaryTemplateExpression"}},
+		},
 	})
 }
