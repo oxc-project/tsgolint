@@ -591,6 +591,26 @@ type Target = (Target | Point)[];
 declare const source: Source;
 const target: Target = source;
 `},
+		{Code: `
+declare class Base {
+  readonly reason: string;
+}
+declare const extendBase: new () => { readonly extra: number } & Base;
+class Sub extends extendBase {}
+class GrandSub extends Sub {}
+export const viaIntersectionBase: Base = new Sub();
+export const viaGrandSub: Base = new GrandSub();
+`},
+		{Code: `
+declare class Base {
+  readonly reason: string;
+}
+declare function withExtra<T extends new (...args: any[]) => any>(
+  Ctor: T,
+): new (...args: ConstructorParameters<T>) => { readonly extra: number } & InstanceType<T>;
+class Sub extends withExtra(Base) {}
+export const viaMixin: Base = new Sub();
+`},
 	}, []rule_tester.InvalidTestCase{
 		{Code: `
 class Point {
@@ -1486,5 +1506,16 @@ type Target = [Target, Point | OtherPoint, Point];
 declare const source: Source;
 const target: Target = source;
 `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "nonInstance", Line: 7, Column: 24, EndLine: 7, EndColumn: 30}}},
+		{Code: `
+declare class Base {
+  readonly reason: string;
+}
+declare class Other {
+  readonly reason: string;
+}
+declare const extendOther: new () => { readonly extra: number } & Other;
+class Sub extends extendOther {}
+export const bad: Base = new Sub();
+`, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "nonInstance", Line: 10, Column: 26, EndLine: 10, EndColumn: 35}}},
 	})
 }
