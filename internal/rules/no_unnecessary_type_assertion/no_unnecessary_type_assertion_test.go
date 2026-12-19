@@ -61,6 +61,22 @@ type PossibleTuple = { hello: 'hello' };
 const foo = { hello: 'hello' } as PossibleTuple;
     `},
 		{Code: `
+type Payment = { kind: 'cash' | 'card' };
+
+function pick(cond: boolean): Payment {
+  const payment = { kind: cond ? 'cash' : 'card' } as Payment;
+  return payment;
+}
+    `},
+		{Code: `
+type Payment = { kind: 'cash' | 'card' };
+
+function merge(partial: Partial<Payment>): Payment {
+  const payment = { kind: 'cash', ...partial } as Payment;
+  return payment;
+}
+    `},
+		{Code: `
 type PossibleTuple = { 0: 'hello'; 5: 'hello' };
 const foo = { 0: 'hello', 5: 'hello' } as PossibleTuple;
     `},
