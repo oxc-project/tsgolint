@@ -595,21 +595,21 @@ var NoUnnecessaryTypeAssertionRule = rule.Rule{
 			}
 		}
 
-		hasGenericInferenceParameterAtArgument := func(callOrNew *ast.Node, argIndex int, elementPath []int) bool {
+		genericParameterAtArgument := func(callOrNew *ast.Node, argIndex int) (*checker.Type, []*checker.Type) {
 			signature := checker.Checker_getResolvedSignature(ctx.TypeChecker, callOrNew, nil, checker.CheckModeNormal)
 			if signature == nil {
-				return false
+				return nil, nil
 			}
 			for signature.Target() != nil {
 				signature = signature.Target()
 			}
 			if len(signature.TypeParameters()) == 0 {
-				return false
+				return nil, nil
 			}
 
 			params := checker.Signature_parameters(signature)
 			if len(params) == 0 {
-				return false
+				return nil, nil
 			}
 
 			paramIndex := argIndex
@@ -628,6 +628,14 @@ var NoUnnecessaryTypeAssertionRule = rule.Rule{
 					}
 					paramType = typeArguments[typeArgumentIndex]
 				}
+			}
+			return paramType, signature.TypeParameters()
+		}
+
+		hasGenericInferenceParameterAtArgument := func(callOrNew *ast.Node, argIndex int, elementPath []int) bool {
+			paramType, _ := genericParameterAtArgument(callOrNew, argIndex)
+			if paramType == nil {
+				return false
 			}
 			for _, elementIndex := range elementPath {
 				var elementType *checker.Type
@@ -741,6 +749,55 @@ var NoUnnecessaryTypeAssertionRule = rule.Rule{
 				shared = propertyType
 			}
 			return shared
+		}
+
+		// The contextual type of an argument already reflects inference from the
+		// assertion. Follow the declared parameter instead, including object
+		// properties like the props in withProps({ props: { team: ... } }).
+		isInferredObjectArgument := func(node *ast.Node) bool {
+			var properties []*ast.Node
+			arg := node
+			for parent := parentThroughParens(arg); parent != nil && ast.IsPropertyAssignment(parent); parent = parentThroughParens(arg) {
+				if ast.SkipParentheses(parent.Initializer()) != arg || !ast.IsObjectLiteralExpression(parent.Parent) {
+					return false
+				}
+				properties = append(properties, parent)
+				arg = parent.Parent
+			}
+			isArg, index := isArgumentToParentCallOrNew(arg)
+			if !isArg {
+				return false
+			}
+			call := parentThroughParens(arg)
+			if call.TypeArguments() != nil {
+				return false
+			}
+			param, typeParams := genericParameterAtArgument(call, index)
+			// Ignore optionality, but not a fixed union branch or a type parameter
+			// of the receiver that was already fixed before this call.
+			isInferred := func(t *checker.Type) bool {
+				var candidate *checker.Type
+				for _, part := range utils.UnionTypeParts(t) {
+					if utils.IsTypeFlagSet(part, checker.TypeFlagsNull|checker.TypeFlagsUndefined) {
+						continue
+					}
+					if candidate != nil {
+						return false
+					}
+					candidate = part
+				}
+				return slices.Contains(typeParams, candidate)
+			}
+			for _, property := range slices.Backward(properties) {
+				if param == nil {
+					return false
+				}
+				if isInferred(param) {
+					return true
+				}
+				param = getPropertyTypeSharedByEveryMember(param, property)
+			}
+			return param != nil && isInferred(param)
 		}
 
 		isPropertyInProblematicContext := func(node *ast.Node) bool {
@@ -925,12 +982,21 @@ var NoUnnecessaryTypeAssertionRule = rule.Rule{
 
 			// Interpolated templates can widen to string even when the context accepts them.
 			// https://github.com/typescript-eslint/typescript-eslint/issues/12276
-			if ast.IsTemplateExpression(ast.SkipParentheses(node.Expression())) {
+			original := ast.SkipParentheses(node.Expression())
+			if ast.IsTemplateExpression(original) {
+				return true
+			}
+
+			// Without the assertion, an object can lose optional properties and
+			// a literal in a nested property can widen beyond its asserted union.
+			objectCast := ast.IsObjectLiteralExpression(original) && len(checker.Checker_getPropertiesOfType(ctx.TypeChecker, castType)) > 0
+			literalUnionCast := isTypeLiteral(uncastType) && utils.IsUnionType(castType)
+			if (objectCast || literalUnionCast) && isInferredObjectArgument(node) {
 				return true
 			}
 
 			if isSkipParentType(node) ||
-				ast.IsArrayLiteralExpression(ast.SkipParentheses(node.Expression())) ||
+				ast.IsArrayLiteralExpression(original) ||
 				isNestedInArrayLiteralArgumentToGenericCall(node) ||
 				isInDestructuringDeclaration(node) ||
 				isPropertyInProblematicContext(node) ||
