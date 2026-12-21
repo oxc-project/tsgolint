@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/microsoft/typescript-go/shim/ast"
-	"github.com/microsoft/typescript-go/shim/checker"
+	"github.com/microsoft/TypeScript/tsc/shim/ast"
+	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
@@ -228,7 +228,7 @@ var NoRedundantTypeConstituentsRule = rule.Rule{
 			t := ctx.TypeChecker.GetTypeAtLocation(node)
 
 			var typeParts []*checker.Type
-			if t == checker.Checker_booleanType(ctx.TypeChecker) {
+			if t == ctx.TypeChecker.GetBooleanType() {
 				typeParts = []*checker.Type{t}
 			} else {
 				typeParts = utils.UnionTypeParts(t)

@@ -3,9 +3,9 @@ package no_unsafe_assignment
 import (
 	"fmt"
 
-	"github.com/microsoft/typescript-go/shim/ast"
-	"github.com/microsoft/typescript-go/shim/checker"
-	"github.com/microsoft/typescript-go/shim/core"
+	"github.com/microsoft/TypeScript/tsc/shim/ast"
+	"github.com/microsoft/TypeScript/tsc/shim/checker"
+	"github.com/microsoft/TypeScript/tsc/shim/core"
 	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
@@ -180,7 +180,7 @@ var NoUnsafeAssignmentRule = rule.Rule{
 			}
 			properties := make(map[string]*checker.Type, len(propertySymbols))
 			for _, property := range propertySymbols {
-				properties[property.Name] = ctx.TypeChecker.GetTypeOfSymbolAtLocation(property, senderNode)
+				properties[property.Name()] = ctx.TypeChecker.GetTypeOfSymbolAtLocation(property, senderNode)
 			}
 
 			checkObjectProperty := func(propertyKey *ast.Node, propertyValue *ast.Node) bool {
@@ -254,18 +254,17 @@ var NoUnsafeAssignmentRule = rule.Rule{
 			return didReport
 		}
 
-		// returns true if the assignment reported
 		checkObjectDestructureHelper := func(
 			receiverNode *ast.Node,
 			senderNode *ast.Node,
-		) bool {
+		) {
 			if !ast.IsObjectBindingPattern(receiverNode) && !ast.IsObjectLiteralExpression(receiverNode) {
-				return false
+				return
 			}
 
 			senderType := ctx.TypeChecker.GetTypeAtLocation(senderNode)
 
-			return checkObjectDestructure(receiverNode, senderType, senderNode)
+			checkObjectDestructure(receiverNode, senderType, senderNode)
 		}
 
 		// returns true if the assignment reported

@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/microsoft/typescript-go/shim/ast"
-	"github.com/microsoft/typescript-go/shim/checker"
+	"github.com/microsoft/TypeScript/tsc/shim/ast"
+	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
@@ -63,7 +63,7 @@ func newFunctionSignature(
 	var restParam *ast.Symbol
 
 	for i, param := range parameters {
-		if param.Declarations != nil && len(param.Declarations) != 0 && utils.IsRestParameterDeclaration(param.Declarations[0]) {
+		if param.Declarations() != nil && len(param.Declarations()) != 0 && utils.IsRestParameterDeclaration(param.Declarations()[0]) {
 			// is a rest param
 			restParam = param
 			parameters = parameters[:i]

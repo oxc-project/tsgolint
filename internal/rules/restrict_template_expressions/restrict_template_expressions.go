@@ -3,9 +3,9 @@ package restrict_template_expressions
 import (
 	"fmt"
 
-	"github.com/microsoft/typescript-go/shim/ast"
-	"github.com/microsoft/typescript-go/shim/checker"
-	"github.com/microsoft/typescript-go/shim/core"
+	"github.com/microsoft/TypeScript/tsc/shim/ast"
+	"github.com/microsoft/TypeScript/tsc/shim/checker"
+	"github.com/microsoft/TypeScript/tsc/shim/core"
 	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
@@ -48,7 +48,7 @@ var RestrictTemplateExpressionsRule = rule.Rule{
 			allowedFlags |= checker.TypeFlagsNever
 		}
 
-		globalRegexpType := checker.Checker_globalRegExpType(ctx.TypeChecker)
+		globalRegexpType := checker.Checker_getGlobalType(ctx.TypeChecker, "RegExp", 0, false)
 
 		var activeArrays map[*checker.Type]struct{}
 		var isTypeAllowed func(innerType *checker.Type) bool

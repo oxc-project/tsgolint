@@ -5,9 +5,9 @@ import (
 	"slices"
 
 	"github.com/go-json-experiment/json"
-	"github.com/microsoft/typescript-go/shim/ast"
-	"github.com/microsoft/typescript-go/shim/checker"
-	"github.com/microsoft/typescript-go/shim/core"
+	"github.com/microsoft/TypeScript/tsc/shim/ast"
+	"github.com/microsoft/TypeScript/tsc/shim/checker"
+	"github.com/microsoft/TypeScript/tsc/shim/core"
 	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
@@ -166,11 +166,11 @@ var NoMisusedPromisesRule = rule.Rule{
 			if symbol == nil {
 				return nil
 			}
-			declarations := make([]*ast.Node, 0, len(symbol.Declarations)+1)
-			if symbol.ValueDeclaration != nil {
-				declarations = append(declarations, symbol.ValueDeclaration)
+			declarations := make([]*ast.Node, 0, len(symbol.Declarations())+1)
+			if symbol.ValueDeclaration() != nil {
+				declarations = append(declarations, symbol.ValueDeclaration())
 			}
-			declarations = append(declarations, symbol.Declarations...)
+			declarations = append(declarations, symbol.Declarations()...)
 			for _, declaration := range declarations {
 				if expectation := localExpectationForDeclaration(declaration, t); expectation != nil {
 					return expectation
@@ -430,7 +430,7 @@ var NoMisusedPromisesRule = rule.Rule{
 			// const escapedMemberName = ts.escapeLeadingUnderscores(memberName);
 			symbol := checker.Type_symbol(t)
 			if symbol != nil {
-				symbol = symbol.Members[memberName]
+				symbol = symbol.Members().Get(memberName)
 			}
 			if symbol != nil {
 				return symbol
@@ -619,7 +619,7 @@ var NoMisusedPromisesRule = rule.Rule{
 						if index >= len(node.Arguments()) {
 							break
 						}
-						parameterDeclaration := parameter.ValueDeclaration
+						parameterDeclaration := parameter.ValueDeclaration()
 						t := ctx.TypeChecker.GetTypeOfSymbolAtLocation(parameter, node.Expression())
 
 						// If this is a array 'rest' parameter, check all of the argument indices

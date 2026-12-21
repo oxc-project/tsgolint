@@ -1,9 +1,9 @@
 package utils
 
 import (
-	"github.com/microsoft/typescript-go/shim/ast"
-	"github.com/microsoft/typescript-go/shim/checker"
-	"github.com/microsoft/typescript-go/shim/core"
+	"github.com/microsoft/TypeScript/tsc/shim/ast"
+	"github.com/microsoft/TypeScript/tsc/shim/checker"
+	"github.com/microsoft/TypeScript/tsc/shim/core"
 )
 
 func UnionTypeParts(t *checker.Type) []*checker.Type {
@@ -164,7 +164,7 @@ func CollectAllCallSignatures(typeChecker *checker.Checker, t *checker.Type) []*
 }
 
 func IsSymbolFlagSet(symbol *ast.Symbol, flag ast.SymbolFlags) bool {
-	return symbol != nil && symbol.Flags&flag != 0
+	return symbol != nil && symbol.Flags()&flag != 0
 }
 
 func IsCallback(
@@ -174,8 +174,8 @@ func IsCallback(
 ) bool {
 	t := checker.Checker_getApparentType(typeChecker, typeChecker.GetTypeOfSymbolAtLocation(param, node))
 
-	if param.ValueDeclaration != nil && ast.IsParameterDeclaration(param.ValueDeclaration) && param.ValueDeclaration.AsParameterDeclaration().DotDotDotToken != nil {
-		t = checker.Checker_getIndexTypeOfType(typeChecker, t, checker.Checker_numberType(typeChecker))
+	if param.ValueDeclaration() != nil && ast.IsParameterDeclaration(param.ValueDeclaration()) && param.ValueDeclaration().AsParameterDeclaration().DotDotDotToken != nil {
+		t = checker.Checker_getIndexTypeOfType(typeChecker, t, typeChecker.GetNumberType())
 		if t == nil {
 			return false
 		}

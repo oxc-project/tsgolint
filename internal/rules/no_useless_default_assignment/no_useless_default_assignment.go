@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/microsoft/typescript-go/shim/ast"
-	"github.com/microsoft/typescript-go/shim/checker"
-	"github.com/microsoft/typescript-go/shim/core"
+	"github.com/microsoft/TypeScript/tsc/shim/ast"
+	"github.com/microsoft/TypeScript/tsc/shim/checker"
+	"github.com/microsoft/TypeScript/tsc/shim/core"
 	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
@@ -174,7 +174,7 @@ func isSimpleTypeForMessage(t *checker.Type) bool {
 	}
 
 	symbol := checker.Type_symbol(t)
-	return symbol != nil && symbol.Name != ""
+	return symbol != nil && symbol.Name() != ""
 }
 
 func getPluralAssignmentType(assignmentType string) string {
@@ -480,8 +480,8 @@ var NoUselessDefaultAssignmentRule = rule.Rule{
 					return true
 				}
 
-				if paramSymbol.ValueDeclaration != nil && ast.IsParameterDeclaration(paramSymbol.ValueDeclaration) {
-					parameter := paramSymbol.ValueDeclaration.AsParameterDeclaration()
+				if paramSymbol.ValueDeclaration() != nil && ast.IsParameterDeclaration(paramSymbol.ValueDeclaration()) {
+					parameter := paramSymbol.ValueDeclaration().AsParameterDeclaration()
 					if parameter.DotDotDotToken != nil || parameter.Initializer != nil {
 						return true
 					}

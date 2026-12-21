@@ -1,23 +1,23 @@
-From eb9706273bc5078a3d1a986f2feb287c43a8f17b Mon Sep 17 00:00:00 2001
+From ddaf19391a271a0c3bf5a663f26e2fa591398674 Mon Sep 17 00:00:00 2001
 From: Codex <codex@example.com>
 Date: Thu, 12 Feb 2026 13:55:47 +0900
-Subject: [PATCH 5/5] perf(vfs): cache ReadFile results in cachedvfs
+Subject: [PATCH 5/7] perf(vfs): cache ReadFile results in cachedvfs
 
 ---
- internal/vfs/cachedvfs/cachedvfs.go | 24 +++++++++++++++++++++++-
+ tsc/internal/vfs/cachedvfs/cachedvfs.go | 24 +++++++++++++++++++++++-
  1 file changed, 23 insertions(+), 1 deletion(-)
 
-diff --git a/internal/vfs/cachedvfs/cachedvfs.go b/internal/vfs/cachedvfs/cachedvfs.go
-index 7c3d5eb06..e26177f23 100644
---- a/internal/vfs/cachedvfs/cachedvfs.go
-+++ b/internal/vfs/cachedvfs/cachedvfs.go
-@@ -15,10 +15,16 @@ type FS struct {
- 	directoryExistsCache      collections.SyncMap[string, bool]
- 	fileExistsCache           collections.SyncMap[string, bool]
- 	getAccessibleEntriesCache collections.SyncMap[string, vfs.Entries]
-+	readFileCache             collections.SyncMap[string, readFileCacheEntry]
- 	realpathCache             collections.SyncMap[string, string]
- 	statCache                 collections.SyncMap[string, vfs.FileInfo]
+diff --git a/tsc/internal/vfs/cachedvfs/cachedvfs.go b/tsc/internal/vfs/cachedvfs/cachedvfs.go
+index a5c4c334b..759318250 100644
+--- a/tsc/internal/vfs/cachedvfs/cachedvfs.go
++++ b/tsc/internal/vfs/cachedvfs/cachedvfs.go
+@@ -16,10 +16,16 @@ type FS struct {
+ 	directoryExistsCache      collections.SyncMap[tspath.RootedDirectoryPath, bool]
+ 	fileExistsCache           collections.SyncMap[tspath.RootedFilePath, bool]
+ 	getAccessibleEntriesCache collections.SyncMap[tspath.RootedDirectoryPath, vfs.Entries]
++	readFileCache             collections.SyncMap[tspath.RootedFilePath, readFileCacheEntry]
+ 	realpathCache             collections.SyncMap[tspath.RootedPath, tspath.RootedPath]
+ 	statCache                 collections.SyncMap[tspath.RootedPath, vfs.FileInfo]
  }
  
 +type readFileCacheEntry struct {
@@ -28,7 +28,7 @@ index 7c3d5eb06..e26177f23 100644
  var _ vfs.FS = (*FS)(nil)
  
  func From(fs vfs.FS) *FS {
-@@ -41,6 +47,7 @@ func (fsys *FS) ClearCache() {
+@@ -42,6 +48,7 @@ func (fsys *FS) ClearCache() {
  	fsys.directoryExistsCache.Clear()
  	fsys.fileExistsCache.Clear()
  	fsys.getAccessibleEntriesCache.Clear()
@@ -36,10 +36,10 @@ index 7c3d5eb06..e26177f23 100644
  	fsys.realpathCache.Clear()
  	fsys.statCache.Clear()
  }
-@@ -94,7 +101,22 @@ func (fsys *FS) GetAccessibleEntries(path string) vfs.Entries {
+@@ -95,7 +102,22 @@ func (fsys *FS) GetAccessibleEntries(path tspath.RootedDirectoryPath) vfs.Entrie
  }
  
- func (fsys *FS) ReadFile(path string) (contents string, ok bool) {
+ func (fsys *FS) ReadFile(path tspath.RootedFilePath) (contents string, ok bool) {
 -	return fsys.fs.ReadFile(path)
 +	if fsys.enabled.Load() {
 +		if ret, hit := fsys.readFileCache.Load(path); hit {
@@ -59,4 +59,4 @@ index 7c3d5eb06..e26177f23 100644
 +	return contents, ok
  }
  
- func (fsys *FS) Realpath(path string) string {
+ func (fsys *FS) Realpath(path tspath.RootedPath) tspath.RootedPath {

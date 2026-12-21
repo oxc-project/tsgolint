@@ -3,10 +3,10 @@ package no_unnecessary_type_arguments
 import (
 	"slices"
 
-	"github.com/microsoft/typescript-go/shim/ast"
-	"github.com/microsoft/typescript-go/shim/checker"
-	"github.com/microsoft/typescript-go/shim/core"
-	"github.com/microsoft/typescript-go/shim/scanner"
+	"github.com/microsoft/TypeScript/tsc/shim/ast"
+	"github.com/microsoft/TypeScript/tsc/shim/checker"
+	"github.com/microsoft/TypeScript/tsc/shim/core"
+	"github.com/microsoft/TypeScript/tsc/shim/scanner"
 	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
@@ -59,7 +59,7 @@ var NoUnnecessaryTypeArgumentsRule = rule.Rule{
 				return nil
 			}
 
-			if symbol.Flags&ast.SymbolFlagsAlias != 0 {
+			if symbol.Flags()&ast.SymbolFlagsAlias != 0 {
 				var found bool
 				symbol, found = ctx.TypeChecker.ResolveAlias(symbol)
 				if !found {
@@ -67,11 +67,11 @@ var NoUnnecessaryTypeArgumentsRule = rule.Rule{
 				}
 			}
 
-			if symbol.Declarations == nil {
+			if symbol.Declarations() == nil {
 				return nil
 			}
 
-			declarations := slices.Clone(symbol.Declarations)
+			declarations := slices.Clone(symbol.Declarations())
 
 			nodeInTypeContext := isInTypeContext(node)
 			slices.SortFunc(declarations, func(a *ast.Node, b *ast.Node) int {

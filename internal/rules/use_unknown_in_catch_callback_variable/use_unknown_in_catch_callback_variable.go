@@ -3,8 +3,8 @@ package use_unknown_in_catch_callback_variable
 import (
 	"fmt"
 
-	"github.com/microsoft/typescript-go/shim/ast"
-	"github.com/microsoft/typescript-go/shim/checker"
+	"github.com/microsoft/TypeScript/tsc/shim/ast"
+	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
@@ -72,7 +72,7 @@ var UseUnknownInCatchCallbackVariableRule = rule.Rule{
 					firstParam := params[0]
 
 					firstParamType := checker.Checker_getTypeOfSymbol(ctx.TypeChecker, firstParam)
-					decl := firstParam.ValueDeclaration
+					decl := firstParam.ValueDeclaration()
 
 					if decl != nil && decl.AsParameterDeclaration().DotDotDotToken != nil {
 						// a rest arg that's not an array or tuple should definitely be flagged.

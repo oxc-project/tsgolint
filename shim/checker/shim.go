@@ -3,18 +3,13 @@
 
 package checker
 
-import "context"
-import "github.com/microsoft/typescript-go/internal/ast"
-import "github.com/microsoft/typescript-go/internal/checker"
-import "github.com/microsoft/typescript-go/internal/collections"
-import "github.com/microsoft/typescript-go/internal/core"
-import "github.com/microsoft/typescript-go/internal/diagnostics"
-import "github.com/microsoft/typescript-go/internal/evaluator"
-import "github.com/microsoft/typescript-go/internal/jsnum"
-import "github.com/microsoft/typescript-go/internal/nodebuilder"
-import "github.com/microsoft/typescript-go/internal/printer"
-import "github.com/microsoft/typescript-go/internal/scanner"
-import "github.com/microsoft/typescript-go/internal/tracing"
+import "github.com/microsoft/TypeScript/tsc/internal/ast"
+import "github.com/microsoft/TypeScript/tsc/internal/checker"
+import "github.com/microsoft/TypeScript/tsc/internal/core"
+import "github.com/microsoft/TypeScript/tsc/internal/diagnostics"
+import "github.com/microsoft/TypeScript/tsc/internal/nodebuilder"
+import "github.com/microsoft/TypeScript/tsc/internal/printer"
+import "github.com/microsoft/TypeScript/tsc/internal/tracing"
 import "sync"
 import "unsafe"
 
@@ -59,11 +54,14 @@ const CachedTypeKindIndexType = checker.CachedTypeKindIndexType
 const CachedTypeKindIndexedAccessForReading = checker.CachedTypeKindIndexedAccessForReading
 const CachedTypeKindIndexedAccessForWriting = checker.CachedTypeKindIndexedAccessForWriting
 const CachedTypeKindLiteralUnionBaseType = checker.CachedTypeKindLiteralUnionBaseType
+const CachedTypeKindNonDistributedConditionalType = checker.CachedTypeKindNonDistributedConditionalType
 const CachedTypeKindPermissiveInstantiation = checker.CachedTypeKindPermissiveInstantiation
 const CachedTypeKindPromisedTypeOfPromise = checker.CachedTypeKindPromisedTypeOfPromise
 const CachedTypeKindRegularObjectLiteral = checker.CachedTypeKindRegularObjectLiteral
 const CachedTypeKindRestrictiveInstantiation = checker.CachedTypeKindRestrictiveInstantiation
 const CachedTypeKindRestrictiveTypeParameter = checker.CachedTypeKindRestrictiveTypeParameter
+const CachedTypeKindSimplifiedConditionalTypeForReading = checker.CachedTypeKindSimplifiedConditionalTypeForReading
+const CachedTypeKindSimplifiedConditionalTypeForWriting = checker.CachedTypeKindSimplifiedConditionalTypeForWriting
 const CachedTypeKindStringIndexType = checker.CachedTypeKindStringIndexType
 const CachedTypeKindSyntheticType = checker.CachedTypeKindSyntheticType
 const CachedTypeKindWidened = checker.CachedTypeKindWidened
@@ -79,450 +77,121 @@ const CheckModeSkipContextSensitive = checker.CheckModeSkipContextSensitive
 const CheckModeSkipGenericFunctions = checker.CheckModeSkipGenericFunctions
 const CheckModeTypeOnly = checker.CheckModeTypeOnly
 type Checker = checker.Checker
-//go:linkname Checker_getImmediateAliasedSymbol github.com/microsoft/typescript-go/internal/checker.(*Checker).getImmediateAliasedSymbol
+//go:linkname Checker_getGlobalType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getGlobalType
+func Checker_getGlobalType(recv *checker.Checker, name string, arity int, reportErrors bool) *checker.Type
+//go:linkname Checker_getImmediateAliasedSymbol github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getImmediateAliasedSymbol
 func Checker_getImmediateAliasedSymbol(recv *checker.Checker, symbol *ast.Symbol) *ast.Symbol
-//go:linkname Checker_getContextFreeTypeOfExpression github.com/microsoft/typescript-go/internal/checker.(*Checker).getContextFreeTypeOfExpression
+//go:linkname Checker_getContextFreeTypeOfExpression github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getContextFreeTypeOfExpression
 func Checker_getContextFreeTypeOfExpression(recv *checker.Checker, node *ast.Node) *checker.Type
-//go:linkname Checker_getResolvedSignature github.com/microsoft/typescript-go/internal/checker.(*Checker).getResolvedSignature
+//go:linkname Checker_getResolvedSignature github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getResolvedSignature
 func Checker_getResolvedSignature(recv *checker.Checker, node *ast.Node, candidatesOutArray *[]*checker.Signature, checkMode checker.CheckMode) *checker.Signature
-//go:linkname Checker_isSpreadableProperty github.com/microsoft/typescript-go/internal/checker.(*Checker).isSpreadableProperty
+//go:linkname Checker_isSpreadableProperty github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).isSpreadableProperty
 func Checker_isSpreadableProperty(recv *checker.Checker, prop *ast.Symbol) bool
-//go:linkname Checker_isReadonlySymbol github.com/microsoft/typescript-go/internal/checker.(*Checker).isReadonlySymbol
+//go:linkname Checker_isReadonlySymbol github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).isReadonlySymbol
 func Checker_isReadonlySymbol(recv *checker.Checker, symbol *ast.Symbol) bool
-//go:linkname Checker_IsDeprecatedDeclaration github.com/microsoft/typescript-go/internal/checker.(*Checker).IsDeprecatedDeclaration
+//go:linkname Checker_IsDeprecatedDeclaration github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).IsDeprecatedDeclaration
 func Checker_IsDeprecatedDeclaration(recv *checker.Checker, declaration *ast.Node) bool
-//go:linkname Checker_isDeprecatedSymbol github.com/microsoft/typescript-go/internal/checker.(*Checker).isDeprecatedSymbol
+//go:linkname Checker_isDeprecatedSymbol github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).isDeprecatedSymbol
 func Checker_isDeprecatedSymbol(recv *checker.Checker, symbol *ast.Symbol) bool
-//go:linkname Checker_getDeclarationOfAliasSymbol github.com/microsoft/typescript-go/internal/checker.(*Checker).getDeclarationOfAliasSymbol
+//go:linkname Checker_getDeclarationOfAliasSymbol github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getDeclarationOfAliasSymbol
 func Checker_getDeclarationOfAliasSymbol(recv *checker.Checker, symbol *ast.Symbol) *ast.Node
-//go:linkname Checker_getTypeOfSymbol github.com/microsoft/typescript-go/internal/checker.(*Checker).getTypeOfSymbol
+//go:linkname Checker_getTypeOfSymbol github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getTypeOfSymbol
 func Checker_getTypeOfSymbol(recv *checker.Checker, symbol *ast.Symbol) *checker.Type
-//go:linkname Checker_getWidenedType github.com/microsoft/typescript-go/internal/checker.(*Checker).getWidenedType
+//go:linkname Checker_getWidenedType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getWidenedType
 func Checker_getWidenedType(recv *checker.Checker, t *checker.Type) *checker.Type
-//go:linkname Checker_GetNonNullableType github.com/microsoft/typescript-go/internal/checker.(*Checker).GetNonNullableType
+//go:linkname Checker_GetNonNullableType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).GetNonNullableType
 func Checker_GetNonNullableType(recv *checker.Checker, t *checker.Type) *checker.Type
-//go:linkname Checker_IsNullableType github.com/microsoft/typescript-go/internal/checker.(*Checker).IsNullableType
+//go:linkname Checker_IsNullableType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).IsNullableType
 func Checker_IsNullableType(recv *checker.Checker, t *checker.Type) bool
-//go:linkname Checker_getPropertiesOfType github.com/microsoft/typescript-go/internal/checker.(*Checker).getPropertiesOfType
+//go:linkname Checker_getPropertiesOfType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getPropertiesOfType
 func Checker_getPropertiesOfType(recv *checker.Checker, t *checker.Type) []*ast.Symbol
-//go:linkname Checker_getPropertyOfType github.com/microsoft/typescript-go/internal/checker.(*Checker).getPropertyOfType
+//go:linkname Checker_getPropertyOfType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getPropertyOfType
 func Checker_getPropertyOfType(recv *checker.Checker, t *checker.Type, name string) *ast.Symbol
-//go:linkname Checker_getTypeOfPropertyOfType github.com/microsoft/typescript-go/internal/checker.(*Checker).getTypeOfPropertyOfType
+//go:linkname Checker_getTypeOfPropertyOfType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getTypeOfPropertyOfType
 func Checker_getTypeOfPropertyOfType(recv *checker.Checker, t *checker.Type, name string) *checker.Type
-//go:linkname Checker_getSignaturesOfType github.com/microsoft/typescript-go/internal/checker.(*Checker).getSignaturesOfType
+//go:linkname Checker_getSignaturesOfType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getSignaturesOfType
 func Checker_getSignaturesOfType(recv *checker.Checker, t *checker.Type, kind checker.SignatureKind) []*checker.Signature
-//go:linkname Checker_getIndexInfosOfType github.com/microsoft/typescript-go/internal/checker.(*Checker).getIndexInfosOfType
+//go:linkname Checker_getIndexInfosOfType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getIndexInfosOfType
 func Checker_getIndexInfosOfType(recv *checker.Checker, t *checker.Type) []*checker.IndexInfo
-//go:linkname Checker_getIndexTypeOfType github.com/microsoft/typescript-go/internal/checker.(*Checker).getIndexTypeOfType
+//go:linkname Checker_getIndexTypeOfType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getIndexTypeOfType
 func Checker_getIndexTypeOfType(recv *checker.Checker, t *checker.Type, keyType *checker.Type) *checker.Type
-//go:linkname Checker_getApplicableIndexInfoForName github.com/microsoft/typescript-go/internal/checker.(*Checker).getApplicableIndexInfoForName
+//go:linkname Checker_getApplicableIndexInfoForName github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getApplicableIndexInfoForName
 func Checker_getApplicableIndexInfoForName(recv *checker.Checker, t *checker.Type, name string) *checker.IndexInfo
-//go:linkname Checker_getBaseTypes github.com/microsoft/typescript-go/internal/checker.(*Checker).getBaseTypes
+//go:linkname Checker_getBaseTypes github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getBaseTypes
 func Checker_getBaseTypes(recv *checker.Checker, t *checker.Type) []*checker.Type
-//go:linkname Checker_getReturnTypeOfSignature github.com/microsoft/typescript-go/internal/checker.(*Checker).getReturnTypeOfSignature
+//go:linkname Checker_getReturnTypeOfSignature github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getReturnTypeOfSignature
 func Checker_getReturnTypeOfSignature(recv *checker.Checker, sig *checker.Signature) *checker.Type
-//go:linkname Checker_getApparentType github.com/microsoft/typescript-go/internal/checker.(*Checker).getApparentType
+//go:linkname Checker_getApparentType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getApparentType
 func Checker_getApparentType(recv *checker.Checker, t *checker.Type) *checker.Type
-//go:linkname Checker_getReducedApparentType github.com/microsoft/typescript-go/internal/checker.(*Checker).getReducedApparentType
+//go:linkname Checker_getReducedApparentType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getReducedApparentType
 func Checker_getReducedApparentType(recv *checker.Checker, t *checker.Type) *checker.Type
-//go:linkname Checker_getTypeArguments github.com/microsoft/typescript-go/internal/checker.(*Checker).getTypeArguments
+//go:linkname Checker_getTypeArguments github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getTypeArguments
 func Checker_getTypeArguments(recv *checker.Checker, t *checker.Type) []*checker.Type
-//go:linkname Checker_getConstraintTypeFromMappedType github.com/microsoft/typescript-go/internal/checker.(*Checker).getConstraintTypeFromMappedType
+//go:linkname Checker_getConstraintTypeFromMappedType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getConstraintTypeFromMappedType
 func Checker_getConstraintTypeFromMappedType(recv *checker.Checker, t *checker.Type) *checker.Type
-//go:linkname Checker_getNameTypeFromMappedType github.com/microsoft/typescript-go/internal/checker.(*Checker).getNameTypeFromMappedType
+//go:linkname Checker_getNameTypeFromMappedType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getNameTypeFromMappedType
 func Checker_getNameTypeFromMappedType(recv *checker.Checker, t *checker.Type) *checker.Type
-//go:linkname Checker_getTemplateTypeFromMappedType github.com/microsoft/typescript-go/internal/checker.(*Checker).getTemplateTypeFromMappedType
+//go:linkname Checker_getTemplateTypeFromMappedType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getTemplateTypeFromMappedType
 func Checker_getTemplateTypeFromMappedType(recv *checker.Checker, t *checker.Type) *checker.Type
-//go:linkname Checker_getTypeFromTypeNode github.com/microsoft/typescript-go/internal/checker.(*Checker).getTypeFromTypeNode
+//go:linkname Checker_getTypeFromTypeNode github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getTypeFromTypeNode
 func Checker_getTypeFromTypeNode(recv *checker.Checker, node *ast.Node) *checker.Type
-//go:linkname Checker_isArrayType github.com/microsoft/typescript-go/internal/checker.(*Checker).isArrayType
+//go:linkname Checker_isArrayType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).isArrayType
 func Checker_isArrayType(recv *checker.Checker, t *checker.Type) bool
-//go:linkname Checker_isArrayOrTupleType github.com/microsoft/typescript-go/internal/checker.(*Checker).isArrayOrTupleType
+//go:linkname Checker_isArrayOrTupleType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).isArrayOrTupleType
 func Checker_isArrayOrTupleType(recv *checker.Checker, t *checker.Type) bool
-//go:linkname Checker_getDeclaredTypeOfSymbol github.com/microsoft/typescript-go/internal/checker.(*Checker).getDeclaredTypeOfSymbol
+//go:linkname Checker_getDeclaredTypeOfSymbol github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getDeclaredTypeOfSymbol
 func Checker_getDeclaredTypeOfSymbol(recv *checker.Checker, symbol *ast.Symbol) *checker.Type
-//go:linkname Checker_isGenericMappedType github.com/microsoft/typescript-go/internal/checker.(*Checker).isGenericMappedType
+//go:linkname Checker_isGenericMappedType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).isGenericMappedType
 func Checker_isGenericMappedType(recv *checker.Checker, t *checker.Type) bool
-//go:linkname Checker_getBaseTypeOfLiteralType github.com/microsoft/typescript-go/internal/checker.(*Checker).getBaseTypeOfLiteralType
+//go:linkname Checker_getBaseTypeOfLiteralType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getBaseTypeOfLiteralType
 func Checker_getBaseTypeOfLiteralType(recv *checker.Checker, t *checker.Type) *checker.Type
-//go:linkname Checker_getUnionTypeEx github.com/microsoft/typescript-go/internal/checker.(*Checker).getUnionTypeEx
+//go:linkname Checker_getUnionTypeEx github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getUnionTypeEx
 func Checker_getUnionTypeEx(recv *checker.Checker, types []*checker.Type, unionReduction checker.UnionReduction, alias *checker.TypeAlias, origin *checker.Type) *checker.Type
-//go:linkname Checker_getIndexedAccessTypeOrUndefined github.com/microsoft/typescript-go/internal/checker.(*Checker).getIndexedAccessTypeOrUndefined
+//go:linkname Checker_getIndexedAccessTypeOrUndefined github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getIndexedAccessTypeOrUndefined
 func Checker_getIndexedAccessTypeOrUndefined(recv *checker.Checker, objectType *checker.Type, indexType *checker.Type, accessFlags checker.AccessFlags, accessNode *ast.Node, alias *checker.TypeAlias) *checker.Type
-//go:linkname Checker_getBaseConstraintOfType github.com/microsoft/typescript-go/internal/checker.(*Checker).getBaseConstraintOfType
+//go:linkname Checker_getBaseConstraintOfType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getBaseConstraintOfType
 func Checker_getBaseConstraintOfType(recv *checker.Checker, t *checker.Type) *checker.Type
-//go:linkname Checker_removeDefinitelyFalsyTypes github.com/microsoft/typescript-go/internal/checker.(*Checker).removeDefinitelyFalsyTypes
+//go:linkname Checker_removeDefinitelyFalsyTypes github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).removeDefinitelyFalsyTypes
 func Checker_removeDefinitelyFalsyTypes(recv *checker.Checker, t *checker.Type) *checker.Type
-//go:linkname Checker_extractDefinitelyFalsyTypes github.com/microsoft/typescript-go/internal/checker.(*Checker).extractDefinitelyFalsyTypes
+//go:linkname Checker_extractDefinitelyFalsyTypes github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).extractDefinitelyFalsyTypes
 func Checker_extractDefinitelyFalsyTypes(recv *checker.Checker, t *checker.Type) *checker.Type
-//go:linkname Checker_getTypeOfPropertyOrIndexSignatureOfType github.com/microsoft/typescript-go/internal/checker.(*Checker).getTypeOfPropertyOrIndexSignatureOfType
+//go:linkname Checker_getTypeOfPropertyOrIndexSignatureOfType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getTypeOfPropertyOrIndexSignatureOfType
 func Checker_getTypeOfPropertyOrIndexSignatureOfType(recv *checker.Checker, t *checker.Type, name string) *checker.Type
-//go:linkname Checker_getContextualType github.com/microsoft/typescript-go/internal/checker.(*Checker).getContextualType
+//go:linkname Checker_getContextualType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getContextualType
 func Checker_getContextualType(recv *checker.Checker, node *ast.Node, contextFlags checker.ContextFlags) *checker.Type
-//go:linkname Checker_getContextualTypeForArgumentAtIndex github.com/microsoft/typescript-go/internal/checker.(*Checker).getContextualTypeForArgumentAtIndex
+//go:linkname Checker_getContextualTypeForArgumentAtIndex github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getContextualTypeForArgumentAtIndex
 func Checker_getContextualTypeForArgumentAtIndex(recv *checker.Checker, callTarget *ast.Node, argIndex int) *checker.Type
-//go:linkname Checker_getApparentTypeOfContextualType github.com/microsoft/typescript-go/internal/checker.(*Checker).getApparentTypeOfContextualType
+//go:linkname Checker_getApparentTypeOfContextualType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getApparentTypeOfContextualType
 func Checker_getApparentTypeOfContextualType(recv *checker.Checker, node *ast.Node, contextFlags checker.ContextFlags) *checker.Type
-//go:linkname Checker_hasTypeFacts github.com/microsoft/typescript-go/internal/checker.(*Checker).hasTypeFacts
+//go:linkname Checker_hasTypeFacts github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).hasTypeFacts
 func Checker_hasTypeFacts(recv *checker.Checker, t *checker.Type, mask checker.TypeFacts) bool
-//go:linkname Checker_getAwaitedType github.com/microsoft/typescript-go/internal/checker.(*Checker).getAwaitedType
+//go:linkname Checker_getAwaitedType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getAwaitedType
 func Checker_getAwaitedType(recv *checker.Checker, t *checker.Type) *checker.Type
-//go:linkname Checker_getFlowTypeOfReference github.com/microsoft/typescript-go/internal/checker.(*Checker).getFlowTypeOfReference
+//go:linkname Checker_getFlowTypeOfReference github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getFlowTypeOfReference
 func Checker_getFlowTypeOfReference(recv *checker.Checker, reference *ast.Node, declaredType *checker.Type) *checker.Type
-//go:linkname Checker_getAccessedPropertyName github.com/microsoft/typescript-go/internal/checker.(*Checker).getAccessedPropertyName
+//go:linkname Checker_getAccessedPropertyName github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getAccessedPropertyName
 func Checker_getAccessedPropertyName(recv *checker.Checker, access *ast.Node) (string, bool)
-//go:linkname Checker_getPropertyNameForKnownSymbolName github.com/microsoft/typescript-go/internal/checker.(*Checker).getPropertyNameForKnownSymbolName
+//go:linkname Checker_getPropertyNameForKnownSymbolName github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getPropertyNameForKnownSymbolName
 func Checker_getPropertyNameForKnownSymbolName(recv *checker.Checker, symbolName string) string
-//go:linkname Checker_getTypeWithDefault github.com/microsoft/typescript-go/internal/checker.(*Checker).getTypeWithDefault
+//go:linkname Checker_getTypeWithDefault github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getTypeWithDefault
 func Checker_getTypeWithDefault(recv *checker.Checker, t *checker.Type, defaultExpression *ast.Node) *checker.Type
-//go:linkname Checker_getAssignmentReducedType github.com/microsoft/typescript-go/internal/checker.(*Checker).getAssignmentReducedType
+//go:linkname Checker_getAssignmentReducedType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getAssignmentReducedType
 func Checker_getAssignmentReducedType(recv *checker.Checker, declaredType *checker.Type, assignedType *checker.Type) *checker.Type
-//go:linkname Checker_isTypeIdenticalTo github.com/microsoft/typescript-go/internal/checker.(*Checker).isTypeIdenticalTo
+//go:linkname Checker_isTypeIdenticalTo github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).isTypeIdenticalTo
 func Checker_isTypeIdenticalTo(recv *checker.Checker, source *checker.Type, target *checker.Type) bool
-//go:linkname Checker_isTypeAssignableTo github.com/microsoft/typescript-go/internal/checker.(*Checker).isTypeAssignableTo
+//go:linkname Checker_isTypeAssignableTo github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).isTypeAssignableTo
 func Checker_isTypeAssignableTo(recv *checker.Checker, source *checker.Type, target *checker.Type) bool
-//go:linkname Checker_getTypePredicateOfSignature github.com/microsoft/typescript-go/internal/checker.(*Checker).getTypePredicateOfSignature
+//go:linkname Checker_getTypePredicateOfSignature github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getTypePredicateOfSignature
 func Checker_getTypePredicateOfSignature(recv *checker.Checker, sig *checker.Signature) *checker.TypePredicate
-//go:linkname Checker_GetShorthandAssignmentValueSymbol github.com/microsoft/typescript-go/internal/checker.(*Checker).GetShorthandAssignmentValueSymbol
+//go:linkname Checker_GetShorthandAssignmentValueSymbol github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).GetShorthandAssignmentValueSymbol
 func Checker_GetShorthandAssignmentValueSymbol(recv *checker.Checker, location *ast.Node) *ast.Symbol
-type extra_Checker struct {
-  id uint32
-  program checker.Program
-  compilerOptions *core.CompilerOptions
-  files []*ast.SourceFile
-  fileIndexMap map[*ast.SourceFile]int
-  compareSymbols func(*ast.Symbol, *ast.Symbol) int
-  compareSymbolChains func([]*ast.Symbol, []*ast.Symbol) int
-  TypeCount uint32
-  SymbolCount uint32
-  SignatureCount uint32
-  TotalInstantiationCount uint32
-  instantiationCount uint32
-  instantiationDepth uint32
-  conditionalConstraintDepth uint32
-  inlineLevel int
-  serializationLevel int
-  currentNode *ast.Node
-  varianceTypeParameter *checker.Type
-  languageVersion core.ScriptTarget
-  moduleKind core.ModuleKind
-  moduleResolutionKind core.ModuleResolutionKind
-  isInferencePartiallyBlocked bool
-  legacyDecorators bool
-  emitStandardClassFields bool
-  strictNullChecks bool
-  strictFunctionTypes bool
-  strictBindCallApply bool
-  strictPropertyInitialization bool
-  strictBuiltinIteratorReturn bool
-  noImplicitAny bool
-  noImplicitThis bool
-  useUnknownInCatchVariables bool
-  exactOptionalPropertyTypes bool
-  canCollectSymbolAliasAccessibilityData bool
-  wasCanceled bool
-  saveDeferredDiagnostics bool
-  arrayVariances []checker.VarianceFlags
-  globals ast.SymbolTable
-  evaluate evaluator.Evaluator
-  stringLiteralTypes map[string]*checker.Type
-  numberLiteralTypes map[jsnum.Number]*checker.Type
-  nanType *checker.Type
-  bigintLiteralTypes map[jsnum.PseudoBigInt]*checker.Type
-  enumLiteralTypes map[checker.EnumLiteralKey]*checker.Type
-  enumNaNLiteralTypes map[*ast.Symbol]*checker.Type
-  indexedAccessTypes map[checker.CacheHashKey]*checker.Type
-  templateLiteralTypes map[checker.CacheHashKey]*checker.Type
-  stringMappingTypes map[checker.StringMappingKey]*checker.Type
-  uniqueESSymbolTypes map[*ast.Symbol]*checker.Type
-  thisExpandoKinds map[*ast.Symbol]int32
-  thisExpandoLocations map[*ast.Symbol]*ast.Node
-  subtypeReductionCache map[checker.CacheHashKey][]*checker.Type
-  cachedTypes map[checker.CachedTypeKey]*checker.Type
-  cachedSignatures map[checker.CachedSignatureKey]*checker.Signature
-  undefinedProperties map[string]*ast.Symbol
-  narrowedTypes map[checker.NarrowedTypeKey]*checker.Type
-  assignmentReducedTypes map[checker.AssignmentReducedKey]*checker.Type
-  discriminatedContextualTypes map[checker.DiscriminatedContextualTypeKey]*checker.Type
-  instantiationExpressionTypes map[checker.InstantiationExpressionKey]*checker.Type
-  substitutionTypes map[checker.SubstitutionTypeKey]*checker.Type
-  reverseMappedCache map[checker.ReverseMappedTypeKey]*checker.Type
-  reverseHomomorphicMappedCache map[checker.ReverseMappedTypeKey]*checker.Type
-  iterationTypesCache map[checker.IterationTypesKey]checker.IterationTypes
-  markerTypes collections.Set[*checker.Type]
-  undefinedSymbol *ast.Symbol
-  argumentsSymbol *ast.Symbol
-  requireSymbol *ast.Symbol
-  unknownSymbol *ast.Symbol
-  unresolvedSymbols map[string]*ast.Symbol
-  errorTypes map[checker.CacheHashKey]*checker.Type
-  moduleSymbols map[*ast.Node]*ast.Symbol
-  globalThisSymbol *ast.Symbol
-  symbolTableAliasCache map[uint64][]*ast.Symbol
-  classExpressionNameTables map[ast.NodeId]ast.SymbolTable
-  resolveName func(location *ast.Node, name string, meaning ast.SymbolFlags, nameNotFoundMessage *diagnostics.Message, isUse bool, excludeGlobals bool) *ast.Symbol
-  resolveNameForSymbolSuggestion func(location *ast.Node, name string, meaning ast.SymbolFlags, nameNotFoundMessage *diagnostics.Message, isUse bool, excludeGlobals bool) *ast.Symbol
-  tupleTypes map[checker.CacheHashKey]*checker.Type
-  unionTypes map[checker.CacheHashKey]*checker.Type
-  unionOfUnionTypes map[checker.UnionOfUnionKey]*checker.Type
-  intersectionTypes map[checker.CacheHashKey]*checker.Type
-  propertiesTypes map[checker.PropertiesTypesKey]*checker.Type
-  diagnostics ast.DiagnosticsCollection
-  suggestionDiagnostics ast.DiagnosticsCollection
-  symbolArena core.Arena[ast.Symbol]
-  signatureArena core.Arena[checker.Signature]
-  indexInfoArena core.Arena[checker.IndexInfo]
-  mergedSymbols map[*ast.Symbol]*ast.Symbol
-  factory ast.NodeFactory
-  nodeLinks core.LinkStore[*ast.Node, checker.NodeLinks]
-  signatureLinks core.LinkStore[*ast.Node, checker.SignatureLinks]
-  symbolNodeLinks core.LinkStore[*ast.Node, checker.SymbolNodeLinks]
-  typeNodeLinks core.LinkStore[*ast.Node, checker.TypeNodeLinks]
-  enumMemberLinks core.LinkStore[*ast.Node, checker.EnumMemberLinks]
-  assertionLinks core.LinkStore[*ast.Node, checker.AssertionLinks]
-  arrayLiteralLinks core.LinkStore[*ast.Node, checker.ArrayLiteralLinks]
-  switchStatementLinks core.LinkStore[*ast.Node, checker.SwitchStatementLinks]
-  jsxElementLinks core.LinkStore[*ast.Node, checker.JsxElementLinks]
-  symbolReferenceLinks core.LinkStore[*ast.Symbol, checker.SymbolReferenceLinks]
-  valueSymbolLinks core.LinkStore[*ast.Symbol, checker.ValueSymbolLinks]
-  mappedSymbolLinks core.LinkStore[*ast.Symbol, checker.MappedSymbolLinks]
-  deferredSymbolLinks core.LinkStore[*ast.Symbol, checker.DeferredSymbolLinks]
-  aliasSymbolLinks core.LinkStore[*ast.Symbol, checker.AliasSymbolLinks]
-  moduleSymbolLinks core.LinkStore[*ast.Symbol, checker.ModuleSymbolLinks]
-  lateBoundLinks core.LinkStore[*ast.Symbol, checker.LateBoundLinks]
-  exportTypeLinks core.LinkStore[*ast.Symbol, checker.ExportTypeLinks]
-  membersAndExportsLinks core.LinkStore[*ast.Symbol, checker.MembersAndExportsLinks]
-  typeAliasLinks core.LinkStore[*ast.Symbol, checker.TypeAliasLinks]
-  declaredTypeLinks core.LinkStore[*ast.Symbol, checker.DeclaredTypeLinks]
-  spreadLinks core.LinkStore[*ast.Symbol, checker.SpreadLinks]
-  varianceLinks core.LinkStore[*ast.Symbol, checker.VarianceLinks]
-  ReverseMappedSymbolLinks core.LinkStore[*ast.Symbol, checker.ReverseMappedSymbolLinks]
-  markedAssignmentSymbolLinks core.LinkStore[*ast.Symbol, checker.MarkedAssignmentSymbolLinks]
-  symbolContainerLinks core.LinkStore[*ast.Symbol, checker.ContainingSymbolLinks]
-  sourceFileLinks core.LinkStore[*ast.SourceFile, checker.SourceFileLinks]
-  regExpScanner *scanner.Scanner
-  patternForType map[*checker.Type]*ast.Node
-  contextFreeTypes map[*ast.Node]*checker.Type
-  anyType *checker.Type
-  autoType *checker.Type
-  wildcardType *checker.Type
-  blockedStringType *checker.Type
-  errorType *checker.Type
-  unresolvedType *checker.Type
-  nonInferrableAnyType *checker.Type
-  intrinsicMarkerType *checker.Type
-  unknownType *checker.Type
-  undefinedType *checker.Type
-  undefinedWideningType *checker.Type
-  missingType *checker.Type
-  undefinedOrMissingType *checker.Type
-  optionalType *checker.Type
-  nullType *checker.Type
-  nullWideningType *checker.Type
-  stringType *checker.Type
-  numberType *checker.Type
-  bigintType *checker.Type
-  regularFalseType *checker.Type
-  falseType *checker.Type
-  regularTrueType *checker.Type
-  trueType *checker.Type
-  booleanType *checker.Type
-  esSymbolType *checker.Type
-  voidType *checker.Type
-  neverType *checker.Type
-  silentNeverType *checker.Type
-  implicitNeverType *checker.Type
-  unreachableNeverType *checker.Type
-  nonPrimitiveType *checker.Type
-  stringOrNumberType *checker.Type
-  stringNumberSymbolType *checker.Type
-  numberOrBigIntType *checker.Type
-  templateConstraintType *checker.Type
-  numericStringType *checker.Type
-  uniqueLiteralType *checker.Type
-  uniqueLiteralMapper *checker.TypeMapper
-  reliabilityFlags checker.RelationComparisonResult
-  reportUnreliableMapper *checker.TypeMapper
-  reportUnmeasurableMapper *checker.TypeMapper
-  restrictiveMapper *checker.TypeMapper
-  permissiveMapper *checker.TypeMapper
-  emptyObjectType *checker.Type
-  emptyJsxObjectType *checker.Type
-  emptyFreshJsxObjectType *checker.Type
-  emptyTypeLiteralType *checker.Type
-  unknownEmptyObjectType *checker.Type
-  unknownUnionType *checker.Type
-  emptyGenericType *checker.Type
-  anyFunctionType *checker.Type
-  noConstraintType *checker.Type
-  circularConstraintType *checker.Type
-  resolvingDefaultType *checker.Type
-  markerSuperType *checker.Type
-  markerSubType *checker.Type
-  markerOtherType *checker.Type
-  markerSuperTypeForCheck *checker.Type
-  markerSubTypeForCheck *checker.Type
-  noTypePredicate *checker.TypePredicate
-  anySignature *checker.Signature
-  unknownSignature *checker.Signature
-  resolvingSignature *checker.Signature
-  silentNeverSignature *checker.Signature
-  cachedArgumentsReferenced map[*ast.Node]bool
-  enumNumberIndexInfo *checker.IndexInfo
-  anyBaseTypeIndexInfo *checker.IndexInfo
-  patternAmbientModules []*ast.PatternAmbientModule
-  patternAmbientModuleAugmentations ast.SymbolTable
-  globalObjectType *checker.Type
-  globalFunctionType *checker.Type
-  globalCallableFunctionType *checker.Type
-  globalNewableFunctionType *checker.Type
-  globalArrayType *checker.Type
-  globalReadonlyArrayType *checker.Type
-  globalStringType *checker.Type
-  globalNumberType *checker.Type
-  globalBooleanType *checker.Type
-  globalRegExpType *checker.Type
-  globalThisType *checker.Type
-  anyArrayType *checker.Type
-  autoArrayType *checker.Type
-  anyReadonlyArrayType *checker.Type
-  deferredGlobalImportMetaExpressionType *checker.Type
-  contextualBindingPatterns []*ast.Node
-  emptyStringType *checker.Type
-  zeroType *checker.Type
-  zeroBigIntType *checker.Type
-  typeofType *checker.Type
-  typeResolutions []checker.TypeResolution
-  resolutionStart int
-  inVarianceComputation bool
-  apparentArgumentCount *int
-  lastGetCombinedNodeFlagsNode *ast.Node
-  lastGetCombinedNodeFlagsResult ast.NodeFlags
-  lastGetCombinedModifierFlagsNode *ast.Node
-  lastGetCombinedModifierFlagsResult ast.ModifierFlags
-  freeinferenceState *checker.InferenceState
-  freeFlowState *checker.FlowState
-  flowLoopCache map[checker.FlowLoopKey]*checker.Type
-  flowLoopStack []checker.FlowLoopInfo
-  sharedFlows []checker.SharedFlow
-  antecedentTypes []*checker.Type
-  flowAnalysisDisabled bool
-  flowInvocationCount int
-  flowTypeCache map[*ast.Node]*checker.Type
-  lastFlowNode *ast.FlowNode
-  lastFlowNodeReachable bool
-  flowNodeReachable map[*ast.FlowNode]bool
-  flowNodePostSuper map[*ast.FlowNode]bool
-  renamedBindingElementsInTypes []*ast.Node
-  contextualInfos []checker.ContextualInfo
-  inferenceContextInfos []checker.InferenceContextInfo
-  awaitedTypeStack []*checker.Type
-  reverseMappedSourceStack []*checker.Type
-  reverseMappedTargetStack []*checker.Type
-  reverseExpandingFlags checker.ExpandingFlags
-  freeRelater *checker.Relater
-  subtypeRelation *checker.Relation
-  strictSubtypeRelation *checker.Relation
-  assignableRelation *checker.Relation
-  comparableRelation *checker.Relation
-  identityRelation *checker.Relation
-  enumRelation map[checker.EnumRelationKey]checker.RelationComparisonResult
-  getGlobalESSymbolType func() *checker.Type
-  getGlobalBigIntType func() *checker.Type
-  getGlobalImportMetaType func() *checker.Type
-  getGlobalImportAttributesType func() *checker.Type
-  getGlobalImportAttributesTypeChecked func() *checker.Type
-  getGlobalNonNullableTypeAliasOrNil func() *ast.Symbol
-  getGlobalExtractSymbol func() *ast.Symbol
-  getGlobalDisposableType func() *checker.Type
-  getGlobalAsyncDisposableType func() *checker.Type
-  getGlobalAwaitedSymbol func() *ast.Symbol
-  getGlobalAwaitedSymbolOrNil func() *ast.Symbol
-  getGlobalNaNSymbolOrNil func() *ast.Symbol
-  getGlobalRecordSymbol func() *ast.Symbol
-  getGlobalTemplateStringsArrayType func() *checker.Type
-  getGlobalESSymbolConstructorSymbolOrNil func() *ast.Symbol
-  getGlobalESSymbolConstructorTypeSymbolOrNil func() *ast.Symbol
-  getGlobalImportCallOptionsType func() *checker.Type
-  getGlobalImportCallOptionsTypeChecked func() *checker.Type
-  getGlobalPromiseType func() *checker.Type
-  getGlobalPromiseTypeChecked func() *checker.Type
-  getGlobalPromiseLikeType func() *checker.Type
-  getGlobalPromiseConstructorSymbol func() *ast.Symbol
-  getGlobalPromiseConstructorSymbolOrNil func() *ast.Symbol
-  getGlobalOmitSymbol func() *ast.Symbol
-  getGlobalNoInferSymbolOrNil func() *ast.Symbol
-  getGlobalIteratorType func() *checker.Type
-  getGlobalIterableType func() *checker.Type
-  getGlobalIterableTypeChecked func() *checker.Type
-  getGlobalIterableIteratorType func() *checker.Type
-  getGlobalIterableIteratorTypeChecked func() *checker.Type
-  getGlobalIteratorObjectType func() *checker.Type
-  getGlobalGeneratorType func() *checker.Type
-  getGlobalAsyncIteratorType func() *checker.Type
-  getGlobalAsyncIterableType func() *checker.Type
-  getGlobalAsyncIterableTypeChecked func() *checker.Type
-  getGlobalAsyncIterableIteratorType func() *checker.Type
-  getGlobalAsyncIterableIteratorTypeChecked func() *checker.Type
-  getGlobalAsyncIteratorObjectType func() *checker.Type
-  getGlobalAsyncGeneratorType func() *checker.Type
-  getGlobalIteratorYieldResultType func() *checker.Type
-  getGlobalIteratorReturnResultType func() *checker.Type
-  getGlobalTypedPropertyDescriptorType func() *checker.Type
-  getGlobalClassDecoratorContextType func() *checker.Type
-  getGlobalClassMethodDecoratorContextType func() *checker.Type
-  getGlobalClassGetterDecoratorContextType func() *checker.Type
-  getGlobalClassSetterDecoratorContextType func() *checker.Type
-  getGlobalClassAccessorDecoratorContxtType func() *checker.Type
-  getGlobalClassAccessorDecoratorContextType func() *checker.Type
-  getGlobalClassAccessorDecoratorTargetType func() *checker.Type
-  getGlobalClassAccessorDecoratorResultType func() *checker.Type
-  getGlobalClassFieldDecoratorContextType func() *checker.Type
-  syncIterationTypesResolver *checker.IterationTypesResolver
-  asyncIterationTypesResolver *checker.IterationTypesResolver
-  isPrimitiveOrObjectOrEmptyType func(*checker.Type) bool
-  containsMissingType func(*checker.Type) bool
-  couldContainTypeVariables func(*checker.Type) bool
-  isStringIndexSignatureOnlyType func(*checker.Type) bool
-  markNodeAssignments func(*ast.Node) bool
-  compareTypesAssignable checker.TypeComparer
-  emitResolver *checker.EmitResolver
-  emitResolverOnce sync.Once
-  _jsxNamespace string
-  _jsxFactoryEntity *ast.Node
-  skipDirectInferenceNodes collections.Set[*ast.Node]
-  ctx context.Context
-  packagesMap map[string]bool
-  activeMappers []*checker.TypeMapper
-  activeTypeMappersCaches []map[checker.CacheHashKey]*checker.Type
-  ambientModulesOnce sync.Once
-  ambientModules []*ast.Symbol
-  withinUnreachableCode bool
-  reportedUnreachableNodes collections.Set[*ast.Node]
-  nonExistentProperties collections.Set[checker.NonExistentPropertyKey]
-  deferredDiagnosticCallbacks []func()
-  typeToStringNodebuilder *checker.NodeBuilder
-  mu sync.Mutex
-  tracer *checker.Tracer
-}
-func Checker_numberType(v *checker.Checker) *checker.Type {
-  return ((*extra_Checker)(unsafe.Pointer(v))).numberType
-}
-func Checker_stringType(v *checker.Checker) *checker.Type {
-  return ((*extra_Checker)(unsafe.Pointer(v))).stringType
-}
-func Checker_booleanType(v *checker.Checker) *checker.Type {
-  return ((*extra_Checker)(unsafe.Pointer(v))).booleanType
-}
-func Checker_globalRegExpType(v *checker.Checker) *checker.Type {
-  return ((*extra_Checker)(unsafe.Pointer(v))).globalRegExpType
-}
-//go:linkname CompareTypes github.com/microsoft/typescript-go/internal/checker.CompareTypes
+//go:linkname CompareTypes github.com/microsoft/TypeScript/tsc/internal/checker.CompareTypes
 func CompareTypes(t1 *checker.Type, t2 *checker.Type) int
 type CompositeSignature = checker.CompositeSignature
 type CompositeSymbolIdentity = checker.CompositeSymbolIdentity
 type CompositeTypeCacheIdentity = checker.CompositeTypeCacheIdentity
 type CompositeTypeMapper = checker.CompositeTypeMapper
+type ComputedNameNodeLinks = checker.ComputedNameNodeLinks
 type ConditionalRoot = checker.ConditionalRoot
 type ConditionalType = checker.ConditionalType
 type extra_ConditionalType struct {
@@ -553,9 +222,9 @@ const ContextFlagsNone = checker.ContextFlagsNone
 const ContextFlagsSignature = checker.ContextFlagsSignature
 const ContextFlagsSkipBindingPatterns = checker.ContextFlagsSkipBindingPatterns
 type ContextualInfo = checker.ContextualInfo
-//go:linkname CreateModeMismatchDetails github.com/microsoft/typescript-go/internal/checker.CreateModeMismatchDetails
+//go:linkname CreateModeMismatchDetails github.com/microsoft/TypeScript/tsc/internal/checker.CreateModeMismatchDetails
 func CreateModeMismatchDetails(program checker.Program, file *ast.SourceFile) checker.DiagnosticDetails
-//go:linkname CreateModuleNotFoundChain github.com/microsoft/typescript-go/internal/checker.CreateModuleNotFoundChain
+//go:linkname CreateModuleNotFoundChain github.com/microsoft/TypeScript/tsc/internal/checker.CreateModuleNotFoundChain
 func CreateModuleNotFoundChain(program checker.Program, file *ast.SourceFile, moduleReference string, mode core.ResolutionMode, packageName string) checker.DiagnosticDetails
 type DeclarationFileLinks = checker.DeclarationFileLinks
 type DeclarationLinks = checker.DeclarationLinks
@@ -590,6 +259,7 @@ const ElementFlagsRest = checker.ElementFlagsRest
 const ElementFlagsVariable = checker.ElementFlagsVariable
 const ElementFlagsVariadic = checker.ElementFlagsVariadic
 type EmitResolver = checker.EmitResolver
+type EmitResolverLinks = checker.EmitResolverLinks
 type EnumLiteralKey = checker.EnumLiteralKey
 type EnumMemberLinks = checker.EnumMemberLinks
 type EnumRelationKey = checker.EnumRelationKey
@@ -642,18 +312,20 @@ type FlowLoopInfo = checker.FlowLoopInfo
 type FlowLoopKey = checker.FlowLoopKey
 type FlowState = checker.FlowState
 type FlowType = checker.FlowType
-//go:linkname FormatTypeFlags github.com/microsoft/typescript-go/internal/checker.FormatTypeFlags
+//go:linkname FormatTypeFlags github.com/microsoft/TypeScript/tsc/internal/checker.FormatTypeFlags
 func FormatTypeFlags(flags checker.TypeFlags) []string
 type FunctionTypeMapper = checker.FunctionTypeMapper
-//go:linkname GetDeclarationModifierFlagsFromSymbol github.com/microsoft/typescript-go/internal/checker.GetDeclarationModifierFlagsFromSymbol
+//go:linkname GetDeclarationModifierFlagsFromSymbol github.com/microsoft/TypeScript/tsc/internal/checker.GetDeclarationModifierFlagsFromSymbol
 func GetDeclarationModifierFlagsFromSymbol(s *ast.Symbol) ast.ModifierFlags
-//go:linkname GetPropertyNameFromType github.com/microsoft/typescript-go/internal/checker.GetPropertyNameFromType
+//go:linkname GetEndElementCount github.com/microsoft/TypeScript/tsc/internal/checker.GetEndElementCount
+func GetEndElementCount(t *checker.TupleType, flags checker.ElementFlags) int
+//go:linkname GetPropertyNameFromType github.com/microsoft/TypeScript/tsc/internal/checker.GetPropertyNameFromType
 func GetPropertyNameFromType(t *checker.Type) string
-//go:linkname GetResolvedSignatureForSignatureHelp github.com/microsoft/typescript-go/internal/checker.GetResolvedSignatureForSignatureHelp
+//go:linkname GetResolvedSignatureForSignatureHelp github.com/microsoft/TypeScript/tsc/internal/checker.GetResolvedSignatureForSignatureHelp
 func GetResolvedSignatureForSignatureHelp(node *ast.Node, argumentCount int, c *checker.Checker) (*checker.Signature, []*checker.Signature)
-//go:linkname GetSetAccessorValueParameter github.com/microsoft/typescript-go/internal/checker.GetSetAccessorValueParameter
+//go:linkname GetSetAccessorValueParameter github.com/microsoft/TypeScript/tsc/internal/checker.GetSetAccessorValueParameter
 func GetSetAccessorValueParameter(accessor *ast.Node) *ast.Node
-//go:linkname GetSingleVariableOfVariableStatement github.com/microsoft/typescript-go/internal/checker.GetSingleVariableOfVariableStatement
+//go:linkname GetSingleVariableOfVariableStatement github.com/microsoft/TypeScript/tsc/internal/checker.GetSingleVariableOfVariableStatement
 func GetSingleVariableOfVariableStatement(node *ast.Node) *ast.Node
 type Host = checker.Host
 type IndexFlags = checker.IndexFlags
@@ -662,6 +334,9 @@ const IndexFlagsNoReducibleCheck = checker.IndexFlagsNoReducibleCheck
 const IndexFlagsNone = checker.IndexFlagsNone
 const IndexFlagsStringsOnly = checker.IndexFlagsStringsOnly
 type IndexInfo = checker.IndexInfo
+type IndexKind = checker.IndexKind
+const IndexKindNumber = checker.IndexKindNumber
+const IndexKindString = checker.IndexKindString
 type IndexType = checker.IndexType
 type IndexedAccessType = checker.IndexedAccessType
 type extra_IndexedAccessType struct {
@@ -669,6 +344,7 @@ type extra_IndexedAccessType struct {
   objectType *checker.Type
   indexType *checker.Type
   accessFlags checker.AccessFlags
+  resolvedConstraint *checker.Type
 }
 func IndexedAccessType_objectType(v *checker.IndexedAccessType) *checker.Type {
   return ((*extra_IndexedAccessType)(unsafe.Pointer(v))).objectType
@@ -680,6 +356,7 @@ type InferenceContext = checker.InferenceContext
 type InferenceContextInfo = checker.InferenceContextInfo
 type InferenceFlags = checker.InferenceFlags
 const InferenceFlagsAnyDefault = checker.InferenceFlagsAnyDefault
+const InferenceFlagsNoConstraintChecks = checker.InferenceFlagsNoConstraintChecks
 const InferenceFlagsNoDefault = checker.InferenceFlagsNoDefault
 const InferenceFlagsNone = checker.InferenceFlagsNone
 const InferenceFlagsSkippedGenericFunction = checker.InferenceFlagsSkippedGenericFunction
@@ -742,19 +419,23 @@ const IntrinsicTypeKindNoInfer = checker.IntrinsicTypeKindNoInfer
 const IntrinsicTypeKindUncapitalize = checker.IntrinsicTypeKindUncapitalize
 const IntrinsicTypeKindUnknown = checker.IntrinsicTypeKindUnknown
 const IntrinsicTypeKindUppercase = checker.IntrinsicTypeKindUppercase
-//go:linkname IsExternalModuleSymbol github.com/microsoft/typescript-go/internal/checker.IsExternalModuleSymbol
+//go:linkname IsDistributedTypeParameter github.com/microsoft/TypeScript/tsc/internal/checker.IsDistributedTypeParameter
+func IsDistributedTypeParameter(t *checker.Type) bool
+//go:linkname IsExternalModuleSymbol github.com/microsoft/TypeScript/tsc/internal/checker.IsExternalModuleSymbol
 func IsExternalModuleSymbol(moduleSymbol *ast.Symbol) bool
-//go:linkname IsInTypeQuery github.com/microsoft/typescript-go/internal/checker.IsInTypeQuery
+//go:linkname IsInTypeQuery github.com/microsoft/TypeScript/tsc/internal/checker.IsInTypeQuery
 func IsInTypeQuery(node *ast.Node) bool
-//go:linkname IsKnownSymbol github.com/microsoft/typescript-go/internal/checker.IsKnownSymbol
+//go:linkname IsKnownSymbol github.com/microsoft/TypeScript/tsc/internal/checker.IsKnownSymbol
 func IsKnownSymbol(symbol *ast.Symbol) bool
-//go:linkname IsPrivateIdentifierSymbol github.com/microsoft/typescript-go/internal/checker.IsPrivateIdentifierSymbol
+//go:linkname IsPrivateIdentifierSymbol github.com/microsoft/TypeScript/tsc/internal/checker.IsPrivateIdentifierSymbol
 func IsPrivateIdentifierSymbol(symbol *ast.Symbol) bool
-//go:linkname IsTupleType github.com/microsoft/typescript-go/internal/checker.IsTupleType
+//go:linkname IsTupleType github.com/microsoft/TypeScript/tsc/internal/checker.IsTupleType
 func IsTupleType(t *checker.Type) bool
-//go:linkname IsTypeAny github.com/microsoft/typescript-go/internal/checker.IsTypeAny
+//go:linkname IsTupleTypeTarget github.com/microsoft/TypeScript/tsc/internal/checker.IsTupleTypeTarget
+func IsTupleTypeTarget(t *checker.Type) bool
+//go:linkname IsTypeAny github.com/microsoft/TypeScript/tsc/internal/checker.IsTypeAny
 func IsTypeAny(t *checker.Type) bool
-//go:linkname IsTypeUsableAsPropertyName github.com/microsoft/typescript-go/internal/checker.IsTypeUsableAsPropertyName
+//go:linkname IsTypeUsableAsPropertyName github.com/microsoft/TypeScript/tsc/internal/checker.IsTypeUsableAsPropertyName
 func IsTypeUsableAsPropertyName(t *checker.Type) bool
 type IterationTypeKind = checker.IterationTypeKind
 const IterationTypeKindNext = checker.IterationTypeKindNext
@@ -798,6 +479,7 @@ const JsxReferenceKindMixed = checker.JsxReferenceKindMixed
 var LanguageFeatureMinimumTarget = checker.LanguageFeatureMinimumTarget
 type LanguageFeatureMinimumTargetMap = checker.LanguageFeatureMinimumTargetMap
 type LateBoundLinks = checker.LateBoundLinks
+type LazyState = checker.LazyState
 type LiteralType = checker.LiteralType
 const MAX_REVERSE_MAPPED_NESTING_INSPECTION_DEPTH = checker.MAX_REVERSE_MAPPED_NESTING_INSPECTION_DEPTH
 type MappedSymbolLinks = checker.MappedSymbolLinks
@@ -832,6 +514,11 @@ const MappedTypeNameTypeKindFiltering = checker.MappedTypeNameTypeKindFiltering
 const MappedTypeNameTypeKindNone = checker.MappedTypeNameTypeKindNone
 const MappedTypeNameTypeKindRemapping = checker.MappedTypeNameTypeKindRemapping
 type MarkedAssignmentSymbolLinks = checker.MarkedAssignmentSymbolLinks
+type MemberLayout = checker.MemberLayout
+type MemberOverrideStatus = checker.MemberOverrideStatus
+const MemberOverrideStatusHasInvalidOverride = checker.MemberOverrideStatusHasInvalidOverride
+const MemberOverrideStatusNeedsOverride = checker.MemberOverrideStatusNeedsOverride
+const MemberOverrideStatusNone = checker.MemberOverrideStatusNone
 type MembersAndExportsLinks = checker.MembersAndExportsLinks
 type MembersOrExportsResolutionKind = checker.MembersOrExportsResolutionKind
 const MembersOrExportsResolutionKindResolvedExports = checker.MembersOrExportsResolutionKindResolvedExports
@@ -843,20 +530,24 @@ const MinArgumentCountFlagsStrongArityForUntypedJS = checker.MinArgumentCountFla
 const MinArgumentCountFlagsVoidIsNonOptional = checker.MinArgumentCountFlagsVoidIsNonOptional
 type ModuleSymbolLinks = checker.ModuleSymbolLinks
 type NarrowedTypeKey = checker.NarrowedTypeKey
-//go:linkname NewChecker github.com/microsoft/typescript-go/internal/checker.NewChecker
+//go:linkname NewChecker github.com/microsoft/TypeScript/tsc/internal/checker.NewChecker
 func NewChecker(program checker.Program, tracer *checker.Tracer) (*checker.Checker, *sync.Mutex)
-//go:linkname NewDiagnosticChainForNode github.com/microsoft/typescript-go/internal/checker.NewDiagnosticChainForNode
+//go:linkname NewDiagnosticChainForNode github.com/microsoft/TypeScript/tsc/internal/checker.NewDiagnosticChainForNode
 func NewDiagnosticChainForNode(chain *ast.Diagnostic, node *ast.Node, message *diagnostics.Message, args ...any) *ast.Diagnostic
-//go:linkname NewDiagnosticForNode github.com/microsoft/typescript-go/internal/checker.NewDiagnosticForNode
+//go:linkname NewDiagnosticForNode github.com/microsoft/TypeScript/tsc/internal/checker.NewDiagnosticForNode
 func NewDiagnosticForNode(node *ast.Node, message *diagnostics.Message, args ...any) *ast.Diagnostic
-//go:linkname NewNodeBuilder github.com/microsoft/typescript-go/internal/checker.NewNodeBuilder
+//go:linkname NewIndexInfo github.com/microsoft/TypeScript/tsc/internal/checker.NewIndexInfo
+func NewIndexInfo(keyType *checker.Type, valueType *checker.Type, isReadonly bool, declaration *ast.Node) *checker.IndexInfo
+//go:linkname NewNodeBuilder github.com/microsoft/TypeScript/tsc/internal/checker.NewNodeBuilder
 func NewNodeBuilder(ch *checker.Checker, e *printer.EmitContext) *checker.NodeBuilder
-//go:linkname NewNodeBuilderEx github.com/microsoft/typescript-go/internal/checker.NewNodeBuilderEx
+//go:linkname NewNodeBuilderEx github.com/microsoft/TypeScript/tsc/internal/checker.NewNodeBuilderEx
 func NewNodeBuilderEx(ch *checker.Checker, e *printer.EmitContext, idToSymbol map[*ast.IdentifierNode]*ast.Symbol) *checker.NodeBuilder
-//go:linkname NewSymbolTrackerImpl github.com/microsoft/typescript-go/internal/checker.NewSymbolTrackerImpl
+//go:linkname NewSymbolTrackerImpl github.com/microsoft/TypeScript/tsc/internal/checker.NewSymbolTrackerImpl
 func NewSymbolTrackerImpl(context *checker.NodeBuilderContext, tracker nodebuilder.SymbolTracker) *checker.SymbolTrackerImpl
-//go:linkname NewTracer github.com/microsoft/typescript-go/internal/checker.NewTracer
+//go:linkname NewTracer github.com/microsoft/TypeScript/tsc/internal/checker.NewTracer
 func NewTracer(tr *tracing.Tracing, checkerIndex int) *checker.Tracer
+//go:linkname NewTypePredicate github.com/microsoft/TypeScript/tsc/internal/checker.NewTypePredicate
+func NewTypePredicate(kind checker.TypePredicateKind, parameterName string, parameterIndex int32, t *checker.Type) *checker.TypePredicate
 type NodeBuilder = checker.NodeBuilder
 type NodeBuilderContext = checker.NodeBuilderContext
 type NodeBuilderImpl = checker.NodeBuilderImpl
@@ -903,6 +594,8 @@ const ObjectFlagsIsGenericType = checker.ObjectFlagsIsGenericType
 const ObjectFlagsIsGenericTypeComputed = checker.ObjectFlagsIsGenericTypeComputed
 const ObjectFlagsIsNeverIntersection = checker.ObjectFlagsIsNeverIntersection
 const ObjectFlagsIsNeverIntersectionComputed = checker.ObjectFlagsIsNeverIntersectionComputed
+const ObjectFlagsIsUniformEnum = checker.ObjectFlagsIsUniformEnum
+const ObjectFlagsIsUniformEnumComputed = checker.ObjectFlagsIsUniformEnumComputed
 const ObjectFlagsIsUnknownLikeUnion = checker.ObjectFlagsIsUnknownLikeUnion
 const ObjectFlagsIsUnknownLikeUnionComputed = checker.ObjectFlagsIsUnknownLikeUnionComputed
 const ObjectFlagsJSLiteral = checker.ObjectFlagsJSLiteral
@@ -922,7 +615,6 @@ const ObjectFlagsRequiresWidening = checker.ObjectFlagsRequiresWidening
 const ObjectFlagsReverseMapped = checker.ObjectFlagsReverseMapped
 const ObjectFlagsSingleSignatureType = checker.ObjectFlagsSingleSignatureType
 const ObjectFlagsTuple = checker.ObjectFlagsTuple
-const ObjectFlagsUnresolvedMembers = checker.ObjectFlagsUnresolvedMembers
 type ObjectLiteralDiscriminator = checker.ObjectLiteralDiscriminator
 type ObjectType = checker.ObjectType
 type ParseFlags = checker.ParseFlags
@@ -957,6 +649,7 @@ const ReferenceHintProperty = checker.ReferenceHintProperty
 const ReferenceHintUnspecified = checker.ReferenceHintUnspecified
 type Relater = checker.Relater
 type Relation = checker.Relation
+type RelationCacheSizes = checker.RelationCacheSizes
 type RelationComparisonResult = checker.RelationComparisonResult
 const RelationComparisonResultComplexityOverflow = checker.RelationComparisonResultComplexityOverflow
 const RelationComparisonResultFailed = checker.RelationComparisonResultFailed
@@ -965,8 +658,8 @@ const RelationComparisonResultOverflow = checker.RelationComparisonResultOverflo
 const RelationComparisonResultReportsMask = checker.RelationComparisonResultReportsMask
 const RelationComparisonResultReportsUnmeasurable = checker.RelationComparisonResultReportsUnmeasurable
 const RelationComparisonResultReportsUnreliable = checker.RelationComparisonResultReportsUnreliable
-const RelationComparisonResultStackDepthOverflow = checker.RelationComparisonResultStackDepthOverflow
 const RelationComparisonResultSucceeded = checker.RelationComparisonResultSucceeded
+type ResolvingObjectType = checker.ResolvingObjectType
 type ReverseMappedSymbolLinks = checker.ReverseMappedSymbolLinks
 type ReverseMappedType = checker.ReverseMappedType
 type ReverseMappedTypeKey = checker.ReverseMappedTypeKey
@@ -979,24 +672,17 @@ type extra_Signature struct {
   minArgumentCount int32
   resolvedMinArgumentCount int32
   declaration *ast.Node
-  typeParameters []*checker.Type
   parameters []*ast.Symbol
-  thisParameter *ast.Symbol
   resolvedReturnType *checker.Type
-  resolvedTypePredicate *checker.TypePredicate
   target *checker.Signature
   mapper *checker.TypeMapper
-  isolatedSignatureType *checker.Type
-  composite *checker.CompositeSignature
+  extra unsafe.Pointer
 }
 func Signature_parameters(v *checker.Signature) []*ast.Symbol {
   return ((*extra_Signature)(unsafe.Pointer(v))).parameters
 }
 func Signature_declaration(v *checker.Signature) *ast.Node {
   return ((*extra_Signature)(unsafe.Pointer(v))).declaration
-}
-func Signature_resolvedTypePredicate(v *checker.Signature) *checker.TypePredicate {
-  return ((*extra_Signature)(unsafe.Pointer(v))).resolvedTypePredicate
 }
 type SignatureCheckMode = checker.SignatureCheckMode
 const SignatureCheckModeBivariantCallback = checker.SignatureCheckModeBivariantCallback
@@ -1031,7 +717,7 @@ const SignatureKindConstruct = checker.SignatureKindConstruct
 type SignatureLinks = checker.SignatureLinks
 type SignatureToSignatureDeclarationOptions = checker.SignatureToSignatureDeclarationOptions
 type SimpleTypeMapper = checker.SimpleTypeMapper
-//go:linkname SkipAlias github.com/microsoft/typescript-go/internal/checker.SkipAlias
+//go:linkname SkipAlias github.com/microsoft/TypeScript/tsc/internal/checker.SkipAlias
 func SkipAlias(symbol *ast.Symbol, checker *checker.Checker) *ast.Symbol
 type SourceFileLinks = checker.SourceFileLinks
 type SpreadLinks = checker.SpreadLinks
@@ -1061,7 +747,7 @@ const TernaryTrue = checker.TernaryTrue
 const TernaryUnknown = checker.TernaryUnknown
 type Tracer = checker.Tracer
 type TrackedSymbolArgs = checker.TrackedSymbolArgs
-//go:linkname TryGetModuleSpecifierFromDeclaration github.com/microsoft/typescript-go/internal/checker.TryGetModuleSpecifierFromDeclaration
+//go:linkname TryGetModuleSpecifierFromDeclaration github.com/microsoft/TypeScript/tsc/internal/checker.TryGetModuleSpecifierFromDeclaration
 func TryGetModuleSpecifierFromDeclaration(node *ast.Node) *ast.Node
 type TupleElementInfo = checker.TupleElementInfo
 type TupleNormalizer = checker.TupleNormalizer
@@ -1088,10 +774,10 @@ type extra_Type struct {
   flags checker.TypeFlags
   objectFlags checker.ObjectFlags
   id checker.TypeId
+  kind uint8
   symbol *ast.Symbol
   alias *checker.TypeAlias
   checker *checker.Checker
-  data checker.TypeData
 }
 func Type_alias(v *checker.Type) *checker.TypeAlias {
   return ((*extra_Type)(unsafe.Pointer(v))).alias
@@ -1109,7 +795,6 @@ type TypeAlias = checker.TypeAlias
 type TypeAliasLinks = checker.TypeAliasLinks
 type TypeBase = checker.TypeBase
 type TypeComparer = checker.TypeComparer
-type TypeData = checker.TypeData
 type TypeDiscriminator = checker.TypeDiscriminator
 type TypeFacts = checker.TypeFacts
 const TypeFactsAll = checker.TypeFactsAll
@@ -1292,9 +977,13 @@ const TypeFormatFlagsWriteTypeArgumentsOfSignature = checker.TypeFormatFlagsWrit
 type TypeId = checker.TypeId
 type TypeMapper = checker.TypeMapper
 type TypeMapperBase = checker.TypeMapperBase
-type TypeMapperData = checker.TypeMapperData
 type TypeMapperKind = checker.TypeMapperKind
 const TypeMapperKindArray = checker.TypeMapperKindArray
+const TypeMapperKindArrayToSingle = checker.TypeMapperKindArrayToSingle
+const TypeMapperKindComposite = checker.TypeMapperKindComposite
+const TypeMapperKindDeferred = checker.TypeMapperKindDeferred
+const TypeMapperKindFunction = checker.TypeMapperKindFunction
+const TypeMapperKindInference = checker.TypeMapperKindInference
 const TypeMapperKindMerged = checker.TypeMapperKindMerged
 const TypeMapperKindSimple = checker.TypeMapperKindSimple
 const TypeMapperKindUnknown = checker.TypeMapperKindUnknown
@@ -1347,7 +1036,7 @@ type UnusedKind = checker.UnusedKind
 const UnusedKindLocal = checker.UnusedKindLocal
 const UnusedKindParameter = checker.UnusedKindParameter
 type ValueSymbolLinks = checker.ValueSymbolLinks
-//go:linkname ValueToString github.com/microsoft/typescript-go/internal/checker.ValueToString
+//go:linkname ValueToString github.com/microsoft/TypeScript/tsc/internal/checker.ValueToString
 func ValueToString(value any) string
 type VarianceFlags = checker.VarianceFlags
 const VarianceFlagsAllowsStructuralFallback = checker.VarianceFlagsAllowsStructuralFallback
@@ -1360,6 +1049,7 @@ const VarianceFlagsUnmeasurable = checker.VarianceFlagsUnmeasurable
 const VarianceFlagsUnreliable = checker.VarianceFlagsUnreliable
 const VarianceFlagsVarianceMask = checker.VarianceFlagsVarianceMask
 type VarianceLinks = checker.VarianceLinks
+type VarianceStackEntry = checker.VarianceStackEntry
 type VerbosityContext = checker.VerbosityContext
 type WideningContext = checker.WideningContext
 type WideningKind = checker.WideningKind
@@ -1367,7 +1057,7 @@ const WideningKindFunctionReturn = checker.WideningKindFunctionReturn
 const WideningKindGeneratorNext = checker.WideningKindGeneratorNext
 const WideningKindGeneratorYield = checker.WideningKindGeneratorYield
 const WideningKindNormal = checker.WideningKindNormal
-//go:linkname GetMappedTypeModifiers github.com/microsoft/typescript-go/internal/checker.getMappedTypeModifiers
+//go:linkname GetMappedTypeModifiers github.com/microsoft/TypeScript/tsc/internal/checker.getMappedTypeModifiers
 func GetMappedTypeModifiers(t *checker.Type) checker.MappedTypeModifiers
-//go:linkname IsNonDeferredTypeReference github.com/microsoft/typescript-go/internal/checker.isNonDeferredTypeReference
+//go:linkname IsNonDeferredTypeReference github.com/microsoft/TypeScript/tsc/internal/checker.isNonDeferredTypeReference
 func IsNonDeferredTypeReference(t *checker.Type) bool

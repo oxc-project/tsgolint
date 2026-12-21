@@ -1,8 +1,8 @@
 package utils
 
 import (
-	"github.com/microsoft/typescript-go/shim/ast"
-	"github.com/microsoft/typescript-go/shim/checker"
+	"github.com/microsoft/TypeScript/tsc/shim/ast"
+	"github.com/microsoft/TypeScript/tsc/shim/checker"
 )
 
 // GetConstantVariableInitializer returns the initializer of the variable referenced by node when
@@ -13,10 +13,10 @@ func GetConstantVariableInitializer(typeChecker *checker.Checker, node *ast.Node
 		return nil
 	}
 	symbol := typeChecker.GetSymbolAtLocation(node)
-	if symbol == nil || len(symbol.Declarations) != 1 {
+	if symbol == nil || len(symbol.Declarations()) != 1 {
 		return nil
 	}
-	declaration := symbol.Declarations[0]
+	declaration := symbol.Declarations()[0]
 	if !ast.IsVariableDeclaration(declaration) || !ast.IsIdentifier(declaration.Name()) {
 		return nil
 	}
