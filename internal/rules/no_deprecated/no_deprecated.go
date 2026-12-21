@@ -475,10 +475,13 @@ var NoDeprecatedRule = rule.Rule{
 				return "", nil, nil, false, ""
 			}
 
-			// An object literal can't satisfy a primitive constituent, whose apparent type can have
-			// unrelated deprecated members such as `String#link`.
+			// An object literal can't satisfy a primitive constituent, nor an intersection with a
+			// primitive such as `string & Props`, whose apparent type can have unrelated deprecated
+			// members such as `String#link`.
 			constituents := utils.Filter(utils.UnionTypeParts(contextualType), func(t *checker.Type) bool {
-				return !utils.IsTypeFlagSet(t, checker.TypeFlagsPrimitive)
+				return !utils.Some(utils.IntersectionTypeParts(t), func(part *checker.Type) bool {
+					return utils.IsTypeFlagSet(part, checker.TypeFlagsPrimitive)
+				})
 			})
 			constituent, property, isDeprecated, reason := getPropertyDeprecation(constituents, propertyName)
 			if !isDeprecated {

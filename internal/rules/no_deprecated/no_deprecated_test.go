@@ -633,6 +633,12 @@ x.statusCode;
 				}],
 			});
 		`},
+		{Code: `
+			interface CellProps { colSpan?: number }
+			interface Text { text: string; bold?: boolean }
+			type Cell = (string & CellProps) | (Text & CellProps);
+			const cell: Cell = { text: 'x', bold: true };
+		`},
 		{
 			Code: `import { normalVariable } from './release-port-normal';
 void { normalVariable };`,
