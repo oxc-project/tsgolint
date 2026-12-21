@@ -141,26 +141,6 @@ func isOrChainNullishCheck(op Operand) bool {
 	}
 }
 
-func isNullishCheckOperand(op Operand) bool {
-	// Use IsNullishCheck for most types, but exclude OperandTypeTypeofCheck
-	// which is technically a nullish check but not for this function's purpose
-	switch op.typ {
-	case OperandTypeNotStrictEqualNull, OperandTypeNotStrictEqualUndef,
-		OperandTypeNotEqualBoth, OperandTypeStrictEqualNull,
-		OperandTypeStrictEqualUndef, OperandTypeEqualNull:
-		return true
-	case OperandTypeComparison:
-		if op.node == nil {
-			return false
-		}
-		if bin := unwrapBinary(op.node); bin != nil {
-			return utils.IsNullLiteral(bin.right) || utils.IsUndefinedIdentifier(bin.right) ||
-				utils.IsNullLiteral(bin.left) || utils.IsUndefinedIdentifier(bin.left)
-		}
-	}
-	return false
-}
-
 func isNonNullishTrailingComparison(op Operand) bool {
 	return op.typ == OperandTypeComparison && !isNullishComparison(op)
 }
@@ -2645,15 +2625,11 @@ func (processor *chainProcessor) validateOrChainForReporting(chain []Operand) []
 
 			if isFirstSimpleNegation {
 				allNegatedOrSafeComparisonOrNullCheck := true
-				hasIntermediateNullishComp := false
 				for i := 1; i < len(chain); i++ {
 					isComparison := chain[i].typ == OperandTypeComparison
 					isSafeComparison := isComparison && processor.isOrChainComparisonSafe(chain[i])
 					isIntermediateNullishComp := isComparison && isNullishComparison(chain[i]) && i < len(chain)-1
-					if isIntermediateNullishComp {
-						hasIntermediateNullishComp = true
-					}
-					isAllowedPlainAtEnd := chain[i].typ == OperandTypePlain && i == len(chain)-1 && hasIntermediateNullishComp
+					isAllowedPlainAtEnd := chain[i].typ == OperandTypePlain && i == len(chain)-1
 
 					if chain[i].typ != OperandTypeNot && !isSafeComparison && !isIntermediateNullishComp && !chain[i].typ.IsNullishCheck() && !isAllowedPlainAtEnd {
 						allNegatedOrSafeComparisonOrNullCheck = false
@@ -3349,37 +3325,22 @@ func (processor *chainProcessor) generateAndChainFixAndReport(node *ast.Node, ch
 }
 
 func (processor *chainProcessor) generateOrChainFixAndReport(node *ast.Node, chain []Operand, operandNodes []*ast.Node) {
-	hasTrailingComparison := false
-	if len(chain) > 0 {
-		lastOp := chain[len(chain)-1]
-		hasTrailingComparison = lastOp.typ.IsComparisonOrNullCheck()
-	}
-
+	// A plain tail is true for any truthy value, but folded into the optional chain it would
+	// be falsy whenever the base is nullish: `foo == null || foo.bar` is not `foo?.bar`.
+	// It stays outside the replacement even when unsafe fixes are allowed.
 	trailingPlainOperand := ""
 	chainForOptional := chain
-	if len(chain) >= 3 && chain[len(chain)-1].typ == OperandTypePlain && !processor.opts.AllowPotentiallyUnsafeFixesThatModifyTheReturnTypeIKnowWhatImDoing {
-		lastOp := chain[len(chain)-1]
-		secondLastOp := chain[len(chain)-2]
-		if isNullishCheckOperand(secondLastOp) && lastOp.comparedExpr != nil && secondLastOp.comparedExpr != nil {
-			lastParts := processor.flattenForFix(lastOp.comparedExpr)
-			secondLastParts := processor.flattenForFix(secondLastOp.comparedExpr)
-			if len(lastParts) > len(secondLastParts) {
-				trailingPlainOperand = processor.getNodeText(lastOp.node)
-				chainForOptional = chain[:len(chain)-1]
-			}
-		}
+	if lastOp := chain[len(chain)-1]; lastOp.typ == OperandTypePlain {
+		trailingPlainOperand = processor.getNodeText(lastOp.node)
+		chainForOptional = chain[:len(chain)-1]
 	}
 
-	if len(chainForOptional) == 1 && trailingPlainOperand != "" {
-		singleOp := chainForOptional[0]
-		if singleOp.comparedExpr != nil {
-			if processor.containsOptionalChain(singleOp.comparedExpr) {
-				return
-			}
-		}
+	if len(chainForOptional) < 2 {
+		return
 	}
+	hasTrailingComparison := chainForOptional[len(chainForOptional)-1].typ.IsComparisonOrNullCheck()
 
-	if len(chain) == 2 && trailingPlainOperand == "" {
+	if len(chain) == 2 {
 		firstOp := chain[0]
 		if firstOp.comparedExpr != nil && processor.containsOptionalChain(firstOp.comparedExpr) {
 			return
@@ -3495,8 +3456,8 @@ func (processor *chainProcessor) generateOrChainFixAndReport(node *ast.Node, cha
 
 	useSuggestion := !processor.opts.AllowPotentiallyUnsafeFixesThatModifyTheReturnTypeIKnowWhatImDoing
 
-	if useSuggestion && len(chain) > 0 {
-		lastOp := chain[len(chain)-1]
+	if useSuggestion {
+		lastOp := chainForOptional[len(chainForOptional)-1]
 
 		switch lastOp.typ {
 		case OperandTypeNot:
@@ -3515,13 +3476,13 @@ func (processor *chainProcessor) generateOrChainFixAndReport(node *ast.Node, cha
 	// use suggestion because optional chaining checks for BOTH.
 	if useSuggestion && hasTrailingComparison {
 		strictCheckRequiresSuggestion := false
-		if len(chain) > 0 && !processor.opts.AllowPotentiallyUnsafeFixesThatModifyTheReturnTypeIKnowWhatImDoing {
-			analysis := analyzeNullishChecks(chain, true)
+		if !processor.opts.AllowPotentiallyUnsafeFixesThatModifyTheReturnTypeIKnowWhatImDoing {
+			analysis := analyzeNullishChecks(chainForOptional, true)
 
 			if analysis.HasIncompleteCheck() {
 				allTypesMatchCheck := true
 				hasAnyNullableType := false
-				for _, op := range chain {
+				for _, op := range chainForOptional {
 					if op.comparedExpr == nil {
 						continue
 					}
@@ -3553,15 +3514,15 @@ func (processor *chainProcessor) generateOrChainFixAndReport(node *ast.Node, cha
 			}
 		}
 		if !strictCheckRequiresSuggestion {
-			strictCheckRequiresSuggestion = processor.hasShorterUndefinedCheckBeforeStrictNullComparison(chain)
+			strictCheckRequiresSuggestion = processor.hasShorterUndefinedCheckBeforeStrictNullComparison(chainForOptional)
 		}
 		if !strictCheckRequiresSuggestion {
 			useSuggestion = false
 		}
 	}
 
-	if useSuggestion && len(chain) > 0 {
-		for _, op := range chain {
+	if useSuggestion {
+		for _, op := range chainForOptional {
 			if op.comparedExpr != nil {
 				info := processor.getTypeInfo(op.comparedExpr)
 				if info.IsAnyOrUnknown() || info.HasBothNullAndUndefined() {
