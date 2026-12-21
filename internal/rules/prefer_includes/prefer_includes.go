@@ -165,7 +165,7 @@ var PreferIncludesRule = rule.Rule{
 				return ""
 			}
 
-			if newExpr.Expression.AsIdentifier().Text != "RegExp" {
+			if newExpr.Expression.AsIdentifier().Text != "RegExp" || !utils.IsGlobalReference(ctx.TypeChecker, newExpr.Expression) {
 				return ""
 			}
 

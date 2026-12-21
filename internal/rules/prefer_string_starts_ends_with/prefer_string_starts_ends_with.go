@@ -400,7 +400,7 @@ var PreferStringStartsEndsWithRule = rule.Rule{
 				flags = parsedFlags
 			case ast.IsNewExpression(node):
 				newExpr := node.AsNewExpression()
-				if !ast.IsIdentifier(newExpr.Expression) || newExpr.Expression.AsIdentifier().Text != "RegExp" {
+				if !ast.IsIdentifier(newExpr.Expression) || newExpr.Expression.AsIdentifier().Text != "RegExp" || !utils.IsGlobalReference(ctx.TypeChecker, newExpr.Expression) {
 					return nil, false
 				}
 				args := node.Arguments()

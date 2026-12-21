@@ -152,6 +152,38 @@ func TestPreferIncludesRule(t *testing.T) {
         return re.test(s);
       }
     `},
+		{Code: `
+      declare const s: string;
+      export function withShadowedRegExp(RegExp: new (s: string) => { test(x: string): boolean }) {
+        const r = new RegExp('a');
+        return r.test(s);
+      }
+    `},
+		{Code: `
+      const RegExp = class {
+        constructor(private readonly pattern: string) {}
+        test(x: string): boolean {
+          return x === this.pattern;
+        }
+      };
+      const r = new RegExp('a');
+      export function exact(s: string) {
+        return r.test(s);
+      }
+    `},
+		{Code: `
+      declare module 'regexp-shadow' {
+        export class RegExp {
+          constructor(pattern: string);
+          test(x: string): boolean;
+        }
+      }
+      import { RegExp } from 'regexp-shadow';
+      const r = new RegExp('a');
+      export function imported(s: string) {
+        return r.test(s);
+      }
+    `},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `
