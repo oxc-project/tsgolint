@@ -76,8 +76,8 @@ Help: The destructured value has type `error`, and this binding receives `error`
 ---
 
 [TestNoUnsafeAssignmentRule/invalid-8 - 1]
-Diagnostic 1: unsafeArrayPatternFromTuple (3:6 - 3:13)
-Message: Unsafe array destructuring of a tuple element with an error typed value.
+Diagnostic 1: unsafeObjectPattern (3:6 - 3:13)
+Message: Unsafe object destructuring of a property with an error typed value.
 Help: The destructured value has type `error`, and this binding receives `error`. Use a safely typed source or narrow the value before destructuring it.
    2 | const {
    3 |   x: { y: z },
@@ -220,72 +220,72 @@ Help: The destructured value has type `any`, and this binding receives `any`. Us
 ---
 
 [TestNoUnsafeAssignmentRule/invalid-24 - 1]
-Diagnostic 1: unsafeArrayPatternFromTuple (1:9 - 1:9)
-Message: Unsafe array destructuring of a tuple element with an any value.
+Diagnostic 1: unsafeObjectPattern (1:9 - 1:9)
+Message: Unsafe object destructuring of a property with an any value.
 Help: The destructured value has type `any`, and this binding receives `any`. Use a safely typed source or narrow the value before destructuring it.
    1 | const [{x}] = [{x: 1}] as [{x: any}]
      |         ~
 ---
 
 [TestNoUnsafeAssignmentRule/invalid-25 - 1]
-Diagnostic 1: unsafeArrayPatternFromTuple (1:16 - 1:16)
-Message: Unsafe array destructuring of a tuple element with an any value.
+Diagnostic 1: unsafeObjectPattern (1:16 - 1:16)
+Message: Unsafe object destructuring of a property with an any value.
 Help: The destructured value has type `any`, and this binding receives `any`. Use a safely typed source or narrow the value before destructuring it.
    1 | function foo([{x}] = [{x: 1}] as [{x: any}]) {}
      |                ~
 ---
 
 [TestNoUnsafeAssignmentRule/invalid-26 - 1]
-Diagnostic 1: unsafeArrayPatternFromTuple (1:4 - 1:4)
-Message: Unsafe array destructuring of a tuple element with an any value.
+Diagnostic 1: unsafeObjectPattern (1:4 - 1:4)
+Message: Unsafe object destructuring of a property with an any value.
 Help: The destructured value has type `any`, and this binding receives `any`. Use a safely typed source or narrow the value before destructuring it.
    1 | ([{x}] = [{x: 1}] as [{x: any}])
      |    ~
 ---
 
 [TestNoUnsafeAssignmentRule/invalid-27 - 1]
-Diagnostic 1: unsafeArrayPatternFromTuple (1:16 - 1:16)
-Message: Unsafe array destructuring of a tuple element with an any value.
+Diagnostic 1: unsafeObjectPattern (1:16 - 1:16)
+Message: Unsafe object destructuring of a property with an any value.
 Help: The destructured value has type `any`, and this binding receives `any`. Use a safely typed source or narrow the value before destructuring it.
    1 | const [{['x']: x}] = [{['x']: 1}] as [{['x']: any}]
      |                ~
 ---
 
 [TestNoUnsafeAssignmentRule/invalid-28 - 1]
-Diagnostic 1: unsafeArrayPatternFromTuple (1:23 - 1:23)
-Message: Unsafe array destructuring of a tuple element with an any value.
+Diagnostic 1: unsafeObjectPattern (1:23 - 1:23)
+Message: Unsafe object destructuring of a property with an any value.
 Help: The destructured value has type `any`, and this binding receives `any`. Use a safely typed source or narrow the value before destructuring it.
    1 | function foo([{['x']: x}] = [{['x']: 1}] as [{['x']: any}]) {}
      |                       ~
 ---
 
 [TestNoUnsafeAssignmentRule/invalid-29 - 1]
-Diagnostic 1: unsafeArrayPatternFromTuple (1:11 - 1:11)
-Message: Unsafe array destructuring of a tuple element with an any value.
+Diagnostic 1: unsafeObjectPattern (1:11 - 1:11)
+Message: Unsafe object destructuring of a property with an any value.
 Help: The destructured value has type `any`, and this binding receives `any`. Use a safely typed source or narrow the value before destructuring it.
    1 | ([{['x']: x}] = [{['x']: 1}] as [{['x']: any}])
      |           ~
 ---
 
 [TestNoUnsafeAssignmentRule/invalid-30 - 1]
-Diagnostic 1: unsafeArrayPatternFromTuple (1:16 - 1:16)
-Message: Unsafe array destructuring of a tuple element with an any value.
+Diagnostic 1: unsafeObjectPattern (1:16 - 1:16)
+Message: Unsafe object destructuring of a property with an any value.
 Help: The destructured value has type `any`, and this binding receives `any`. Use a safely typed source or narrow the value before destructuring it.
    1 | const [{[`x`]: x}] = [{[`x`]: 1}] as [{[`x`]: any}]
      |                ~
 ---
 
 [TestNoUnsafeAssignmentRule/invalid-31 - 1]
-Diagnostic 1: unsafeArrayPatternFromTuple (1:23 - 1:23)
-Message: Unsafe array destructuring of a tuple element with an any value.
+Diagnostic 1: unsafeObjectPattern (1:23 - 1:23)
+Message: Unsafe object destructuring of a property with an any value.
 Help: The destructured value has type `any`, and this binding receives `any`. Use a safely typed source or narrow the value before destructuring it.
    1 | function foo([{[`x`]: x}] = [{[`x`]: 1}] as [{[`x`]: any}]) {}
      |                       ~
 ---
 
 [TestNoUnsafeAssignmentRule/invalid-32 - 1]
-Diagnostic 1: unsafeArrayPatternFromTuple (1:11 - 1:11)
-Message: Unsafe array destructuring of a tuple element with an any value.
+Diagnostic 1: unsafeObjectPattern (1:11 - 1:11)
+Message: Unsafe object destructuring of a property with an any value.
 Help: The destructured value has type `any`, and this binding receives `any`. Use a safely typed source or narrow the value before destructuring it.
    1 | ([{[`x`]: x}] = [{[`x`]: 1}] as [{[`x`]: any}])
      |           ~
@@ -320,72 +320,72 @@ Help: The spread value has type `any[]`. Use a safely typed array or narrow the 
 ---
 
 [TestNoUnsafeAssignmentRule/invalid-36 - 1]
-Diagnostic 1: unsafeArrayPatternFromTuple (1:8 - 1:8)
-Message: Unsafe array destructuring of a tuple element with an any value.
+Diagnostic 1: unsafeObjectPattern (1:8 - 1:8)
+Message: Unsafe object destructuring of a property with an any value.
 Help: The destructured value has type `any`, and this binding receives `any`. Use a safely typed source or narrow the value before destructuring it.
    1 | const {x} = {x: 1} as {x: any}
      |        ~
 ---
 
 [TestNoUnsafeAssignmentRule/invalid-37 - 1]
-Diagnostic 1: unsafeArrayPatternFromTuple (1:15 - 1:15)
-Message: Unsafe array destructuring of a tuple element with an any value.
+Diagnostic 1: unsafeObjectPattern (1:15 - 1:15)
+Message: Unsafe object destructuring of a property with an any value.
 Help: The destructured value has type `any`, and this binding receives `any`. Use a safely typed source or narrow the value before destructuring it.
    1 | function foo({x} = {x: 1} as {x: any}) {}
      |               ~
 ---
 
 [TestNoUnsafeAssignmentRule/invalid-38 - 1]
-Diagnostic 1: unsafeArrayPatternFromTuple (1:3 - 1:3)
-Message: Unsafe array destructuring of a tuple element with an any value.
+Diagnostic 1: unsafeObjectPattern (1:3 - 1:3)
+Message: Unsafe object destructuring of a property with an any value.
 Help: The destructured value has type `any`, and this binding receives `any`. Use a safely typed source or narrow the value before destructuring it.
    1 | ({x} = {x: 1} as {x: any})
      |   ~
 ---
 
 [TestNoUnsafeAssignmentRule/invalid-39 - 1]
-Diagnostic 1: unsafeArrayPatternFromTuple (1:11 - 1:11)
-Message: Unsafe array destructuring of a tuple element with an any value.
+Diagnostic 1: unsafeObjectPattern (1:11 - 1:11)
+Message: Unsafe object destructuring of a property with an any value.
 Help: The destructured value has type `any`, and this binding receives `any`. Use a safely typed source or narrow the value before destructuring it.
    1 | const {x: y} = {x: 1} as {x: any}
      |           ~
 ---
 
 [TestNoUnsafeAssignmentRule/invalid-40 - 1]
-Diagnostic 1: unsafeArrayPatternFromTuple (1:18 - 1:18)
-Message: Unsafe array destructuring of a tuple element with an any value.
+Diagnostic 1: unsafeObjectPattern (1:18 - 1:18)
+Message: Unsafe object destructuring of a property with an any value.
 Help: The destructured value has type `any`, and this binding receives `any`. Use a safely typed source or narrow the value before destructuring it.
    1 | function foo({x: y} = {x: 1} as {x: any}) {}
      |                  ~
 ---
 
 [TestNoUnsafeAssignmentRule/invalid-41 - 1]
-Diagnostic 1: unsafeArrayPatternFromTuple (1:6 - 1:6)
-Message: Unsafe array destructuring of a tuple element with an any value.
+Diagnostic 1: unsafeObjectPattern (1:6 - 1:6)
+Message: Unsafe object destructuring of a property with an any value.
 Help: The destructured value has type `any`, and this binding receives `any`. Use a safely typed source or narrow the value before destructuring it.
    1 | ({x: y} = {x: 1} as {x: any})
      |      ~
 ---
 
 [TestNoUnsafeAssignmentRule/invalid-42 - 1]
-Diagnostic 1: unsafeArrayPatternFromTuple (1:12 - 1:12)
-Message: Unsafe array destructuring of a tuple element with an any value.
+Diagnostic 1: unsafeObjectPattern (1:12 - 1:12)
+Message: Unsafe object destructuring of a property with an any value.
 Help: The destructured value has type `any`, and this binding receives `any`. Use a safely typed source or narrow the value before destructuring it.
    1 | const {x: {y}} = {x: {y: 1}} as {x: {y: any}}
      |            ~
 ---
 
 [TestNoUnsafeAssignmentRule/invalid-43 - 1]
-Diagnostic 1: unsafeArrayPatternFromTuple (1:19 - 1:19)
-Message: Unsafe array destructuring of a tuple element with an any value.
+Diagnostic 1: unsafeObjectPattern (1:19 - 1:19)
+Message: Unsafe object destructuring of a property with an any value.
 Help: The destructured value has type `any`, and this binding receives `any`. Use a safely typed source or narrow the value before destructuring it.
    1 | function foo({x: {y}} = {x: {y: 1}} as {x: {y: any}}) {}
      |                   ~
 ---
 
 [TestNoUnsafeAssignmentRule/invalid-44 - 1]
-Diagnostic 1: unsafeArrayPatternFromTuple (1:7 - 1:7)
-Message: Unsafe array destructuring of a tuple element with an any value.
+Diagnostic 1: unsafeObjectPattern (1:7 - 1:7)
+Message: Unsafe object destructuring of a property with an any value.
 Help: The destructured value has type `any`, and this binding receives `any`. Use a safely typed source or narrow the value before destructuring it.
    1 | ({x: {y}} = {x: {y: 1}} as {x: {y: any}})
      |       ~
