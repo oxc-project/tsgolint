@@ -4999,6 +4999,241 @@ register(
 }
 
 // Source: typescript-eslint 90241a75df6cffc5d1d4dc088854f5e756f09027.
+func TestNoUnnecessaryTypeAssertionWithInferredReceiver(t *testing.T) {
+	t.Parallel()
+	// Removing any of the valid assertions causes a type error.
+	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.minimal.json", t, &NoUnnecessaryTypeAssertionRule, []rule_tester.ValidTestCase{
+		// Type arguments inferred from an argument.
+		{Code: `
+declare function id<T>(x: T): T;
+const C = "lit";
+const a = id({ code: C as typeof C });
+const t: "lit" = a.code;
+`},
+		{Code: `
+const C = "lit";
+const a = Object.assign(new Error("down"), { code: C as typeof C });
+const t: "lit" = a.code;
+`},
+		{Code: `
+declare function box<T>(x: { v: T }): { v: T };
+const C = "lit";
+const a = box({ v: C as typeof C });
+const t: "lit" = a.v;
+`},
+		{Code: `
+class Box<T> {
+  v: T;
+  constructor(x: { v: T }) {
+    this.v = x.v;
+  }
+}
+const C = "lit";
+const a = new Box({ v: C as typeof C });
+const t: "lit" = a.v;
+`},
+		{Code: `
+declare function id<T>(x: T): T;
+type Kind = { k: "a" | "b" };
+const a = id({ m() { return { k: "a" } as Kind; } });
+const t: Kind = a.m();
+`},
+		// Type arguments inferred from the return type of a callback.
+		{Code: `
+type Kind = { k: "a" | "b" };
+const a = [1].map(() => ({ k: "a" }) as Kind);
+const t: Kind[] = a;
+`},
+		{Code: `
+type Kind = { k: "a" | "b" };
+const a = [1].map(() => { return { k: "a" } as Kind; });
+const t: Kind[] = a;
+`},
+		{Code: `
+type Kind = { k: "a" | "b" };
+const a = [1].map(function () { return { k: "a" } as Kind; });
+const t: Kind[] = a;
+`},
+		{Code: `
+type Kind = { k: "a" | "b" };
+const a = [1].map(async () => { return { k: "a" } as Kind; });
+const t: Promise<Kind>[] = a;
+`},
+		{Code: `
+type Kind = { k: "a" | "b" };
+const a = [1].map(() => [{ k: "a" } as Kind]);
+const t: Kind[][] = a;
+`},
+		{Code: `
+type Kind = { k: "a" | "b" };
+const a = [1].map(() => { return { k: "a" } as { k: "a" }; });
+const t: Kind[] = a;
+`},
+		// Destructured names typed by the initializer.
+		{Code: `
+declare const obj: object;
+const { p = 1 } = (obj as Record<string, unknown>) ?? {};
+`},
+		{Code: `
+declare const obj: object;
+declare const cond: boolean;
+const { p = 1 } = cond ? (obj as Record<string, unknown>) : {};
+`},
+		{Code: `
+declare const obj: object;
+declare const cond: boolean;
+const { p = 1 } = cond ? (obj as any) : {};
+`},
+		{Code: `
+declare const obj: object;
+function f({ p = 1 } = obj as Record<string, unknown>) {}
+`},
+	}, []rule_tester.InvalidTestCase{
+		// The parameter does not depend on inference.
+		{
+			Code: `
+declare function take(x: { code: string }): string;
+const C = "lit";
+take({ code: C as typeof C });
+`,
+			Output: []string{`
+declare function take(x: { code: string }): string;
+const C = "lit";
+take({ code: C });
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "contextuallyUnnecessary", Line: 4}},
+		},
+		{
+			Code: `
+declare function mixed<T>(x: { code: string; v: T }): T;
+const C = "lit";
+mixed({ code: C as typeof C, v: 1 });
+`,
+			Output: []string{`
+declare function mixed<T>(x: { code: string; v: T }): T;
+const C = "lit";
+mixed({ code: C, v: 1 });
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "contextuallyUnnecessary", Line: 4}},
+		},
+		{
+			Code: `
+declare function run<T>(x: T, f: () => string): T;
+const C = "lit";
+run(1, () => { return C as typeof C; });
+`,
+			Output: []string{`
+declare function run<T>(x: T, f: () => string): T;
+const C = "lit";
+run(1, () => { return C; });
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "contextuallyUnnecessary", Line: 4}},
+		},
+		{
+			Code: `
+declare function either<T extends string>(x: Kind | T, y: T): T;
+type Kind = { k: "a" | "b" };
+either({ k: "a" } as Kind, "c");
+`,
+			Output: []string{`
+declare function either<T extends string>(x: Kind | T, y: T): T;
+type Kind = { k: "a" | "b" };
+either({ k: "a" }, "c");
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "contextuallyUnnecessary", Line: 4}},
+		},
+		{
+			Code: `
+type Kind = { k: "a" | "b" };
+declare const kinds: Kind[];
+kinds.push({ k: "a" } as Kind);
+`,
+			Output: []string{`
+type Kind = { k: "a" | "b" };
+declare const kinds: Kind[];
+kinds.push({ k: "a" });
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "contextuallyUnnecessary", Line: 4}},
+		},
+		// The type arguments or the callback return type are written out.
+		{
+			Code: `
+declare function id<T>(x: T): T;
+const C = "lit";
+id<{ code: string }>({ code: C as typeof C });
+`,
+			Output: []string{`
+declare function id<T>(x: T): T;
+const C = "lit";
+id<{ code: string }>({ code: C });
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "contextuallyUnnecessary", Line: 4}},
+		},
+		{
+			Code: `
+type Kind = { k: "a" | "b" };
+[1].map((): Kind => ({ k: "a" }) as Kind);
+`,
+			Output: []string{`
+type Kind = { k: "a" | "b" };
+[1].map((): Kind => ({ k: "a" }));
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "contextuallyUnnecessary", Line: 3}},
+		},
+		{
+			Code: `
+const C = "lit";
+[1].map((): string => { return C as typeof C; });
+`,
+			Output: []string{`
+const C = "lit";
+[1].map((): string => { return C; });
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "contextuallyUnnecessary", Line: 3}},
+		},
+		// The variable is annotated.
+		{
+			Code: `
+const C = "lit";
+const { p }: { p: string } = { p: C as typeof C };
+`,
+			Output: []string{`
+const C = "lit";
+const { p }: { p: string } = { p: C };
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "contextuallyUnnecessary", Line: 3}},
+		},
+		// The result of the call does not depend on inference.
+		{
+			Code: `
+declare function sink<T>(x: T): void;
+const C = "lit";
+sink({ code: C as typeof C });
+`,
+			Output: []string{`
+declare function sink<T>(x: T): void;
+const C = "lit";
+sink({ code: C });
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "contextuallyUnnecessary", Line: 4}},
+		},
+		// The same type is inferred without the assertion.
+		{
+			Code: `
+declare function id<T>(x: T): T;
+declare const c: "lit";
+id({ code: c as "lit" });
+`,
+			Output: []string{`
+declare function id<T>(x: T): T;
+declare const c: "lit";
+id({ code: c });
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "contextuallyUnnecessary", Line: 4}},
+		},
+	})
+}
+
 func TestNoUnnecessaryTypeAssertionUpstreamReporting(t *testing.T) {
 	t.Parallel()
 	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.minimal.json", t, &NoUnnecessaryTypeAssertionRule, []rule_tester.ValidTestCase{
