@@ -85,6 +85,8 @@ func Checker_getImmediateAliasedSymbol(recv *checker.Checker, symbol *ast.Symbol
 func Checker_getContextFreeTypeOfExpression(recv *checker.Checker, node *ast.Node) *checker.Type
 //go:linkname Checker_getResolvedSignature github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getResolvedSignature
 func Checker_getResolvedSignature(recv *checker.Checker, node *ast.Node, candidatesOutArray *[]*checker.Signature, checkMode checker.CheckMode) *checker.Signature
+//go:linkname Checker_inferSignatureInstantiationForOverloadFailure github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).inferSignatureInstantiationForOverloadFailure
+func Checker_inferSignatureInstantiationForOverloadFailure(recv *checker.Checker, node *ast.Node, typeParameters []*checker.Type, candidate *checker.Signature, args []*ast.Node, checkMode checker.CheckMode) *checker.Signature
 //go:linkname Checker_isSpreadableProperty github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).isSpreadableProperty
 func Checker_isSpreadableProperty(recv *checker.Checker, prop *ast.Symbol) bool
 //go:linkname Checker_isReadonlySymbol github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).isReadonlySymbol
@@ -163,6 +165,10 @@ func Checker_getContextualType(recv *checker.Checker, node *ast.Node, contextFla
 func Checker_getContextualTypeForArgumentAtIndex(recv *checker.Checker, callTarget *ast.Node, argIndex int) *checker.Type
 //go:linkname Checker_getApparentTypeOfContextualType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getApparentTypeOfContextualType
 func Checker_getApparentTypeOfContextualType(recv *checker.Checker, node *ast.Node, contextFlags checker.ContextFlags) *checker.Type
+//go:linkname Checker_pushContextualType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).pushContextualType
+func Checker_pushContextualType(recv *checker.Checker, node *ast.Node, t *checker.Type, isCache bool)
+//go:linkname Checker_popContextualType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).popContextualType
+func Checker_popContextualType(recv *checker.Checker)
 //go:linkname Checker_hasTypeFacts github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).hasTypeFacts
 func Checker_hasTypeFacts(recv *checker.Checker, t *checker.Type, mask checker.TypeFacts) bool
 //go:linkname Checker_getAwaitedType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getAwaitedType
