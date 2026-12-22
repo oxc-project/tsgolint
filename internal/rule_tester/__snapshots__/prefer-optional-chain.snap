@@ -5660,3 +5660,65 @@ Message: Prefer using an optional chain expression instead, as it's more concise
      |          ~~~~~~~~~~~~~~~~~~~~~~~~
    6 | }
 ---
+
+[TestPreferOptionalChainRule/invalid-633 - 1]
+Diagnostic 1: preferOptionalChain (4:1 - 4:36)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   3 | declare const foo: { bar?: { baz?: { buzz: string } | null } | null } | undefined;
+   4 | (y /* a */) /* b */ && (/* c */ y.o);
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   5 | 
+  Suggestion 1: [optionalChainSuggest] Change to an optional chain.
+---
+
+[TestPreferOptionalChainRule/invalid-634 - 1]
+Diagnostic 1: preferOptionalChain (5:10 - 6:7)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   4 | function f() {
+   5 |   return y && // keep me
+     |          ~~~~~~~~~~~~~~~
+   6 |     y.o;
+     | ~~~~~~~
+   7 | }
+  Suggestion 1: [optionalChainSuggest] Change to an optional chain.
+---
+
+[TestPreferOptionalChainRule/invalid-635 - 1]
+Diagnostic 1: preferOptionalChain (5:9 - 6:10)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   4 | function f() {
+   5 |   throw y // keep me
+     |         ~~~~~~~~~~~~
+   6 |     && y.o;
+     | ~~~~~~~~~~
+   7 | }
+  Suggestion 1: [optionalChainSuggest] Change to an optional chain.
+---
+
+[TestPreferOptionalChainRule/invalid-636 - 1]
+Diagnostic 1: preferOptionalChain (4:1 - 4:72)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   3 | declare const foo: { bar?: { baz?: { buzz: string } | null } | null } | undefined;
+   4 | foo != null && /* a */ foo.bar !== null && /* b */ foo.bar !== undefined;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   5 | 
+  Suggestion 1: [optionalChainSuggest] Change to an optional chain.
+---
+
+[TestPreferOptionalChainRule/invalid-637 - 1]
+Diagnostic 1: preferOptionalChain (4:1 - 4:96)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   3 | declare const foo: { bar?: { baz?: { buzz: string } | null } | null } | undefined;
+   4 | foo && /* a */ foo.bar != null && /* b */ foo.bar.baz !== undefined && /* c */ foo.bar.baz!.buzz;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   5 | 
+---
+
+[TestPreferOptionalChainRule/invalid-638 - 1]
+Diagnostic 1: preferOptionalChain (4:1 - 4:30)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   3 | declare const foo: { bar?: { baz?: { buzz: string } | null } | null } | undefined;
+   4 | foo && /* a */ null != foo.bar;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   5 | 
+---
