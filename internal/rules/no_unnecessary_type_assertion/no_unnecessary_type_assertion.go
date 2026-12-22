@@ -1027,6 +1027,75 @@ var NoUnnecessaryTypeAssertionRule = rule.Rule{
 				!checker.Checker_isTypeIdenticalTo(ctx.TypeChecker, ctx.TypeChecker.GetWidenedLiteralType(originalType), castType)
 		}
 
+		// Reports whether a call infers the same types with and without the assertion, for example
+		// because another argument determines the type parameter. Infers the call again with the
+		// argument as written, without the argument, and with the original expression in its place.
+		// If anything could still depend on the assertion, returns false.
+		callInfersSameTypesWithoutAssertion := func(node *ast.Node) bool {
+			isArgument, index := isArgumentToParentCallOrNew(node)
+			if !isArgument {
+				return false
+			}
+			call := parentThroughParens(node)
+			arguments := call.Arguments()
+			signature := checker.Checker_getResolvedSignature(ctx.TypeChecker, call, nil, checker.CheckModeNormal)
+			generic := signature.Target()
+
+			// The checker caches the types of nested calls and functions, and those can already
+			// be inferred from the assertion.
+			var canCacheInference func(node *ast.Node) bool
+			canCacheInference = func(node *ast.Node) bool {
+				return ast.IsCallLikeExpression(node) || ast.IsFunctionLike(node) || node.ForEachChild(canCacheInference)
+			}
+			for i, argument := range arguments {
+				if ast.IsSpreadElement(argument) {
+					return false
+				}
+				dependsOnInference := ctx.TypeChecker.GetTypeAtPosition(generic, i) != ctx.TypeChecker.GetTypeAtPosition(signature, i)
+				if dependsOnInference && canCacheInference(argument) {
+					return false
+				}
+			}
+
+			infer := func(argument *ast.Node) *checker.Signature {
+				replaced := slices.Clone(arguments)
+				replaced[index] = argument
+				// The contextual type of the call can be inferred from the assertion too.
+				checker.Checker_pushContextualType(ctx.TypeChecker, call, nil, false)
+				defer checker.Checker_popContextualType(ctx.TypeChecker)
+				return checker.Checker_inferSignatureInstantiationForOverloadFailure(ctx.TypeChecker, call, generic.TypeParameters(), generic, replaced, checker.CheckModeNormal)
+			}
+			isSame := func(a, b *checker.Type) bool {
+				return checker.Checker_isTypeIdenticalTo(ctx.TypeChecker, a, b)
+			}
+			infersSame := func(a, b *checker.Signature) bool {
+				if !isSame(checker.Checker_getReturnTypeOfSignature(ctx.TypeChecker, a), checker.Checker_getReturnTypeOfSignature(ctx.TypeChecker, b)) {
+					return false
+				}
+				// The other arguments can take their types from the parameters.
+				for i := range arguments {
+					if i != index && !isSame(ctx.TypeChecker.GetTypeAtPosition(a, i), ctx.TypeChecker.GetTypeAtPosition(b, i)) {
+						return false
+					}
+				}
+				return true
+			}
+
+			omitted := ast.NewNodeFactory(ast.NodeFactoryHooks{}).NewOmittedExpression()
+			withoutArgument := infer(omitted)
+			return infersSame(infer(arguments[index]), withoutArgument) &&
+				infersSame(infer(node.Expression()), withoutArgument) &&
+				// The fix can also remove both assertions of a double assertion.
+				infersSame(infer(getOriginalExpression(node)), withoutArgument)
+		}
+
+		// Whether removing the assertion can change a type that is inferred from it.
+		determinesInferredType := func(node *ast.Node, castType *checker.Type) bool {
+			return isReceiverInferredFromAssertion(node, castType) &&
+				(isTypeAny(castType) || wouldInferDifferentType(node, castType)) &&
+				!callInfersSameTypesWithoutAssertion(node)
+		}
+
 		shouldSkipContextualTypeFallback := func(node *ast.Node, castIsAny bool, uncastType, castType *checker.Type) bool {
 			parent := parentThroughParens(node)
 			// An assignment can narrow the receiver for subsequent statements.
@@ -1038,7 +1107,7 @@ var NoUnnecessaryTypeAssertionRule = rule.Rule{
 				return (parent != nil && ast.IsLogicalExpression(parent)) ||
 					isInGenericContext(node) ||
 					isPropertyInProblematicContext(node) ||
-					isReceiverInferredFromAssertion(node, castType)
+					determinesInferredType(node, castType)
 			}
 
 			// Interpolated templates can widen to string even when the context accepts them.
@@ -1056,7 +1125,7 @@ var NoUnnecessaryTypeAssertionRule = rule.Rule{
 				isAssignmentInNonStatementContext(node) ||
 				isRightHandSideOfLogicalAssignment(node) ||
 				isArgumentToOverloadedFunction(node) ||
-				(isReceiverInferredFromAssertion(node, castType) && wouldInferDifferentType(node, castType)) {
+				determinesInferredType(node, castType) {
 				return true
 			}
 

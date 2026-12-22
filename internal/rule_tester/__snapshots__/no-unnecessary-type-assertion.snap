@@ -1641,6 +1641,51 @@ Message: This assertion is unnecessary since it does not change the type of the 
 ---
 
 [TestNoUnnecessaryTypeAssertionWithInferredReceiver/invalid-0 - 1]
+Diagnostic 1: contextuallyUnnecessary (3:6 - 3:21)
+Message: This assertion is unnecessary since the receiver accepts the original type of the expression.
+   2 | declare function pick<V extends string>(x: V, all: readonly V[]): { v: V };
+   3 | pick("a" as "a" | "b", ["a", "b"] as const);
+     |      ~~~~~~~~~~~~~~~~
+   4 | 
+---
+
+[TestNoUnnecessaryTypeAssertionWithInferredReceiver/invalid-1 - 1]
+Diagnostic 1: contextuallyUnnecessary (4:15 - 4:30)
+Message: This assertion is unnecessary since the receiver accepts the original type of the expression.
+   3 | declare function register<V>(x: { v: V }): V;
+   4 | register(pick("a" as "a" | "b", ["a", "b"] as const));
+     |               ~~~~~~~~~~~~~~~~
+   5 | 
+---
+
+[TestNoUnnecessaryTypeAssertionWithInferredReceiver/invalid-2 - 1]
+Diagnostic 1: contextuallyUnnecessary (9:12 - 9:27)
+Message: This assertion is unnecessary since the receiver accepts the original type of the expression.
+   8 | declare const all: readonly ("a" | "b")[];
+   9 | new Choice("a" as "a" | "b", all);
+     |            ~~~~~~~~~~~~~~~~
+  10 | 
+---
+
+[TestNoUnnecessaryTypeAssertionWithInferredReceiver/invalid-3 - 1]
+Diagnostic 1: contextuallyUnnecessary (4:6 - 4:15)
+Message: This assertion is unnecessary since the receiver accepts the original type of the expression.
+   3 | declare const c: "a";
+   4 | pair("a" as "a", c);
+     |      ~~~~~~~~~~
+   5 | 
+---
+
+[TestNoUnnecessaryTypeAssertionWithInferredReceiver/invalid-4 - 1]
+Diagnostic 1: contextuallyUnnecessary (4:8 - 4:25)
+Message: This assertion is unnecessary since the receiver accepts the original type of the expression.
+   3 | type Kind = { k: "a" | "b" };
+   4 | second({ k: "a" } as Kind, 1);
+     |        ~~~~~~~~~~~~~~~~~~
+   5 | 
+---
+
+[TestNoUnnecessaryTypeAssertionWithInferredReceiver/invalid-5 - 1]
 Diagnostic 1: contextuallyUnnecessary (4:14 - 4:26)
 Message: This assertion is unnecessary since the receiver accepts the original type of the expression.
    3 | const C = "lit";
@@ -1649,7 +1694,7 @@ Message: This assertion is unnecessary since the receiver accepts the original t
    5 | 
 ---
 
-[TestNoUnnecessaryTypeAssertionWithInferredReceiver/invalid-1 - 1]
+[TestNoUnnecessaryTypeAssertionWithInferredReceiver/invalid-6 - 1]
 Diagnostic 1: contextuallyUnnecessary (4:15 - 4:27)
 Message: This assertion is unnecessary since the receiver accepts the original type of the expression.
    3 | const C = "lit";
@@ -1658,7 +1703,7 @@ Message: This assertion is unnecessary since the receiver accepts the original t
    5 | 
 ---
 
-[TestNoUnnecessaryTypeAssertionWithInferredReceiver/invalid-2 - 1]
+[TestNoUnnecessaryTypeAssertionWithInferredReceiver/invalid-7 - 1]
 Diagnostic 1: contextuallyUnnecessary (4:23 - 4:35)
 Message: This assertion is unnecessary since the receiver accepts the original type of the expression.
    3 | const C = "lit";
@@ -1667,7 +1712,7 @@ Message: This assertion is unnecessary since the receiver accepts the original t
    5 | 
 ---
 
-[TestNoUnnecessaryTypeAssertionWithInferredReceiver/invalid-3 - 1]
+[TestNoUnnecessaryTypeAssertionWithInferredReceiver/invalid-8 - 1]
 Diagnostic 1: contextuallyUnnecessary (4:8 - 4:25)
 Message: This assertion is unnecessary since the receiver accepts the original type of the expression.
    3 | type Kind = { k: "a" | "b" };
@@ -1676,7 +1721,7 @@ Message: This assertion is unnecessary since the receiver accepts the original t
    5 | 
 ---
 
-[TestNoUnnecessaryTypeAssertionWithInferredReceiver/invalid-4 - 1]
+[TestNoUnnecessaryTypeAssertionWithInferredReceiver/invalid-9 - 1]
 Diagnostic 1: contextuallyUnnecessary (4:12 - 4:29)
 Message: This assertion is unnecessary since the receiver accepts the original type of the expression.
    3 | declare const kinds: Kind[];
@@ -1685,7 +1730,7 @@ Message: This assertion is unnecessary since the receiver accepts the original t
    5 | 
 ---
 
-[TestNoUnnecessaryTypeAssertionWithInferredReceiver/invalid-5 - 1]
+[TestNoUnnecessaryTypeAssertionWithInferredReceiver/invalid-10 - 1]
 Diagnostic 1: contextuallyUnnecessary (4:30 - 4:42)
 Message: This assertion is unnecessary since the receiver accepts the original type of the expression.
    3 | const C = "lit";
@@ -1694,7 +1739,7 @@ Message: This assertion is unnecessary since the receiver accepts the original t
    5 | 
 ---
 
-[TestNoUnnecessaryTypeAssertionWithInferredReceiver/invalid-6 - 1]
+[TestNoUnnecessaryTypeAssertionWithInferredReceiver/invalid-11 - 1]
 Diagnostic 1: contextuallyUnnecessary (3:21 - 3:40)
 Message: This assertion is unnecessary since the receiver accepts the original type of the expression.
    2 | type Kind = { k: "a" | "b" };
@@ -1703,7 +1748,7 @@ Message: This assertion is unnecessary since the receiver accepts the original t
    4 | 
 ---
 
-[TestNoUnnecessaryTypeAssertionWithInferredReceiver/invalid-7 - 1]
+[TestNoUnnecessaryTypeAssertionWithInferredReceiver/invalid-12 - 1]
 Diagnostic 1: contextuallyUnnecessary (3:32 - 3:44)
 Message: This assertion is unnecessary since the receiver accepts the original type of the expression.
    2 | const C = "lit";
@@ -1712,7 +1757,7 @@ Message: This assertion is unnecessary since the receiver accepts the original t
    4 | 
 ---
 
-[TestNoUnnecessaryTypeAssertionWithInferredReceiver/invalid-8 - 1]
+[TestNoUnnecessaryTypeAssertionWithInferredReceiver/invalid-13 - 1]
 Diagnostic 1: contextuallyUnnecessary (3:35 - 3:47)
 Message: This assertion is unnecessary since the receiver accepts the original type of the expression.
    2 | const C = "lit";
@@ -1721,7 +1766,7 @@ Message: This assertion is unnecessary since the receiver accepts the original t
    4 | 
 ---
 
-[TestNoUnnecessaryTypeAssertionWithInferredReceiver/invalid-9 - 1]
+[TestNoUnnecessaryTypeAssertionWithInferredReceiver/invalid-14 - 1]
 Diagnostic 1: contextuallyUnnecessary (4:14 - 4:26)
 Message: This assertion is unnecessary since the receiver accepts the original type of the expression.
    3 | const C = "lit";
@@ -1730,7 +1775,7 @@ Message: This assertion is unnecessary since the receiver accepts the original t
    5 | 
 ---
 
-[TestNoUnnecessaryTypeAssertionWithInferredReceiver/invalid-10 - 1]
+[TestNoUnnecessaryTypeAssertionWithInferredReceiver/invalid-15 - 1]
 Diagnostic 1: contextuallyUnnecessary (4:12 - 4:21)
 Message: This assertion is unnecessary since the receiver accepts the original type of the expression.
    3 | declare const c: "lit";

@@ -5088,7 +5088,157 @@ const { p = 1 } = cond ? (obj as any) : {};
 declare const obj: object;
 function f({ p = 1 } = obj as Record<string, unknown>) {}
 `},
+		// Another argument does not determine the type parameter, or takes its type from it.
+		{Code: `
+declare function pair<T>(x: T, y: T): { v: T };
+type Kind = { k: "a" | "b" };
+declare const kind: Kind;
+const a = pair({ k: "a" } as Kind, kind);
+const t: { v: Kind } = a;
+`},
+		{Code: `
+declare function apply<T, U>(x: T, f: (x: T) => U): U;
+type Kind = { k: "a" | "b" };
+const a = apply({ k: "a" } as Kind, (x) => x);
+const t: Kind = a;
+`},
+		{Code: `
+declare function apply<T, U>(x: T, f: (x: T) => U): U;
+declare function wrap<A>(a: A): A[];
+type Kind = { k: "a" | "b" };
+const a = apply({ k: "a" } as Kind, wrap);
+const t: Kind[] = a;
+`},
+		// The nested call is already inferred from the assertion.
+		{Code: `
+declare function pair<T>(x: T, y: { v: T }): { v: T };
+declare function box<T>(x: { v: T }): { v: T };
+type Kind = { k: "a" | "b" };
+const a = pair({ k: "a" } as Kind, box({ v: { k: "a" } }));
+const t: { v: Kind } = a;
+`},
+		{Code: `
+declare function pick<V extends string>(x: V, all: readonly V[]): { v: V };
+declare function empty<T>(): readonly T[];
+let a = pick("a" as "a" | "b", empty());
+a = { v: "b" };
+`},
+		{Code: `
+interface Named { name: string }
+interface Labelled extends Named { label?: string }
+interface Extended extends Labelled { extra: string }
+declare const extended: Extended;
+declare const labelled: Labelled;
+declare const store: { pair<T>(x: T, y: T): T };
+const a = store.pair(extended as Named as Labelled, labelled);
+a.label;
+`},
+		// The contextual type of the call is already inferred from the assertion.
+		{Code: `
+declare function id<T>(x: T): T;
+type Kind = { k: "a" | "b" };
+const a = [id(id({ k: "a" } as { k: "a" }))];
+const t: Kind[] = a;
+`},
+		// The fix for a double assertion removes both.
+		{Code: `
+interface Base { b: string }
+interface Sub extends Base { s: string }
+declare const sub: Sub;
+declare const store: { add<T extends Base>(x: T): T };
+let a = store.add(sub as unknown as Base);
+a = { b: "" };
+`},
+		{Code: `
+interface Base { b: string }
+interface Sub extends Base { s: string }
+declare const sub: Sub;
+declare const store: { pair<T>(x: T, y: T): T };
+let a = store.pair(sub as Base, sub);
+a = { b: "" };
+`},
+		// The literal type widens without the assertion.
+		{Code: `
+declare function id<T>(x: T): T;
+let a = id("a" as "a");
+const t: "a" = a;
+`},
 	}, []rule_tester.InvalidTestCase{
+		// Another argument determines the type parameter.
+		{
+			Code: `
+declare function pick<V extends string>(x: V, all: readonly V[]): { v: V };
+pick("a" as "a" | "b", ["a", "b"] as const);
+`,
+			Output: []string{`
+declare function pick<V extends string>(x: V, all: readonly V[]): { v: V };
+pick("a", ["a", "b"] as const);
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "contextuallyUnnecessary", Line: 3}},
+		},
+		{
+			Code: `
+declare function pick<V extends string>(x: V, all: readonly V[]): { v: V };
+declare function register<V>(x: { v: V }): V;
+register(pick("a" as "a" | "b", ["a", "b"] as const));
+`,
+			Output: []string{`
+declare function pick<V extends string>(x: V, all: readonly V[]): { v: V };
+declare function register<V>(x: { v: V }): V;
+register(pick("a", ["a", "b"] as const));
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "contextuallyUnnecessary", Line: 4}},
+		},
+		{
+			Code: `
+class Choice<V extends string> {
+  v: V;
+  constructor(x: V, all: readonly V[]) {
+    this.v = x;
+  }
+}
+declare const all: readonly ("a" | "b")[];
+new Choice("a" as "a" | "b", all);
+`,
+			Output: []string{`
+class Choice<V extends string> {
+  v: V;
+  constructor(x: V, all: readonly V[]) {
+    this.v = x;
+  }
+}
+declare const all: readonly ("a" | "b")[];
+new Choice("a", all);
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "contextuallyUnnecessary", Line: 9}},
+		},
+		{
+			Code: `
+declare function pair<T>(x: T, y: T): T;
+declare const c: "a";
+pair("a" as "a", c);
+`,
+			Output: []string{`
+declare function pair<T>(x: T, y: T): T;
+declare const c: "a";
+pair("a", c);
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "contextuallyUnnecessary", Line: 4}},
+		},
+		// The return type depends on a different type parameter.
+		{
+			Code: `
+declare function second<T, U>(x: T, y: U): U;
+type Kind = { k: "a" | "b" };
+second({ k: "a" } as Kind, 1);
+`,
+			Output: []string{`
+declare function second<T, U>(x: T, y: U): U;
+type Kind = { k: "a" | "b" };
+second({ k: "a" }, 1);
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "contextuallyUnnecessary", Line: 4}},
+		},
 		// The parameter does not depend on inference.
 		{
 			Code: `
