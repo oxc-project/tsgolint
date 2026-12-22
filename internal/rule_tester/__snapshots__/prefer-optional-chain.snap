@@ -5590,3 +5590,49 @@ Message: Prefer using an optional chain expression instead, as it's more concise
      | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
    5 | 
 ---
+
+[TestPreferOptionalChainRule/invalid-626 - 1]
+Diagnostic 1: preferOptionalChain (6:1 - 6:28)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   5 | declare const p: Promise<T | null>;
+   6 | !(a ?? b).c || !(a ?? b).c.d;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   7 | 
+---
+
+[TestPreferOptionalChainRule/invalid-627 - 1]
+Diagnostic 1: preferOptionalChain (6:1 - 6:28)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   5 | declare const p: Promise<T | null>;
+   6 | !(a ?? b).c || !(a ?? b).c.o;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   7 | 
+---
+
+[TestPreferOptionalChainRule/invalid-628 - 1]
+Diagnostic 1: preferOptionalChain (6:1 - 6:26)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   5 | declare const p: Promise<T | null>;
+   6 | (a ?? b).c && (a ?? b).c.o;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~
+   7 | 
+  Suggestion 1: [optionalChainSuggest] Change to an optional chain.
+---
+
+[TestPreferOptionalChainRule/invalid-629 - 1]
+Diagnostic 1: preferOptionalChain (6:1 - 6:30)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   5 | declare const p: Promise<T | null>;
+   6 | !(a ?? b)!.c || !(a ?? b)!.c.d;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   7 | 
+---
+
+[TestPreferOptionalChainRule/invalid-630 - 1]
+Diagnostic 1: preferOptionalChain (6:1 - 6:32)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   5 | declare const p: Promise<T | null>;
+   6 | !(await p)!.c || !(await p)!.c.d;
+     | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   7 | 
+---
