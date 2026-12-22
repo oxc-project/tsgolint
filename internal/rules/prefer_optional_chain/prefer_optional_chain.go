@@ -7,6 +7,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/microsoft/TypeScript/tsc/shim/core"
+	"github.com/microsoft/TypeScript/tsc/shim/scanner"
 	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
@@ -3174,26 +3175,6 @@ func (processor *chainProcessor) generateAndChainFixAndReport(node *ast.Node, ch
 		return
 	}
 
-	if len(chain) > 1 {
-		var leadingTrivia strings.Builder
-		for i := 1; i < len(chain); i++ {
-			opNode := chain[i].node
-			if opNode != nil {
-				fullPos := opNode.Pos()
-				trimmedPos := processor.getNodeRange(opNode).Pos()
-				if fullPos < trimmedPos {
-					leadingTrivia.WriteString(processor.sourceText[fullPos:trimmedPos])
-				}
-			}
-		}
-		if leadingTrivia.Len() > 0 {
-			triviaStr := strings.TrimLeft(leadingTrivia.String(), " \t\n\r")
-			if triviaStr != "" {
-				newCode = triviaStr + newCode
-			}
-		}
-	}
-
 	if hasTrailingComparison {
 		var operandForComparison Operand
 		if hasComplementaryNullCheck || hasLooseStrictWithTrailingPlain {
@@ -3269,14 +3250,23 @@ func (processor *chainProcessor) generateAndChainFixAndReport(node *ast.Node, ch
 		}
 	}
 
+	firstReplacedNode := node
 	if effectiveChainStart == 0 && len(chain) == len(operandNodes) {
 		r := processor.getNodeRange(node)
 		replaceStart = r.Pos()
 		replaceEnd = r.End()
 	} else {
-		replaceStart = processor.getNodeRange(chain[effectiveChainStart].node).Pos()
+		firstReplacedNode = chain[effectiveChainStart].node
+		replaceStart = processor.getNodeRange(firstReplacedNode).Pos()
 		replaceEnd = processor.getNodeRange(chain[len(chain)-1].node).End()
 	}
+
+	mergedEnd := len(chain)
+	if hasComplementaryNullCheck || hasLooseStrictWithTrailingPlain {
+		// The last operand is copied together with the text before it.
+		mergedEnd--
+	}
+	newCode = processor.prependComments(newCode, chain[effectiveChainStart:mergedEnd], firstReplacedNode)
 
 	fixes := []rule.RuleFix{
 		rule.RuleFixReplaceRange(core.NewTextRange(replaceStart, replaceEnd), newCode),
@@ -3346,6 +3336,57 @@ func (processor *chainProcessor) generateAndChainFixAndReport(node *ast.Node, ch
 	}
 
 	processor.reportChainWithFixes(node, fixes, useSuggestion)
+}
+
+// commentsBetweenOperands returns the comments between the chain's operands, ready to
+// be put in front of the replacement.
+func (processor *chainProcessor) commentsBetweenOperands(chain []Operand) string {
+	var comments strings.Builder
+	for i := 1; i < len(chain); i++ {
+		pos := processor.getNodeRange(ast.SkipParentheses(chain[i-1].node)).End()
+		end := processor.getNodeRange(ast.SkipParentheses(chain[i].node)).Pos()
+		// Comments can be on either side of the operator and of parentheses.
+		for pos < end {
+			token := scanner.GetRangeOfTokenAtPosition(processor.ctx.SourceFile, pos)
+			for comment := range utils.GetCommentsInRange(processor.ctx.SourceFile, core.NewTextRange(pos, token.Pos())) {
+				comments.WriteString(processor.sourceText[comment.Pos():comment.End()])
+				if comment.Kind == ast.KindSingleLineCommentTrivia {
+					comments.WriteByte('\n')
+				} else {
+					comments.WriteByte(' ')
+				}
+			}
+			pos = token.End()
+		}
+	}
+	return comments.String()
+}
+
+// isLineBreakForbiddenBefore reports whether a line break in front of the node would end
+// the enclosing `return`, `throw` or `yield` early.
+func (processor *chainProcessor) isLineBreakForbiddenBefore(node *ast.Node) bool {
+	start := processor.getNodeRange(node).Pos()
+	for parent := node.Parent; parent != nil; parent = parent.Parent {
+		switch parent.Kind {
+		case ast.KindReturnStatement, ast.KindThrowStatement, ast.KindYieldExpression:
+			return true
+		}
+		if processor.getNodeRange(parent).Pos() != start {
+			return false
+		}
+	}
+	return false
+}
+
+// prependComments puts the comments between the chain's operands in front of the code
+// that replaces them. firstReplacedNode is the node the replacement starts at.
+func (processor *chainProcessor) prependComments(newCode string, chain []Operand, firstReplacedNode *ast.Node) string {
+	comments := processor.commentsBetweenOperands(chain)
+	newCode = comments + newCode
+	if strings.ContainsAny(comments, "\r\n") && processor.isLineBreakForbiddenBefore(firstReplacedNode) {
+		return "(" + newCode + ")"
+	}
+	return newCode
 }
 
 func (processor *chainProcessor) generateOrChainFixAndReport(node *ast.Node, chain []Operand, operandNodes []*ast.Node) {
@@ -3480,14 +3521,18 @@ func (processor *chainProcessor) generateOrChainFixAndReport(node *ast.Node, cha
 	}
 
 	var replaceStart, replaceEnd int
+	firstReplacedNode := node
 	if len(chain) == len(operandNodes) {
 		r := processor.getNodeRange(node)
 		replaceStart = r.Pos()
 		replaceEnd = r.End()
 	} else {
+		firstReplacedNode = chain[0].node
 		replaceStart = processor.getNodeRange(chain[0].node).Pos()
 		replaceEnd = processor.getNodeRange(chain[len(chain)-1].node).End()
 	}
+
+	newCode = processor.prependComments(newCode, chainForOptional, firstReplacedNode)
 
 	fixes := []rule.RuleFix{
 		rule.RuleFixReplaceRange(core.NewTextRange(replaceStart, replaceEnd), newCode),

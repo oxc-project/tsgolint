@@ -4720,5 +4720,235 @@ declare const region: string;
 		},
 	)
 
+	invalidCases = append(invalidCases,
+		rule_tester.InvalidTestCase{
+			Code: `
+declare const y: { p: boolean; o: { r: 1 } } | null;
+declare const foo: { bar?: { baz?: string } } | undefined;
+!y || /* keep me */ !y.p;
+`,
+			Output: []string{`
+declare const y: { p: boolean; o: { r: 1 } } | null;
+declare const foo: { bar?: { baz?: string } } | undefined;
+/* keep me */ !y?.p;
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		},
+		rule_tester.InvalidTestCase{
+			Code: `
+declare const y: { p: boolean; o: { r: 1 } } | null;
+declare const foo: { bar?: { baz?: string } } | undefined;
+!y // keep me
+  || !y.o;
+`,
+			Output: []string{`
+declare const y: { p: boolean; o: { r: 1 } } | null;
+declare const foo: { bar?: { baz?: string } } | undefined;
+// keep me
+!y?.o;
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		},
+		rule_tester.InvalidTestCase{
+			Code: `
+declare const y: { p: boolean; o: { r: 1 } } | null;
+declare const foo: { bar?: { baz?: string } } | undefined;
+(!y /* a */) /* b */ || (/* c */ !y.o);
+`,
+			Output: []string{`
+declare const y: { p: boolean; o: { r: 1 } } | null;
+declare const foo: { bar?: { baz?: string } } | undefined;
+/* a */ /* b */ /* c */ !y?.o;
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		},
+		rule_tester.InvalidTestCase{
+			Code: `
+declare const y: { p: boolean; o: { r: 1 } } | null;
+declare const foo: { bar?: { baz?: string } } | undefined;
+foo == null || /* a */ foo.bar == null || /* b */ foo.bar.baz;
+`,
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "preferOptionalChain",
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{{
+					MessageId: "optionalChainSuggest",
+					Output: `
+declare const y: { p: boolean; o: { r: 1 } } | null;
+declare const foo: { bar?: { baz?: string } } | undefined;
+/* a */ foo?.bar == null || /* b */ foo.bar.baz;
+`,
+				}},
+			}},
+		},
+		rule_tester.InvalidTestCase{
+			Code: `
+declare const y: { p: boolean; o: { r: 1 } } | null;
+declare const foo: { bar?: { baz?: string } } | undefined;
+function f() {
+  return !y // keep me
+    || !y.o;
+}
+`,
+			Output: []string{`
+declare const y: { p: boolean; o: { r: 1 } } | null;
+declare const foo: { bar?: { baz?: string } } | undefined;
+function f() {
+  return (// keep me
+!y?.o);
+}
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		},
+		rule_tester.InvalidTestCase{
+			Code: `
+declare const y: { p: boolean; o: { r: 1 } } | null;
+declare const foo: { bar?: { baz?: string } } | undefined;
+function f() {
+  return (!foo // keep me
+    || !foo.bar) || !foo.bar.baz ? 1 : 2;
+}
+`,
+			Output: []string{`
+declare const y: { p: boolean; o: { r: 1 } } | null;
+declare const foo: { bar?: { baz?: string } } | undefined;
+function f() {
+  return (// keep me
+!foo?.bar?.baz) ? 1 : 2;
+}
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		},
+		rule_tester.InvalidTestCase{
+			Code: `
+declare const y: { p: boolean; o: { r: 1 } } | null;
+declare const foo: { bar?: { baz?: string } } | undefined;
+function f() {
+  return !y || /* keep me */ !y.o;
+}
+`,
+			Output: []string{`
+declare const y: { p: boolean; o: { r: 1 } } | null;
+declare const foo: { bar?: { baz?: string } } | undefined;
+function f() {
+  return /* keep me */ !y?.o;
+}
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		},
+	)
+
+	invalidCases = append(invalidCases,
+		rule_tester.InvalidTestCase{
+			Code: `
+declare const y: { o: { r: 1 } } | null;
+declare const foo: { bar?: { baz?: { buzz: string } | null } | null } | undefined;
+(y /* a */) /* b */ && (/* c */ y.o);
+`,
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "preferOptionalChain",
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{{
+					MessageId: "optionalChainSuggest",
+					Output: `
+declare const y: { o: { r: 1 } } | null;
+declare const foo: { bar?: { baz?: { buzz: string } | null } | null } | undefined;
+/* a */ /* b */ /* c */ y?.o;
+`,
+				}},
+			}},
+		},
+		rule_tester.InvalidTestCase{
+			Code: `
+declare const y: { o: { r: 1 } } | null;
+declare const foo: { bar?: { baz?: { buzz: string } | null } | null } | undefined;
+function f() {
+  return y && // keep me
+    y.o;
+}
+`,
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "preferOptionalChain",
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{{
+					MessageId: "optionalChainSuggest",
+					Output: `
+declare const y: { o: { r: 1 } } | null;
+declare const foo: { bar?: { baz?: { buzz: string } | null } | null } | undefined;
+function f() {
+  return (// keep me
+y?.o);
+}
+`,
+				}},
+			}},
+		},
+		rule_tester.InvalidTestCase{
+			Code: `
+declare const y: { o: { r: 1 } } | null;
+declare const foo: { bar?: { baz?: { buzz: string } | null } | null } | undefined;
+function f() {
+  throw y // keep me
+    && y.o;
+}
+`,
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "preferOptionalChain",
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{{
+					MessageId: "optionalChainSuggest",
+					Output: `
+declare const y: { o: { r: 1 } } | null;
+declare const foo: { bar?: { baz?: { buzz: string } | null } | null } | undefined;
+function f() {
+  throw (// keep me
+y?.o);
+}
+`,
+				}},
+			}},
+		},
+		rule_tester.InvalidTestCase{
+			Code: `
+declare const y: { o: { r: 1 } } | null;
+declare const foo: { bar?: { baz?: { buzz: string } | null } | null } | undefined;
+foo != null && /* a */ foo.bar !== null && /* b */ foo.bar !== undefined;
+`,
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "preferOptionalChain",
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{{
+					MessageId: "optionalChainSuggest",
+					Output: `
+declare const y: { o: { r: 1 } } | null;
+declare const foo: { bar?: { baz?: { buzz: string } | null } | null } | undefined;
+/* a */ foo?.bar !== null && /* b */ foo.bar !== undefined;
+`,
+				}},
+			}},
+		},
+		rule_tester.InvalidTestCase{
+			Code: `
+declare const y: { o: { r: 1 } } | null;
+declare const foo: { bar?: { baz?: { buzz: string } | null } | null } | undefined;
+foo && /* a */ foo.bar != null && /* b */ foo.bar.baz !== undefined && /* c */ foo.bar.baz!.buzz;
+`,
+			Output: []string{`
+declare const y: { o: { r: 1 } } | null;
+declare const foo: { bar?: { baz?: { buzz: string } | null } | null } | undefined;
+/* a */ /* b */ foo?.bar?.baz !== undefined && /* c */ foo.bar.baz!.buzz;
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		},
+		rule_tester.InvalidTestCase{
+			Code: `
+declare const y: { o: { r: 1 } } | null;
+declare const foo: { bar?: { baz?: { buzz: string } | null } | null } | undefined;
+foo && /* a */ null != foo.bar;
+`,
+			Output: []string{`
+declare const y: { o: { r: 1 } } | null;
+declare const foo: { bar?: { baz?: { buzz: string } | null } | null } | undefined;
+/* a */ null != foo?.bar;
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		},
+	)
+
 	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.json", t, &PreferOptionalChainRule, validCases, invalidCases)
 }
