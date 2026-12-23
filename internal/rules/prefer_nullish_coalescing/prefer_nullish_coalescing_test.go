@@ -431,6 +431,12 @@ a ? a : b;
 declare const a: unknown;
 const b = a || 'bar';
       `, Options: rule_tester.OptionsFromJSON[PreferNullishCoalescingOptions](`{"ignorePrimitives": { "bigint": true, "boolean": false, "number": false, "string": false }}`)},
+		{Code: `<T>(x: T | undefined, f: T) => x === undefined ? f : x;`},
+		{Code: `<T>(x: T | null, f: T) => x === null ? f : x;`},
+		{Code: `<T extends object | null>(x: T | undefined, f: T) => x === undefined ? f : x;`},
+		{Code: `<T extends object | undefined>(x: T | null, f: T) => x === null ? f : x;`},
+		{Code: `<T>(x: NoInfer<T> | undefined, f: T) => x === undefined ? f : x;`},
+		{Code: `function fill<T>(x: T | undefined, f: T) { if (x === undefined) { x = f; } }`},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code: `this != undefined ? this : y;`,
@@ -3051,6 +3057,20 @@ export const result = (value ?? (fallback && alternate)) || finalFallback;
       `),
 				},
 			},
+		},
+		{
+			Code: `<T extends object>(x: T | undefined, f: T) => x === undefined ? f : x;`,
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId:   "preferNullishOverTernary",
+				Suggestions: nullishSuggestion(`<T extends object>(x: T | undefined, f: T) => x ?? f;`),
+			}},
+		},
+		{
+			Code: `<T>(x: T | undefined, f: T) => x == undefined ? f : x;`,
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId:   "preferNullishOverTernary",
+				Suggestions: nullishSuggestion(`<T>(x: T | undefined, f: T) => x ?? f;`),
+			}},
 		},
 	})
 }

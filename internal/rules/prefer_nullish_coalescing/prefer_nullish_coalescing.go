@@ -439,36 +439,25 @@ var PreferNullishCoalescingRule = rule.Rule{
 			}
 
 			t := ctx.TypeChecker.GetTypeAtLocation(targetNode)
-			flags := checker.Type_flags(t)
-
-			// Skip if the type is any or unknown
-			if flags&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 {
-				return true
+			// A strict check must exclude the other nullish value, including
+			// values allowed by a type parameter's constraint.
+			unchecked := checker.TypeFlagsNull
+			if hasNullCheck {
+				unchecked = checker.TypeFlagsUndefined
 			}
-
-			// Check for null/undefined in union parts
-			hasNullType := false
-			hasUndefinedType := false
-			for _, part := range utils.UnionTypeParts(t) {
-				partFlags := checker.Type_flags(part)
-				if partFlags&checker.TypeFlagsNull != 0 {
-					hasNullType = true
+			unsafeFlags := unchecked | checker.TypeFlagsAny | checker.TypeFlagsUnknown
+			return utils.SomeUnionTypePart(t, func(part *checker.Type) bool {
+				// NoInfer<T> is represented as a substitution type.
+				if utils.IsTypeFlagSet(part, checker.TypeFlagsTypeParameter|checker.TypeFlagsSubstitution) {
+					part = checker.Checker_getBaseConstraintOfType(ctx.TypeChecker, part)
+					if part == nil {
+						return true
+					}
 				}
-				if partFlags&checker.TypeFlagsUndefined != 0 {
-					hasUndefinedType = true
-				}
-			}
-
-			// If checking for undefined but type includes null, skip (incomplete nullish check)
-			if hasUndefinedCheck && hasNullType {
-				return true
-			}
-			// If checking for null but type includes undefined, skip (incomplete nullish check)
-			if hasNullCheck && hasUndefinedType {
-				return true
-			}
-
-			return false
+				return utils.SomeUnionTypePart(part, func(member *checker.Type) bool {
+					return utils.IsTypeFlagSet(member, unsafeFlags)
+				})
+			})
 		}
 
 		// isMixedLogicalExpression checks if node is part of a mixed logical expression (with &&)
