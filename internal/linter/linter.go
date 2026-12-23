@@ -125,6 +125,13 @@ func RunLinter(options RunLinterOptions) error {
 			}
 		}
 
+		// TypeScript loads the source of a referenced project in place of its declaration output. Skip the output, because the source is linted in its own project.
+		for path, f := range fileSet {
+			if tspath.IsDeclarationFileName(f) && program.GetParseFileRedirect(directory.ResolveFile(f)) != "" {
+				delete(fileSet, path)
+			}
+		}
+
 		if len(fileSet) > 0 {
 			var unmatchedFiles []string
 			for _, fileName := range fileSet {
