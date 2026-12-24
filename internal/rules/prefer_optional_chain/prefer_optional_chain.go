@@ -2461,17 +2461,35 @@ func (processor *chainProcessor) validateOrChainNullishChecks(chain []Operand) [
 		return nil
 	}
 
-	// `!foo?.bar` is true when foo is undefined, but also short-circuits
-	// on null, which `typeof foo === 'undefined'` leaves unguarded.
 	if len(chain) == 2 && chain[0].typ == OperandTypeTypeofCheck && chain[1].typ == OperandTypeNot {
-		base := chain[0].comparedExpr
-		tc := processor.ctx.TypeChecker
-		// Avoid losing comments or required parentheses in the OR fixer.
-		text := processor.sourceText[processor.getNodeRange(chain[0].node).Pos():chain[1].node.End()]
-		if ast.IsIdentifier(getBaseIdentifier(base)) && !strings.Contains(text, "//") && !strings.Contains(text, "/*") &&
-			!checker.Checker_hasTypeFacts(tc, tc.GetTypeAtLocation(base), checker.TypeFactsEQNull) {
-			return chain
+		guard, access := chain[0], chain[1]
+		// Limit the guard to names like foo or obj.foo. A computed key can
+		// have side effects, and a non-null assertion can hide null.
+		if !ast.IsEntityNameExpression(ast.SkipParentheses(guard.comparedExpr)) {
+			return nil
 		}
+		// Don't replace across parentheses in `guard || (!foo.bar || other)`.
+		if guard.node.Parent != access.node.Parent {
+			return nil
+		}
+		text := processor.getNodeText(guard.node.Parent)
+		if strings.Contains(text, "//") || strings.Contains(text, "/*") {
+			return nil
+		}
+		// The fixer drops grouping around optional chains and `!` after calls.
+		parts := processor.flattenForFix(access.comparedExpr)
+		for _, part := range parts[:len(parts)-1] {
+			if part.optional || part.isCall {
+				return nil
+			}
+		}
+		// `!foo?.bar` is true when foo is undefined, but also short-circuits
+		// on null, which `typeof foo === 'undefined'` leaves unguarded.
+		tc := processor.ctx.TypeChecker
+		if checker.Checker_hasTypeFacts(tc, tc.GetTypeAtLocation(guard.comparedExpr), checker.TypeFactsEQNull) {
+			return nil
+		}
+		return chain
 	}
 
 	// When the first operand is a nullish guard (typeof check, === null, === undefined, == null),

@@ -1058,6 +1058,11 @@ func TestPreferOptionalChainRule(t *testing.T) {
 		{Code: `typeof window === 'undefined' || !window.document;`},
 		{Code: `declare const foo: { bar: string } | undefined; typeof foo === 'undefined' || /* keep */ !foo.bar;`},
 		{Code: `declare const a: { x?: string } | null, b: { x?: string }; typeof (a ?? b).x === 'undefined' || !(a ?? b).x.length;`},
+		{Code: `declare const foo: { bar: string } | undefined; typeof foo === 'undefined' || (!foo.bar || true);`},
+		{Code: `declare const foo: { child?: { name: string } } | undefined; typeof foo === 'undefined' || !(foo.child?.name)!.length;`},
+		{Code: `declare const foo: { get(): string | undefined } | undefined; typeof foo === 'undefined' || !foo.get()!.length;`},
+		{Code: `declare const foo: { bar: string } | null | undefined; typeof foo! === 'undefined' || !foo!.bar;`},
+		{Code: `declare const xs: ({ x: number } | undefined)[]; declare function next(): number; typeof xs[next()] === 'undefined' || !xs[next()]!.x;`},
 		{Code: `
 			declare const foo: any;
 			foo === undefined || !foo.isTruthy();
