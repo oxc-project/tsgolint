@@ -2461,6 +2461,19 @@ func (processor *chainProcessor) validateOrChainNullishChecks(chain []Operand) [
 		return nil
 	}
 
+	// `!foo?.bar` is true when foo is undefined, but also short-circuits
+	// on null, which `typeof foo === 'undefined'` leaves unguarded.
+	if len(chain) == 2 && chain[0].typ == OperandTypeTypeofCheck && chain[1].typ == OperandTypeNot {
+		base := chain[0].comparedExpr
+		tc := processor.ctx.TypeChecker
+		// Avoid losing comments or required parentheses in the OR fixer.
+		text := processor.sourceText[processor.getNodeRange(chain[0].node).Pos():chain[1].node.End()]
+		if ast.IsIdentifier(getBaseIdentifier(base)) && !strings.Contains(text, "//") && !strings.Contains(text, "/*") &&
+			!checker.Checker_hasTypeFacts(tc, tc.GetTypeAtLocation(base), checker.TypeFactsEQNull) {
+			return chain
+		}
+	}
+
 	// When the first operand is a nullish guard (typeof check, === null, === undefined, == null),
 	// validate that all subsequent operands have safe comparisons for optional chaining.
 	// For example, `typeof foo === 'undefined' || foo.size === 0` should NOT

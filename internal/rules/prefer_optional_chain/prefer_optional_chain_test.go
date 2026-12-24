@@ -1053,6 +1053,11 @@ func TestPreferOptionalChainRule(t *testing.T) {
 		{Code: `declare const foo: [string, unknown[]][] | undefined; typeof foo === 'undefined' || foo.length === 0;`},
 		{Code: `declare const foo: boolean; declare const bar: { value: string | null }; foo || bar.value === 'Invalid DateTime' || bar.value === null;`},
 		{Code: `declare const foo: { bar: string } | undefined; typeof foo === 'undefined' || foo.bar;`},
+		{Code: `declare const foo: { bar: string } | null | undefined; typeof foo === 'undefined' || !foo!.bar;`},
+		{Code: `declare const foo: any; typeof foo === 'undefined' || !foo.bar;`},
+		{Code: `typeof window === 'undefined' || !window.document;`},
+		{Code: `declare const foo: { bar: string } | undefined; typeof foo === 'undefined' || /* keep */ !foo.bar;`},
+		{Code: `declare const a: { x?: string } | null, b: { x?: string }; typeof (a ?? b).x === 'undefined' || !(a ?? b).x.length;`},
 		{Code: `
 			declare const foo: any;
 			foo === undefined || !foo.isTruthy();
@@ -4716,6 +4721,16 @@ declare const addr: { region?: string | null };
 declare const region: string;
 !addr.region?.toLowerCase().includes(region);
 `},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		},
+		rule_tester.InvalidTestCase{
+			Code:   `declare const foo: { bar: string } | undefined; typeof foo === 'undefined' || !foo.bar;`,
+			Output: []string{`declare const foo: { bar: string } | undefined; !foo?.bar;`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		},
+		rule_tester.InvalidTestCase{
+			Code:   `declare const o: { x?: { flag?: boolean } }; 'undefined' == typeof o.x || !o.x.flag;`,
+			Output: []string{`declare const o: { x?: { flag?: boolean } }; !o.x?.flag;`},
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
 		},
 	)
