@@ -7,6 +7,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/microsoft/TypeScript/tsc/shim/core"
+	"github.com/microsoft/TypeScript/tsc/shim/scanner"
 	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
@@ -3348,6 +3349,46 @@ func (processor *chainProcessor) generateAndChainFixAndReport(node *ast.Node, ch
 	processor.reportChainWithFixes(node, fixes, useSuggestion)
 }
 
+// commentsBetweenOperands returns the comments between the chain's operands, ready to
+// be put in front of the replacement.
+func (processor *chainProcessor) commentsBetweenOperands(chain []Operand) string {
+	var comments strings.Builder
+	for i := 1; i < len(chain); i++ {
+		pos := processor.getNodeRange(ast.SkipParentheses(chain[i-1].node)).End()
+		end := processor.getNodeRange(ast.SkipParentheses(chain[i].node)).Pos()
+		// Comments can be on either side of the operator and of parentheses.
+		for pos < end {
+			token := scanner.GetRangeOfTokenAtPosition(processor.ctx.SourceFile, pos)
+			for comment := range utils.GetCommentsInRange(processor.ctx.SourceFile, core.NewTextRange(pos, token.Pos())) {
+				comments.WriteString(processor.sourceText[comment.Pos():comment.End()])
+				if comment.Kind == ast.KindSingleLineCommentTrivia {
+					comments.WriteByte('\n')
+				} else {
+					comments.WriteByte(' ')
+				}
+			}
+			pos = token.End()
+		}
+	}
+	return comments.String()
+}
+
+// isLineBreakForbiddenBefore reports whether a line break in front of the node would end
+// the enclosing `return`, `throw` or `yield` early.
+func (processor *chainProcessor) isLineBreakForbiddenBefore(node *ast.Node) bool {
+	start := processor.getNodeRange(node).Pos()
+	for parent := node.Parent; parent != nil; parent = parent.Parent {
+		switch parent.Kind {
+		case ast.KindReturnStatement, ast.KindThrowStatement, ast.KindYieldExpression:
+			return true
+		}
+		if processor.getNodeRange(parent).Pos() != start {
+			return false
+		}
+	}
+	return false
+}
+
 func (processor *chainProcessor) generateOrChainFixAndReport(node *ast.Node, chain []Operand, operandNodes []*ast.Node) {
 	hasTrailingComparison := false
 	if len(chain) > 0 {
@@ -3480,13 +3521,22 @@ func (processor *chainProcessor) generateOrChainFixAndReport(node *ast.Node, cha
 	}
 
 	var replaceStart, replaceEnd int
+	firstReplacedNode := node
 	if len(chain) == len(operandNodes) {
 		r := processor.getNodeRange(node)
 		replaceStart = r.Pos()
 		replaceEnd = r.End()
 	} else {
+		firstReplacedNode = chain[0].node
 		replaceStart = processor.getNodeRange(chain[0].node).Pos()
 		replaceEnd = processor.getNodeRange(chain[len(chain)-1].node).End()
+	}
+
+	if comments := processor.commentsBetweenOperands(chainForOptional); comments != "" {
+		newCode = comments + newCode
+		if strings.ContainsAny(comments, "\r\n") && processor.isLineBreakForbiddenBefore(firstReplacedNode) {
+			newCode = "(" + newCode + ")"
+		}
 	}
 
 	fixes := []rule.RuleFix{
