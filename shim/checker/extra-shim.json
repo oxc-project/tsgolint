@@ -59,7 +59,10 @@
       "getApplicableIndexInfoForName",
       "isReadonlySymbol",
       "getContextFreeTypeOfExpression",
-      "isGenericMappedType"
+      "isGenericMappedType",
+      "inferSignatureInstantiationForOverloadFailure",
+      "pushContextualType",
+      "popContextualType"
     ]
   },
   "ExtraFields": {

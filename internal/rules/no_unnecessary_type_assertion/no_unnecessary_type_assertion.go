@@ -910,6 +910,192 @@ var NoUnnecessaryTypeAssertionRule = rule.Rule{
 					ast.IsSatisfiesExpression(parent))
 		}
 
+		// The contextual type can itself be inferred from the assertion. The receiver then accepts
+		// the original type only because the assertion is there, and removing it changes the
+		// inferred type. Follow the asserted value outwards to the place that infers from it.
+		isReceiverInferredFromAssertion := func(node *ast.Node, castType *checker.Type) bool {
+			returnStep := func(t *checker.Type) *checker.Type {
+				signatures := utils.GetCallSignatures(ctx.TypeChecker, checker.Checker_GetNonNullableType(ctx.TypeChecker, t))
+				if len(signatures) != 1 {
+					return nil
+				}
+				return checker.Checker_getReturnTypeOfSignature(ctx.TypeChecker, signatures[0])
+			}
+			propertyStep := func(property *ast.Node) func(t *checker.Type) *checker.Type {
+				return func(t *checker.Type) *checker.Type {
+					return getPropertyTypeSharedByEveryMember(t, property)
+				}
+			}
+			// Steps from the receiver's type to the type at the assertion, innermost first.
+			var steps []func(t *checker.Type) *checker.Type
+
+			child := node
+			for {
+				parent := parentThroughParens(child)
+				if parent == nil {
+					return false
+				}
+				switch parent.Kind {
+				case ast.KindConditionalExpression:
+					if ast.SkipParentheses(parent.AsConditionalExpression().Condition) == child {
+						return false
+					}
+					child = parent
+				case ast.KindBinaryExpression:
+					if !ast.IsLogicalExpression(parent) {
+						return false
+					}
+					child = parent
+				case ast.KindArrayLiteralExpression:
+					// Compare the whole array type instead of tracking element positions.
+					steps = nil
+					child = parent
+				case ast.KindPropertyAssignment:
+					steps = append(steps, propertyStep(parent))
+					child = parent.Parent
+				case ast.KindArrowFunction, ast.KindReturnStatement:
+					function := parent
+					if ast.IsReturnStatement(parent) {
+						function = ast.GetContainingFunction(parent)
+					}
+					if function == nil || function.Type() != nil {
+						return false
+					}
+					steps = append(steps, returnStep)
+					switch {
+					case ast.IsFunctionExpressionOrArrowFunction(function):
+						child = function
+					case ast.IsMethodDeclaration(function) && ast.IsObjectLiteralExpression(function.Parent):
+						steps = append(steps, propertyStep(function))
+						child = function.Parent
+					default:
+						return false
+					}
+				case ast.KindVariableDeclaration, ast.KindParameter:
+					// The names in a binding pattern take their types from the initializer.
+					return parent.Type() == nil && ast.IsBindingPattern(parent.Name())
+				case ast.KindCallExpression, ast.KindNewExpression:
+					isArgument, index := isArgumentToParentCallOrNew(child)
+					if !isArgument || parent.TypeArguments() != nil {
+						return false
+					}
+					signature := checker.Checker_getResolvedSignature(ctx.TypeChecker, parent, nil, checker.CheckModeNormal)
+					if signature == nil || signature.Target() == nil || !hasTypeParams(signature.Target()) {
+						return false
+					}
+					// A type that mentions no inferred type parameter is shared by the generic
+					// signature and its instantiation. Require the result to depend on inference
+					// too: otherwise the inferred type is not visible outside of the call.
+					generic := signature.Target()
+					if checker.Checker_getReturnTypeOfSignature(ctx.TypeChecker, generic) ==
+						checker.Checker_getReturnTypeOfSignature(ctx.TypeChecker, signature) {
+						return false
+					}
+					genericType := ctx.TypeChecker.GetTypeAtPosition(generic, index)
+					inferredType := ctx.TypeChecker.GetTypeAtPosition(signature, index)
+					for _, step := range slices.Backward(steps) {
+						if genericType == inferredType {
+							return false
+						}
+						if utils.SomeUnionTypePart(genericType, func(part *checker.Type) bool {
+							return utils.IsTypeFlagSet(part, checker.TypeFlagsInstantiable) || utils.IsIntersectionType(part)
+						}) {
+							return true
+						}
+						genericType, inferredType = step(genericType), step(inferredType)
+						if genericType == nil || inferredType == nil {
+							return true
+						}
+					}
+					// Nothing is inferred from an assertion that matches fixed members of a union.
+					matchesFixedMembers := !slices.ContainsFunc(utils.UnionTypeParts(castType), func(castPart *checker.Type) bool {
+						return !utils.SomeUnionTypePart(genericType, func(part *checker.Type) bool {
+							return checker.Checker_isTypeIdenticalTo(ctx.TypeChecker, part, castPart)
+						})
+					})
+					return genericType != inferredType && !matchesFixedMembers
+				default:
+					return false
+				}
+			}
+		}
+
+		// Compares the asserted type with the type that would be inferred without the assertion.
+		wouldInferDifferentType := func(node *ast.Node, castType *checker.Type) bool {
+			originalType := checker.Checker_getContextFreeTypeOfExpression(ctx.TypeChecker, ast.SkipParentheses(node.Expression()))
+			return originalType == nil ||
+				!checker.Checker_isTypeIdenticalTo(ctx.TypeChecker, ctx.TypeChecker.GetWidenedLiteralType(originalType), castType)
+		}
+
+		// Reports whether a call infers the same types with and without the assertion, for example
+		// because another argument determines the type parameter. Infers the call again with the
+		// argument as written, without the argument, and with the original expression in its place.
+		// If anything could still depend on the assertion, returns false.
+		callInfersSameTypesWithoutAssertion := func(node *ast.Node) bool {
+			isArgument, index := isArgumentToParentCallOrNew(node)
+			if !isArgument {
+				return false
+			}
+			call := parentThroughParens(node)
+			arguments := call.Arguments()
+			signature := checker.Checker_getResolvedSignature(ctx.TypeChecker, call, nil, checker.CheckModeNormal)
+			generic := signature.Target()
+
+			// The checker caches the types of nested calls and functions, and those can already
+			// be inferred from the assertion.
+			var canCacheInference func(node *ast.Node) bool
+			canCacheInference = func(node *ast.Node) bool {
+				return ast.IsCallLikeExpression(node) || ast.IsFunctionLike(node) || node.ForEachChild(canCacheInference)
+			}
+			for i, argument := range arguments {
+				if ast.IsSpreadElement(argument) {
+					return false
+				}
+				dependsOnInference := ctx.TypeChecker.GetTypeAtPosition(generic, i) != ctx.TypeChecker.GetTypeAtPosition(signature, i)
+				if dependsOnInference && canCacheInference(argument) {
+					return false
+				}
+			}
+
+			infer := func(argument *ast.Node) *checker.Signature {
+				replaced := slices.Clone(arguments)
+				replaced[index] = argument
+				// The contextual type of the call can be inferred from the assertion too.
+				checker.Checker_pushContextualType(ctx.TypeChecker, call, nil, false)
+				defer checker.Checker_popContextualType(ctx.TypeChecker)
+				return checker.Checker_inferSignatureInstantiationForOverloadFailure(ctx.TypeChecker, call, generic.TypeParameters(), generic, replaced, checker.CheckModeNormal)
+			}
+			isSame := func(a, b *checker.Type) bool {
+				return checker.Checker_isTypeIdenticalTo(ctx.TypeChecker, a, b)
+			}
+			infersSame := func(a, b *checker.Signature) bool {
+				if !isSame(checker.Checker_getReturnTypeOfSignature(ctx.TypeChecker, a), checker.Checker_getReturnTypeOfSignature(ctx.TypeChecker, b)) {
+					return false
+				}
+				// The other arguments can take their types from the parameters.
+				for i := range arguments {
+					if i != index && !isSame(ctx.TypeChecker.GetTypeAtPosition(a, i), ctx.TypeChecker.GetTypeAtPosition(b, i)) {
+						return false
+					}
+				}
+				return true
+			}
+
+			omitted := ast.NewNodeFactory(ast.NodeFactoryHooks{}).NewOmittedExpression()
+			withoutArgument := infer(omitted)
+			return infersSame(infer(arguments[index]), withoutArgument) &&
+				infersSame(infer(node.Expression()), withoutArgument) &&
+				// The fix can also remove both assertions of a double assertion.
+				infersSame(infer(getOriginalExpression(node)), withoutArgument)
+		}
+
+		// Whether removing the assertion can change a type that is inferred from it.
+		determinesInferredType := func(node *ast.Node, castType *checker.Type) bool {
+			return isReceiverInferredFromAssertion(node, castType) &&
+				(isTypeAny(castType) || wouldInferDifferentType(node, castType)) &&
+				!callInfersSameTypesWithoutAssertion(node)
+		}
+
 		shouldSkipContextualTypeFallback := func(node *ast.Node, castIsAny bool, uncastType, castType *checker.Type) bool {
 			parent := parentThroughParens(node)
 			// An assignment can narrow the receiver for subsequent statements.
@@ -920,7 +1106,8 @@ var NoUnnecessaryTypeAssertionRule = rule.Rule{
 			if castIsAny {
 				return (parent != nil && ast.IsLogicalExpression(parent)) ||
 					isInGenericContext(node) ||
-					isPropertyInProblematicContext(node)
+					isPropertyInProblematicContext(node) ||
+					determinesInferredType(node, castType)
 			}
 
 			// Interpolated templates can widen to string even when the context accepts them.
@@ -937,7 +1124,8 @@ var NoUnnecessaryTypeAssertionRule = rule.Rule{
 				isPropertyInInferredCallbackReturn(node) ||
 				isAssignmentInNonStatementContext(node) ||
 				isRightHandSideOfLogicalAssignment(node) ||
-				isArgumentToOverloadedFunction(node) {
+				isArgumentToOverloadedFunction(node) ||
+				determinesInferredType(node, castType) {
 				return true
 			}
 
