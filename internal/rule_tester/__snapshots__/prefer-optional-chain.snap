@@ -5590,3 +5590,17 @@ Message: Prefer using an optional chain expression instead, as it's more concise
      | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
    5 | 
 ---
+
+[TestPreferOptionalChainRule/invalid-626 - 1]
+Diagnostic 1: preferOptionalChain (1:49 - 1:86)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const foo: { bar: string } | undefined; typeof foo === 'undefined' || !foo.bar;
+     |                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
+
+[TestPreferOptionalChainRule/invalid-627 - 1]
+Diagnostic 1: preferOptionalChain (1:46 - 1:83)
+Message: Prefer using an optional chain expression instead, as it's more concise and easier to read.
+   1 | declare const o: { x?: { flag?: boolean } }; 'undefined' == typeof o.x || !o.x.flag;
+     |                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---
