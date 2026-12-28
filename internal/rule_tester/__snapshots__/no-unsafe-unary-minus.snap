@@ -61,3 +61,24 @@ Message: Argument of unary negation should be assignable to number | bigint but 
    1 | <T,>(t: T) => -t;
      |               ~~
 ---
+
+[TestNoUnsafeUnaryMinusRule/invalid-9 - 1]
+Diagnostic 1: unaryMinus (1:47 - 1:48)
+Message: Argument of unary negation should be assignable to number | bigint but is string & { readonly __brand: "Name"; } instead.
+   1 | (a: string & { readonly __brand: 'Name' }) => -a;
+     |                                               ~~
+---
+
+[TestNoUnsafeUnaryMinusRule/invalid-10 - 1]
+Diagnostic 1: unaryMinus (1:39 - 1:40)
+Message: Argument of unary negation should be assignable to number | bigint but is { x: number; } & { y: number; } instead.
+   1 | (a: { x: number } & { y: number }) => -a;
+     |                                       ~~
+---
+
+[TestNoUnsafeUnaryMinusRule/invalid-11 - 1]
+Diagnostic 1: unaryMinus (1:55 - 1:56)
+Message: Argument of unary negation should be assignable to number | bigint but is string instead.
+   1 | (a: (number & { readonly __brand: 'A' }) | string) => -a;
+     |                                                       ~~
+---

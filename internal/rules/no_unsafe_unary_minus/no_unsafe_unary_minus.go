@@ -16,6 +16,21 @@ func buildUnaryMinusMessage(t string) rule.RuleMessage {
 	}
 }
 
+func isSafeUnaryMinusType(t *checker.Type) bool {
+	if utils.IsTypeFlagSet(t, checker.TypeFlagsAny|checker.TypeFlagsNever|checker.TypeFlagsBigIntLike|checker.TypeFlagsNumberLike) {
+		return true
+	}
+	// Branded numbers and bigints are intersections, but they are still numeric values.
+	if utils.IsIntersectionType(t) {
+		for _, part := range t.Types() {
+			if utils.IsTypeFlagSet(part, checker.TypeFlagsBigIntLike|checker.TypeFlagsNumberLike) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 var NoUnsafeUnaryMinusRule = rule.Rule{
 	Name: "no-unsafe-unary-minus",
 	Run: func(ctx rule.RuleContext, options any) rule.RuleListeners {
@@ -35,7 +50,7 @@ var NoUnsafeUnaryMinusRule = rule.Rule{
 				argType := utils.GetConstrainedTypeAtLocation(ctx.TypeChecker, expr.Operand)
 
 				for _, t := range utils.UnionTypeParts(argType) {
-					if !utils.IsTypeFlagSet(t, checker.TypeFlagsAny|checker.TypeFlagsNever|checker.TypeFlagsBigIntLike|checker.TypeFlagsNumberLike) {
+					if !isSafeUnaryMinusType(t) {
 						ctx.ReportNode(node, buildUnaryMinusMessage(ctx.TypeChecker.TypeToString(t)))
 						break
 					}
