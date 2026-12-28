@@ -27,7 +27,7 @@ func CreateProgram(singleThreaded bool, fs vfs.FS, cwd string, tsconfigPath stri
 		return nil, nil, fmt.Errorf("couldn't read tsconfig at %v", resolvedConfigPath)
 	}
 
-	configParseResult, diagnostics := tsoptions.GetParsedCommandLineOfConfigFile(resolvedConfigPath, &core.CompilerOptions{}, nil, tsoptions.NewDefaultParseConfigHost(host.FS()), nil)
+	configParseResult, diagnostics := tsoptions.GetParsedCommandLineOfConfigFile(resolvedConfigPath, &core.CompilerOptions{NoEmit: core.TSTrue}, nil, tsoptions.NewDefaultParseConfigHost(host.FS()), nil)
 
 	if len(diagnostics) > 0 {
 		internalDiags := make([]diagnostic.Internal, len(diagnostics))
@@ -127,6 +127,7 @@ func CreateInferredProjectProgram(singleThreaded bool, fs vfs.FS, cwd string, ho
 			ESModuleInterop:            core.TSTrue,
 			AllowNonTsExtensions:       core.TSTrue,
 			ResolveJsonModule:          core.TSTrue,
+			NoEmit:                     core.TSTrue,
 		}, Map(fileNames, directory.ResolveFile), nil, directory, fs.CaseSensitivity()),
 		SingleThreaded: core.TSTrue,
 		Host:           host,

@@ -1,0 +1,7 @@
+{
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["src", "packages"],
+  "references": [{ "path": "packages/a" }]
+}

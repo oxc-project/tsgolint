@@ -995,6 +995,43 @@ console.log(x);
     expect(diagnostics).toMatchSnapshot();
   });
 
+  it('should lint a project that sets `outDir` without `rootDir`', async () => {
+    const testFiles = await getTestFiles('out-dir-without-root-dir');
+    expect(testFiles.length).toBeGreaterThan(0);
+
+    const config = generateConfig(testFiles, ['no-floating-promises'], {
+      reportSemantic: true,
+      reportSyntactic: true,
+    });
+
+    const output = execFileSync(TSGOLINT_BIN, ['headless'], {
+      input: config,
+      env: { ...process.env, GOMAXPROCS: '1' },
+    });
+
+    let diagnostics = parseHeadlessOutput(output);
+    diagnostics = sortDiagnostics(diagnostics);
+
+    expect(diagnostics).toMatchSnapshot();
+  });
+
+  it('should skip the output of a referenced project that the root tsconfig includes', async () => {
+    const testFiles = await getTestFiles('project-reference-output');
+    expect(testFiles.length).toBeGreaterThan(0);
+
+    const config = generateConfig(testFiles, ['no-duplicate-type-constituents', 'no-floating-promises']);
+
+    const output = execFileSync(TSGOLINT_BIN, ['headless'], {
+      input: config,
+      env: { ...process.env, GOMAXPROCS: '1' },
+    });
+
+    let diagnostics = parseHeadlessOutput(output);
+    diagnostics = sortDiagnostics(diagnostics);
+
+    expect(diagnostics).toMatchSnapshot();
+  });
+
   it('should attach the tsconfig path to tsconfig-error diagnostics without a TypeScript diagnostic file (oxc-project/oxc#2200)', async () => {
     const testFiles = await getTestFiles('issue-oxc-2200');
     expect(testFiles.length).toBeGreaterThan(0);
