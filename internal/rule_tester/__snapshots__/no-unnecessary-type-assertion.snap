@@ -1576,6 +1576,36 @@ Message: This assertion is unnecessary since it does not change the type of the 
    3 | function named() {}
 ---
 
+[TestNoUnnecessaryTypeAssertionGenericArguments/invalid-0 - 1]
+Diagnostic 1: contextuallyUnnecessary (5:9 - 5:23)
+Message: This assertion is unnecessary since the receiver accepts the original type of the expression.
+   4 | declare function other<T>(value: Obj, tag: T): T;
+   5 | id<Obj>({ a: 1 } as Obj);
+     |         ~~~~~~~~~~~~~~~
+   6 | other({ a: 1 } as Obj, 1);
+
+Diagnostic 2: contextuallyUnnecessary (6:7 - 6:21)
+Message: This assertion is unnecessary since the receiver accepts the original type of the expression.
+   5 | id<Obj>({ a: 1 } as Obj);
+   6 | other({ a: 1 } as Obj, 1);
+     |       ~~~~~~~~~~~~~~~
+---
+
+[TestNoUnnecessaryTypeAssertionGenericArguments/invalid-1 - 1]
+Diagnostic 1: contextuallyUnnecessary (6:15 - 6:29)
+Message: This assertion is unnecessary since the receiver accepts the original type of the expression.
+   5 | declare function mixed<T extends string>(value: Obj | T, tag: T): T;
+   6 | receiver.keep({ a: 1 } as Obj, 1);
+     |               ~~~~~~~~~~~~~~~
+   7 | mixed({ a: 1 } as Obj, "ok");
+
+Diagnostic 2: contextuallyUnnecessary (7:7 - 7:21)
+Message: This assertion is unnecessary since the receiver accepts the original type of the expression.
+   6 | receiver.keep({ a: 1 } as Obj, 1);
+   7 | mixed({ a: 1 } as Obj, "ok");
+     |       ~~~~~~~~~~~~~~~
+---
+
 [TestNoUnnecessaryTypeAssertionUpstreamReporting/invalid-0 - 1]
 Diagnostic 1: unnecessaryAssertion (1:16 - 1:21)
 Message: This assertion is unnecessary since it does not change the type of the expression.

@@ -5161,3 +5161,64 @@ func TestNoUnnecessaryTypeAssertionAsyncFunctionFix(t *testing.T) {
 		},
 	})
 }
+
+func TestNoUnnecessaryTypeAssertionGenericArguments(t *testing.T) {
+	t.Parallel()
+	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.minimal.json", t, &NoUnnecessaryTypeAssertionRule, []rule_tester.ValidTestCase{
+		{Code: `
+interface Obj { a?: number; b?: number }
+declare function id<T>(value: T): T;
+export const result = id({ a: 1 } as Obj);
+result.b;`},
+		{Code: `
+type Lang = "de" | "en";
+declare function takesLang(lang: Lang): void;
+declare function withProps<T extends object>(options: {
+  props?: T;
+  render: (props: T) => void;
+}): void;
+withProps({
+  props: { team: "en" as Lang },
+  render: ({ team }) => takesLang(team),
+});`},
+	}, []rule_tester.InvalidTestCase{
+		{
+			Code: `
+interface Obj { a?: number; b?: number }
+declare function id<T>(value: T): T;
+declare function other<T>(value: Obj, tag: T): T;
+id<Obj>({ a: 1 } as Obj);
+other({ a: 1 } as Obj, 1);`,
+			Output: []string{`
+interface Obj { a?: number; b?: number }
+declare function id<T>(value: T): T;
+declare function other<T>(value: Obj, tag: T): T;
+id<Obj>({ a: 1 });
+other({ a: 1 }, 1);`},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "contextuallyUnnecessary", Line: 5},
+				{MessageId: "contextuallyUnnecessary", Line: 6},
+			},
+		},
+		{
+			Code: `
+interface Obj { a?: number; b?: number }
+interface Receiver<X> { keep<T>(value: X, tag: T): T }
+declare const receiver: Receiver<Obj>;
+declare function mixed<T extends string>(value: Obj | T, tag: T): T;
+receiver.keep({ a: 1 } as Obj, 1);
+mixed({ a: 1 } as Obj, "ok");`,
+			Output: []string{`
+interface Obj { a?: number; b?: number }
+interface Receiver<X> { keep<T>(value: X, tag: T): T }
+declare const receiver: Receiver<Obj>;
+declare function mixed<T extends string>(value: Obj | T, tag: T): T;
+receiver.keep({ a: 1 }, 1);
+mixed({ a: 1 }, "ok");`},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "contextuallyUnnecessary", Line: 6},
+				{MessageId: "contextuallyUnnecessary", Line: 7},
+			},
+		},
+	})
+}
