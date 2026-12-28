@@ -3470,5 +3470,21 @@ const handlers: { run: () => void } = {
 				},
 			},
 		},
+		{
+			Code: `
+enum Key {
+  A = 'A',
+}
+
+type Handlers = { [K in Key]: () => void };
+
+export const handlers: Handlers = {
+  [Key.A]: async () => {},
+};
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "voidReturnProperty", Line: 9, Column: 21},
+			},
+		},
 	})
 }
