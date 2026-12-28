@@ -113,13 +113,13 @@ func findNodeIndex(nodes []*ast.Node, target *ast.Node) int {
 	return -1
 }
 
-func findParameterIndex(parameters []*ast.ParameterDeclarationNode, target *ast.Node) int {
-	for i, parameter := range parameters {
-		if parameter != nil && parameter.AsNode() == target {
-			return i
-		}
+// findSignatureParameterIndex returns the target's index in the function's signature,
+// which doesn't count a leading `this` parameter.
+func findSignatureParameterIndex(parameters []*ast.ParameterDeclarationNode, target *ast.Node) int {
+	if len(parameters) > 0 && ast.IsThisParameter(parameters[0]) {
+		parameters = parameters[1:]
 	}
-	return -1
+	return findNodeIndex(parameters, target)
 }
 
 func getDefaultAssignmentStart(node *ast.Node) int {
@@ -323,17 +323,7 @@ var NoUselessDefaultAssignmentRule = rule.Rule{
 					return nil
 				}
 
-				paramIndex := findParameterIndex(functionNode.Parameters(), parent)
-				if paramIndex == -1 {
-					return nil
-				}
-
-				if signature.ThisParameter() != nil && len(functionNode.Parameters()) > 0 {
-					firstParameter := functionNode.Parameters()[0].AsNode()
-					if firstParameter != nil && firstParameter.Name() != nil && ast.IsIdentifier(firstParameter.Name()) && firstParameter.Name().AsIdentifier().Text == "this" {
-						paramIndex--
-					}
-				}
+				paramIndex := findSignatureParameterIndex(functionNode.Parameters(), parent)
 
 				parameters := checker.Signature_parameters(signature)
 				if paramIndex < 0 || paramIndex >= len(parameters) {
@@ -453,7 +443,7 @@ var NoUselessDefaultAssignmentRule = rule.Rule{
 				return
 			}
 
-			paramIndex := findParameterIndex(parent.Parameters(), node)
+			paramIndex := findSignatureParameterIndex(parent.Parameters(), node)
 			if paramIndex == -1 {
 				return
 			}

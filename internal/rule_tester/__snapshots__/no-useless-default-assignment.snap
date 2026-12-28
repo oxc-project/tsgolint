@@ -435,3 +435,24 @@ Help: Remove the default assignment
    7 |       
   Suggestion 1: [removeDefaultAssignment] Remove the default value.
 ---
+
+[TestNoUselessDefaultAssignmentRule/invalid-26 - 1]
+Diagnostic 1: uselessDefaultAssignment (3:40 - 3:42)
+Message: Default value is useless because the parameter has type `string` (not nullish). This default assignment will never be used.
+Help: Remove the default assignment
+   2 | type F = (this: Date, a: string, b: string | undefined) => string;
+   3 | const f: F = function (this: Date, a = 'x', b) {
+     |                                        ~~~
+   4 |   return a + b;
+  Label: Default value (3:40 - 3:42)
+   2 | type F = (this: Date, a: string, b: string | undefined) => string;
+   3 | const f: F = function (this: Date, a = 'x', b) {
+     |                                        ^^^ Default value
+   4 |   return a + b;
+  Label: parameter type `string` is not nullish (3:36 - 3:36)
+   2 | type F = (this: Date, a: string, b: string | undefined) => string;
+   3 | const f: F = function (this: Date, a = 'x', b) {
+     |                                    ^ parameter type `string` is not nullish
+   4 |   return a + b;
+  Suggestion 1: [removeDefaultAssignment] Remove the default value.
+---

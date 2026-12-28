@@ -200,6 +200,24 @@ func TestNoUselessDefaultAssignmentRule(t *testing.T) {
 		},
 		{
 			Code: `
+type F = (this: Date, a: string | undefined, b: string) => string;
+const f: F = function (this: Date, a = 'x', b) {
+  return a.toUpperCase() + b;
+};
+    `,
+		},
+		{
+			Code: `
+function m(this: Date, a = 'q', b: string) {
+  return a + b;
+}
+const g: typeof m = function (this: Date, a = 'x', b) {
+  return a.toUpperCase() + b;
+};
+    `,
+		},
+		{
+			Code: `
 interface Fn {
   (value: string): void;
   (): void;
@@ -760,6 +778,29 @@ let x: number | undefined;
 					}},
 				},
 			},
+		},
+		{
+			Code: `
+type F = (this: Date, a: string, b: string | undefined) => string;
+const f: F = function (this: Date, a = 'x', b) {
+  return a + b;
+};
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "uselessDefaultAssignment",
+				Line:      3,
+				Column:    40,
+				EndColumn: 43,
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{{
+					MessageId: "removeDefaultAssignment",
+					Output: `
+type F = (this: Date, a: string, b: string | undefined) => string;
+const f: F = function (this: Date, a, b) {
+  return a + b;
+};
+      `,
+				}},
+			}},
 		},
 	})
 }
