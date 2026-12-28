@@ -1199,6 +1199,32 @@ func (processor *chainProcessor) shouldSkipByType(node *ast.Node) bool {
 	return false
 }
 
+// needsParenthesesAsChainBase reports whether the expression must be parenthesized
+// before a member access or call can follow it.
+func needsParenthesesAsChainBase(node *ast.Node) bool {
+	switch node.Kind {
+	case ast.KindIdentifier,
+		ast.KindThisKeyword,
+		ast.KindSuperKeyword,
+		ast.KindImportKeyword,
+		ast.KindNullKeyword,
+		ast.KindTrueKeyword,
+		ast.KindFalseKeyword,
+		ast.KindStringLiteral,
+		ast.KindRegularExpressionLiteral,
+		ast.KindNoSubstitutionTemplateLiteral,
+		ast.KindTemplateExpression,
+		ast.KindTaggedTemplateExpression,
+		ast.KindArrayLiteralExpression,
+		ast.KindMetaProperty:
+		return false
+	case ast.KindNewExpression:
+		// `new Foo.bar` constructs `Foo.bar`.
+		return node.AsNewExpression().Arguments == nil
+	}
+	return true
+}
+
 func (processor *chainProcessor) flattenForFix(node *ast.Node) []ChainPart {
 	if cached, ok := processor.flattenCache[node]; ok {
 		return cached
@@ -1210,16 +1236,7 @@ func (processor *chainProcessor) flattenForFix(node *ast.Node) []ChainPart {
 	visit = func(n *ast.Node, parentIsNonNull bool) {
 		switch {
 		case ast.IsParenthesizedExpression(n):
-			inner := n.AsParenthesizedExpression().Expression
-			if ast.IsAwaitExpression(inner) || ast.IsYieldExpression(inner) {
-				parts = append(parts, ChainPart{
-					text:        processor.getNodeText(n),
-					optional:    false,
-					requiresDot: false,
-				})
-				return
-			}
-			visit(inner, parentIsNonNull)
+			visit(n.AsParenthesizedExpression().Expression, parentIsNonNull)
 
 		case ast.IsNonNullExpression(n):
 			nonNullExpr := n.AsNonNullExpression()
@@ -1291,12 +1308,12 @@ func (processor *chainProcessor) flattenForFix(node *ast.Node) []ChainPart {
 		default:
 			text := processor.getNodeText(n)
 
-			if parentIsNonNull && ast.IsIdentifier(n) {
-				text += "!"
+			if needsParenthesesAsChainBase(n) {
+				text = "(" + text + ")"
 			}
 
-			if n.Kind == ast.KindAsExpression || n.Kind == ast.KindTypeAssertionExpression {
-				text = "(" + text + ")"
+			if parentIsNonNull {
+				text += "!"
 			}
 
 			parts = append(parts, ChainPart{

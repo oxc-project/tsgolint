@@ -4720,5 +4720,98 @@ declare const region: string;
 		},
 	)
 
+	invalidCases = append(invalidCases,
+		rule_tester.InvalidTestCase{
+			Code: `
+type T = { c: { d: boolean; o: { r: 1 } } | null };
+declare const a: T | null;
+declare const b: T;
+declare const p: Promise<T | null>;
+!(a ?? b).c || !(a ?? b).c.d;
+`,
+			Output: []string{`
+type T = { c: { d: boolean; o: { r: 1 } } | null };
+declare const a: T | null;
+declare const b: T;
+declare const p: Promise<T | null>;
+!(a ?? b).c?.d;
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		},
+		rule_tester.InvalidTestCase{
+			Code: `
+type T = { c: { d: boolean; o: { r: 1 } } | null };
+declare const a: T | null;
+declare const b: T;
+declare const p: Promise<T | null>;
+!(a ?? b).c || !(a ?? b).c.o;
+`,
+			Output: []string{`
+type T = { c: { d: boolean; o: { r: 1 } } | null };
+declare const a: T | null;
+declare const b: T;
+declare const p: Promise<T | null>;
+!(a ?? b).c?.o;
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		},
+		rule_tester.InvalidTestCase{
+			Code: `
+type T = { c: { d: boolean; o: { r: 1 } } | null };
+declare const a: T | null;
+declare const b: T;
+declare const p: Promise<T | null>;
+(a ?? b).c && (a ?? b).c.o;
+`,
+			Errors: []rule_tester.InvalidTestCaseError{{
+				MessageId: "preferOptionalChain",
+				Suggestions: []rule_tester.InvalidTestCaseSuggestion{{
+					MessageId: "optionalChainSuggest",
+					Output: `
+type T = { c: { d: boolean; o: { r: 1 } } | null };
+declare const a: T | null;
+declare const b: T;
+declare const p: Promise<T | null>;
+(a ?? b).c?.o;
+`,
+				}},
+			}},
+		},
+		rule_tester.InvalidTestCase{
+			Code: `
+type T = { c: { d: boolean; o: { r: 1 } } | null };
+declare const a: T | null;
+declare const b: T;
+declare const p: Promise<T | null>;
+!(a ?? b)!.c || !(a ?? b)!.c.d;
+`,
+			Output: []string{`
+type T = { c: { d: boolean; o: { r: 1 } } | null };
+declare const a: T | null;
+declare const b: T;
+declare const p: Promise<T | null>;
+!(a ?? b)!.c?.d;
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		},
+		rule_tester.InvalidTestCase{
+			Code: `
+type T = { c: { d: boolean; o: { r: 1 } } | null };
+declare const a: T | null;
+declare const b: T;
+declare const p: Promise<T | null>;
+!(await p)!.c || !(await p)!.c.d;
+`,
+			Output: []string{`
+type T = { c: { d: boolean; o: { r: 1 } } | null };
+declare const a: T | null;
+declare const b: T;
+declare const p: Promise<T | null>;
+!(await p)!.c?.d;
+`},
+			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "preferOptionalChain"}},
+		},
+	)
+
 	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.json", t, &PreferOptionalChainRule, validCases, invalidCases)
 }
