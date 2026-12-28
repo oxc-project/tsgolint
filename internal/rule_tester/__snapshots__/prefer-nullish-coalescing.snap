@@ -1307,3 +1307,19 @@ Message: Prefer using nullish coalescing operator (`??`) instead of a logical or
    7 |       
   Suggestion 1: [suggestNullishCoalescing] Change to the nullish coalescing operator.
 ---
+
+[TestPreferNullishCoalescingRule/invalid-126 - 1]
+Diagnostic 1: preferNullishOverTernary (1:47 - 1:69)
+Message: Prefer using nullish coalescing operator (`??`) instead of a ternary expression, as it is simpler to read.
+   1 | <T extends object>(x: T | undefined, f: T) => x === undefined ? f : x;
+     |                                               ~~~~~~~~~~~~~~~~~~~~~~~
+  Suggestion 1: [suggestNullishCoalescing] Change to the nullish coalescing operator.
+---
+
+[TestPreferNullishCoalescingRule/invalid-127 - 1]
+Diagnostic 1: preferNullishOverTernary (1:32 - 1:53)
+Message: Prefer using nullish coalescing operator (`??`) instead of a ternary expression, as it is simpler to read.
+   1 | <T>(x: T | undefined, f: T) => x == undefined ? f : x;
+     |                                ~~~~~~~~~~~~~~~~~~~~~~
+  Suggestion 1: [suggestNullishCoalescing] Change to the nullish coalescing operator.
+---
