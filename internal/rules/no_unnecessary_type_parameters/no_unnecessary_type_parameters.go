@@ -185,7 +185,7 @@ func getTypeParameterListRemovalRange(ctx rule.RuleContext, typeParameters []*as
 	return core.NewTextRange(start, targetTypeParameter.End())
 }
 
-func classMembers(node *ast.Node) []*ast.Node {
+func declarationMembers(node *ast.Node) []*ast.Node {
 	if node == nil {
 		return nil
 	}
@@ -195,37 +195,63 @@ func classMembers(node *ast.Node) []*ast.Node {
 		return node.AsClassDeclaration().Members.Nodes
 	case ast.KindClassExpression:
 		return node.AsClassExpression().Members.Nodes
+	case ast.KindInterfaceDeclaration:
+		return node.AsInterfaceDeclaration().Members.Nodes
 	default:
 		return nil
 	}
 }
 
-func countTypeParameterUsage(ctx rule.RuleContext, node *ast.Node, targetSymbols map[*ast.Symbol]struct{}) map[*ast.Symbol]int {
+// classAndMergedInterfaceDeclarations returns the class followed by every
+// interface declaration merged into it, whether in the same file or through
+// module augmentation. The merged interfaces share the class's type parameters.
+func classAndMergedInterfaceDeclarations(ctx rule.RuleContext, node *ast.Node) []*ast.Node {
+	declarations := []*ast.Node{node}
+
+	name := node.Name()
+	if name == nil {
+		return declarations
+	}
+	symbol := ctx.TypeChecker.GetSymbolAtLocation(name)
+	if symbol == nil {
+		return declarations
+	}
+	for _, declaration := range symbol.Declarations {
+		if ast.IsInterfaceDeclaration(declaration) {
+			declarations = append(declarations, declaration)
+		}
+	}
+	return declarations
+}
+
+func countTypeParameterUsage(ctx rule.RuleContext, node *ast.Node, classDeclarations []*ast.Node, targetSymbols map[*ast.Symbol]struct{}) map[*ast.Symbol]int {
 	counts := make(map[*ast.Symbol]int)
 	remainingTargets := len(targetSymbols)
 
-	if ast.IsClassLike(node) {
+	if len(classDeclarations) > 0 {
 		for _, typeParameter := range node.TypeParameters() {
 			if remainingTargets == 0 {
 				break
 			}
 			remainingTargets = collectTypeParameterUsageCounts(ctx, typeParameter, counts, targetSymbols, remainingTargets, true)
 		}
-		if heritageClauses := utils.GetHeritageClauses(node); heritageClauses != nil {
-			for _, heritageClause := range heritageClauses.Nodes {
-				for _, heritageType := range heritageClause.AsHeritageClause().Types.Nodes {
-					if remainingTargets == 0 {
-						break
+		for _, declaration := range classDeclarations {
+			if heritageClauses := utils.GetHeritageClauses(declaration); heritageClauses != nil {
+				for _, heritageClause := range heritageClauses.Nodes {
+					for _, heritageType := range heritageClause.AsHeritageClause().Types.Nodes {
+						if remainingTargets == 0 {
+							break
+						}
+						remainingTargets = collectTypeParameterUsageCounts(ctx, heritageType, counts, targetSymbols, remainingTargets, true)
 					}
-					remainingTargets = collectTypeParameterUsageCounts(ctx, heritageType, counts, targetSymbols, remainingTargets, true)
 				}
 			}
-		}
-		for _, member := range classMembers(node) {
-			if remainingTargets == 0 {
-				break
+			for _, member := range declarationMembers(declaration) {
+				if remainingTargets == 0 {
+					break
+				}
+				remainingTargets = collectTypeParameterUsageCounts(ctx, member, counts, targetSymbols, remainingTargets, true)
 			}
-			remainingTargets = collectTypeParameterUsageCounts(ctx, member, counts, targetSymbols, remainingTargets, true)
 		}
 	} else {
 		collectTypeParameterUsageCounts(ctx, node, counts, targetSymbols, remainingTargets, false)
@@ -645,7 +671,11 @@ func checkNoUnnecessaryTypeParametersNode(ctx rule.RuleContext, node *ast.Node, 
 	for _, candidate := range candidates {
 		targetSymbols[candidate.symbol] = struct{}{}
 	}
-	identifierCounts := countTypeParameterUsage(ctx, node, targetSymbols)
+	var classDeclarations []*ast.Node
+	if ast.IsClassLike(node) {
+		classDeclarations = classAndMergedInterfaceDeclarations(ctx, node)
+	}
+	identifierCounts := countTypeParameterUsage(ctx, node, classDeclarations, targetSymbols)
 	for _, candidate := range candidates {
 		identifierCount, ok := identifierCounts[candidate.symbol]
 		if !ok || identifierCount > 2 {
@@ -658,21 +688,28 @@ func checkNoUnnecessaryTypeParametersNode(ctx rule.RuleContext, node *ast.Node, 
 		}
 
 		typeParameterName := candidate.nameNode.Text()
-		constraintText, constraintNode := getTypeParameterConstraintText(ctx, candidate.node)
 		typeParameterReferenceRange := utils.TrimNodeTextRange(ctx.SourceFile, candidate.nameNode)
 		if len(candidate.references) > 0 {
 			typeParameterReferenceRange = utils.TrimNodeTextRange(ctx.SourceFile, candidate.references[0])
 		}
 
+		diagnostic := buildSoleMessage(
+			utils.TrimNodeTextRange(ctx.SourceFile, candidate.node),
+			typeParameterReferenceRange,
+			typeParameterName,
+			uses,
+			descriptor,
+		)
+		// The class and merged interfaces must keep matching type parameters.
+		if len(classDeclarations) > 1 {
+			ctx.ReportDiagnostic(diagnostic)
+			continue
+		}
+
 		ctx.ReportDiagnosticWithSuggestions(
-			buildSoleMessage(
-				utils.TrimNodeTextRange(ctx.SourceFile, candidate.node),
-				typeParameterReferenceRange,
-				typeParameterName,
-				uses,
-				descriptor,
-			),
+			diagnostic,
 			func() []rule.RuleSuggestion {
+				constraintText, constraintNode := getTypeParameterConstraintText(ctx, candidate.node)
 				removalRange := getTypeParameterListRemovalRange(ctx, typeParameters, candidate.node)
 				fixes := make([]rule.RuleFix, 0, len(candidate.references)+1)
 
