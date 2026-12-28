@@ -1526,7 +1526,7 @@ interface Target<T> {
 declare const source: Source<any>;
 const result = source as Target<any>;
     `},
-		// Matching type arguments and property names ensure this pair reaches mutual assignability.
+		// Matching type arguments and property names ensure this pair reaches the type identity check.
 		// The nested callable layers make recursive type inspection nontrivial.
 		{Code: `
 type Layer0<T> = T;
@@ -1616,6 +1616,88 @@ function narrow(value: string | number | undefined, fallback: string) {
   return value.length;
 }
 `},
+		// https://github.com/oxc-project/tsgolint/issues/1212
+		// A zero-parameter function and an optional-parameter signature are mutually assignable,
+		// but removing the assertion makes the call below a TS2554.
+		{Code: `
+type ActionReturn<P, R> = P extends void ? () => Promise<R> : (payload: P) => Promise<R>;
+declare function memberAction<P = void, R = object>(options: { path: string }): ActionReturn<P, R>;
+
+class Model {
+  start = memberAction({ path: 'start' }) as (payload?: { flag?: boolean }) => Promise<object>;
+}
+function callIt(m: Model) {
+  return m.start({ flag: true });
+}
+    `},
+		{Code: `
+declare function makeAction(options: { path: string }): () => Promise<object>;
+
+class Model {
+  start = makeAction({ path: 'start' }) as (payload?: { flag?: boolean }) => Promise<object>;
+}
+function callIt(m: Model) {
+  return m.start({ flag: true });
+}
+    `},
+		{Code: `
+interface WidgetMetrics {
+  fetch(): void;
+}
+declare function requestsFor(): object | null;
+
+const requests = requestsFor() as { widgetMetrics?: WidgetMetrics } | null;
+requests?.widgetMetrics?.fetch();
+    `},
+		// Widening to extra optional properties inside a nullable union.
+		{Code: `
+type Stored = { default?: string; stateOverrides?: Record<string, string> };
+declare const stored: Stored | null;
+declare const key: 'ir' | 'footage';
+
+const templates = stored as {
+  default?: string;
+  stateOverrides?: Record<string, string>;
+  ir?: { default?: string };
+  footage?: { default?: string };
+} | null;
+const nested = templates?.[key];
+    `},
+		// A nested property type that differs only by an empty object union member.
+		{Code: `
+declare const data: { byStatus: Record<string, number> | {} } | undefined;
+
+const stats = data as { byStatus: Record<string, number> } | undefined;
+Object.entries(stats?.byStatus ?? {}).filter(([, count]) => count > 0);
+    `},
+		// Conservative: an intersection and its flattened object type are mutually assignable
+		// but not identical, so this assertion is kept even though removing it is harmless.
+		{Code: `
+declare const parts: { a: string } & { b: number };
+const flattened = parts as { a: string; b: number };
+    `},
+		// https://github.com/oxc-project/tsgolint/issues/1283
+		{Code: `
+export function fields(error: unknown): string {
+  const structured = typeof error === 'object' && error !== null ? error : null;
+  const typed = structured as { code?: unknown; name?: unknown } | null;
+  return typeof typed?.code === 'string' ? typed.code : '';
+}
+    `},
+		{Code: `
+interface Init { method?: string }
+export function f(inits: (Init | undefined)[]): unknown {
+  const init = inits[0] as (Init & { timeout?: unknown }) | undefined;
+  return init?.timeout;
+}
+    `},
+		{Code: `
+type A = { kind: 'a'; x?: number } | { kind: 'b' } | null;
+type B = { kind: 'a' } | { kind: 'b'; x?: number } | null;
+declare const a: A;
+const b = a as B;
+if (b?.kind === 'b') console.log(b.x);
+    `},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code:   "const foo = <3>3;",
@@ -4995,6 +5077,97 @@ register(
 `},
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "contextuallyUnnecessary", Line: 7}},
 		},
+		// Separately written but identical types are still unnecessary.
+		{
+			Code: `
+declare const stored: { a?: string; b?: number } | null;
+const same = stored as { a?: string; b?: number } | null;`,
+			Output: []string{`
+declare const stored: { a?: string; b?: number } | null;
+const same = stored;`,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryAssertion",
+					Line:      3,
+					Column:    14,
+					EndLine:   3,
+					EndColumn: 57,
+				},
+			},
+		},
+		{
+			Code: `
+declare const handler: (payload?: { flag?: boolean }) => Promise<object>;
+const same = handler as (payload?: { flag?: boolean }) => Promise<object>;`,
+			Output: []string{`
+declare const handler: (payload?: { flag?: boolean }) => Promise<object>;
+const same = handler;`,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryAssertion",
+					Line:      3,
+					Column:    14,
+					EndLine:   3,
+					EndColumn: 74,
+				},
+			},
+		},
+		{
+			Code: `
+declare const maybe: ((value: string, extra?: number) => void) | null;
+const same = maybe as ((value: string, extra?: number) => void) | null;`,
+			Output: []string{`
+declare const maybe: ((value: string, extra?: number) => void) | null;
+const same = maybe;`,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryAssertion",
+					Line:      3,
+					Column:    14,
+					EndLine:   3,
+					EndColumn: 71,
+				},
+			},
+		},
+		{
+			Code: `
+declare const pick: (<T>(value: T, fallback?: T) => T) | undefined;
+const same = pick as (<T>(value: T, fallback?: T) => T) | undefined;`,
+			Output: []string{`
+declare const pick: (<T>(value: T, fallback?: T) => T) | undefined;
+const same = pick;`,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryAssertion",
+					Line:      3,
+					Column:    14,
+					EndLine:   3,
+					EndColumn: 68,
+				},
+			},
+		},
+		{
+			Code: `
+declare const model: { start(payload?: { flag?: boolean }): Promise<object> } | null;
+const same = model as { start(payload?: { flag?: boolean }): Promise<object> } | null;`,
+			Output: []string{`
+declare const model: { start(payload?: { flag?: boolean }): Promise<object> } | null;
+const same = model;`,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryAssertion",
+					Line:      3,
+					Column:    14,
+					EndLine:   3,
+					EndColumn: 86,
+				},
+			},
+		},
 	})
 }
 
@@ -5158,6 +5331,118 @@ func TestNoUnnecessaryTypeAssertionAsyncFunctionFix(t *testing.T) {
 			Code:   "declare const async: number;\n<number>async\nfunction named() {}",
 			Output: []string{"declare const async: number;\nasync\nfunction named() {}"},
 			Errors: []rule_tester.InvalidTestCaseError{{MessageId: "unnecessaryAssertion"}},
+		},
+		{
+			Code: `
+declare const f: (a: string, b?: number) => void;
+const same = f as (x: string, y?: number) => void;`,
+			Output: []string{`
+declare const f: (a: string, b?: number) => void;
+const same = f;`,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryAssertion",
+					Line:      3,
+					Column:    14,
+					EndLine:   3,
+					EndColumn: 50,
+				},
+			},
+		},
+		{
+			Code: `
+declare const f: null | ((a: string) => void);
+const same = f as ((a: string) => void) | null;`,
+			Output: []string{`
+declare const f: null | ((a: string) => void);
+const same = f;`,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryAssertion",
+					Line:      3,
+					Column:    14,
+					EndLine:   3,
+					EndColumn: 47,
+				},
+			},
+		},
+		{
+			Code: `
+declare const f: { (a: string): void };
+const same = f as (a: string) => void;`,
+			Output: []string{`
+declare const f: { (a: string): void };
+const same = f;`,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryAssertion",
+					Line:      3,
+					Column:    14,
+					EndLine:   3,
+					EndColumn: 38,
+				},
+			},
+		},
+		{
+			Code: `
+declare const o: { m(a?: string): void } | null;
+const same = o as { m: (a?: string) => void } | null;`,
+			Output: []string{`
+declare const o: { m(a?: string): void } | null;
+const same = o;`,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryAssertion",
+					Line:      3,
+					Column:    14,
+					EndLine:   3,
+					EndColumn: 53,
+				},
+			},
+		},
+		{
+			Code: `
+interface I { a?: string; b?: number }
+declare const o: I | null;
+const same = o as { a?: string; b?: number } | null;`,
+			Output: []string{`
+interface I { a?: string; b?: number }
+declare const o: I | null;
+const same = o;`,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryAssertion",
+					Line:      4,
+					Column:    14,
+					EndLine:   4,
+					EndColumn: 52,
+				},
+			},
+		},
+		{
+			Code: `
+interface Cb { (a: string, b?: number): void }
+declare const f: Cb | undefined;
+const same = f as ((a: string, b?: number) => void) | undefined;`,
+			Output: []string{`
+interface Cb { (a: string, b?: number): void }
+declare const f: Cb | undefined;
+const same = f;`,
+			},
+			Errors: []rule_tester.InvalidTestCaseError{
+				{
+					MessageId: "unnecessaryAssertion",
+					Line:      4,
+					Column:    14,
+					EndLine:   4,
+					EndColumn: 64,
+				},
+			},
 		},
 	})
 }
