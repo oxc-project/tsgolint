@@ -1056,6 +1056,106 @@ barrel['val'];
 			},
 			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow": [{"from": "file", "path": "./element-access-origin.ts", "name": ["fn", "val"]}]}`),
 		},
+		{
+			Code: `
+type Part =
+  | { type: 'text'; text: string }
+  | { type: 'image-data'; data: string }
+  | {
+      /** @deprecated Use "image-data" instead. */
+      type: 'media';
+      url: string;
+    };
+
+export const parts: Part[] = [
+  { type: 'text', text: 'hello' },
+  { type: 'image-data', data: 'aGVsbG8=' },
+];
+
+export const single: Part = { type: 'text', text: 'hello' };
+      `,
+		},
+		{
+			Code: `
+type Item =
+  | { kind: 'a'; value: string }
+  | {
+      kind: 'b';
+      /** @deprecated Use ` + "`next`" + ` instead. */
+      value: string;
+    };
+
+const item: Item = { kind: 'a', value: 'ok' };
+      `,
+		},
+		{
+			Code: `
+type Part =
+  | { type: 'text'; text: string }
+  | {
+      /** @deprecated Use "image-data" instead. */
+      type: 'media';
+      url: string;
+    };
+
+const type = 'text' as const;
+const part: Part = { type, text: 'hello' };
+      `,
+		},
+		{
+			Code: `
+type U =
+  | { kind: 'current'; value: string }
+  | { kind: 'other'; value: string }
+  | {
+      kind: 'legacy';
+      /** @deprecated Use ` + "`next`" + ` instead. */
+      value: string;
+    };
+
+declare const kind: 'current' | 'other';
+declare const base: { kind: 'current' | 'other' };
+
+export const byShorthand: U = { kind, value: 'ok' };
+export const bySpread: U = { ...base, value: 'ok' };
+      `,
+		},
+		{
+			Code: `
+type Opt =
+  | { legacy?: undefined; value: string }
+  | {
+      legacy: true;
+      /** @deprecated Use ` + "`next`" + ` instead. */
+      value: string;
+    };
+
+export const omitted: Opt = { value: 'ok' };
+
+type Open =
+  | { type: string; text: string }
+  | {
+      /** @deprecated Use "image-data" instead. */
+      type: 'media';
+      url: string;
+    };
+
+export const openText: Open = { type: 'text', text: 'hello' };
+
+type OpenWithValue =
+  | { kind: string; value: string }
+  | {
+      kind: 'legacy';
+      /** @deprecated Use ` + "`next`" + ` instead. */
+      value: string;
+    };
+
+declare const extra: { kind?: 'legacy' };
+declare const unrelated: { other: number };
+export const spreadOverwritten: OpenWithValue = { ...extra, kind: 'current', value: 'x' };
+export const unrelatedTrailingSpread: OpenWithValue = { kind: 'current', ...unrelated, value: 'x' };
+      `,
+		},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Tsx: true,
@@ -4201,6 +4301,150 @@ barrel['val'];
 			Errors: []rule_tester.InvalidTestCaseError{
 				{MessageId: "deprecated", Line: 3, Column: 8, EndColumn: 12},
 				{MessageId: "deprecated", Line: 4, Column: 8, EndColumn: 13},
+			},
+		},
+		{
+			Code: `
+type Part =
+  | { type: 'text'; text: string }
+  | {
+      /** @deprecated Use "image-data" instead. */
+      type: 'media';
+      url: string;
+    };
+
+export const deprecatedPart: Part = { type: 'media', url: 'https://example.com' };
+export const partialDeprecatedPart: Part = { type: 'media' };
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 10, Column: 39, EndColumn: 43},
+				{MessageId: "deprecatedWithReason", Line: 11, Column: 46, EndColumn: 50},
+			},
+		},
+		{
+			Code: `
+type Item =
+  | { kind: 'a'; value: string }
+  | {
+      kind: 'b';
+      /** @deprecated Use ` + "`next`" + ` instead. */
+      value: string;
+    };
+
+const item: Item = { kind: 'b', value: 'old' };
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 10, Column: 33, EndColumn: 38},
+			},
+		},
+		{
+			Code: `
+interface A {
+  a: string;
+}
+interface B {
+  /** @deprecated Use ` + "`c`" + ` instead. */
+  b?: string;
+}
+const x: A | B = { a: 'hello', b: 'old' };
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 9, Column: 32, EndColumn: 33},
+			},
+		},
+		{
+			Code: `
+interface A {
+  a: string;
+  [key: string]: unknown;
+}
+interface B {
+  /** @deprecated Use ` + "`c`" + ` instead. */
+  b?: string;
+}
+const x: A | B = { a: 'hello', b: 'old' };
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 10, Column: 32, EndColumn: 33},
+			},
+		},
+		{
+			Code: `
+type U =
+  | { kind: 'current'; value: string }
+  | {
+      kind: 'legacy';
+      /** @deprecated Use ` + "`next`" + ` instead. */
+      value: string;
+    };
+
+declare const maybeLegacy: 'current' | 'legacy';
+const x: U = { kind: maybeLegacy, value: 'old' };
+
+type Open =
+  | { type: string; text?: string }
+  | {
+      /** @deprecated Use "image-data" instead. */
+      type: 'media';
+      url: string;
+    };
+
+const openMedia: Open = { type: 'media', url: 'https://example.com' };
+
+type OpenWithValue =
+  | { kind: string; value: string }
+  | {
+      kind: 'legacy';
+      /** @deprecated Use ` + "`next`" + ` instead. */
+      value: string;
+    };
+
+declare const extra: { kind?: 'legacy' };
+const spreadLegacy: OpenWithValue = { kind: 'current', ...extra, value: 'x' };
+
+declare const dynamicKey: 'kind' | 'other';
+const computedOverwrite: OpenWithValue = { ...{}, kind: 'current', [dynamicKey]: 'legacy', value: 'x' };
+
+type OptLegacy =
+  | { kind?: undefined; flag?: boolean; value: string }
+  | {
+      kind: 'legacy';
+      flag?: boolean;
+      /** @deprecated Use ` + "`next`" + ` instead. */
+      value: string;
+    };
+
+declare const unionSpread: { kind: 'legacy'; flag: true } | { flag: false };
+const fromUnionSpread: OptLegacy = { ...unionSpread, value: 'x' };
+
+declare const record: Record<string, string>;
+declare const currentSpread: { kind: 'current' };
+const kind = 'current' as const;
+const closedComputed: U = { kind: 'current', [dynamicKey]: 'legacy', value: 'x' };
+const closedRecord: U = { kind: 'current', ...record, value: 'x' };
+const closedShorthand: U = { kind, [dynamicKey]: 'legacy', value: 'x' };
+const closedSpreadComputed: U = { ...currentSpread, [dynamicKey]: 'legacy', value: 'x' };
+
+export function genericOmitted<T extends object>(t: T): OptLegacy {
+  return { ...t, value: 'x' };
+}
+
+export function genericOverwritten<T extends object>(t: Partial<T>): U {
+  return { kind: 'current', ...t, value: 'x' };
+}
+      `,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecatedWithReason", Line: 11, Column: 35, EndColumn: 40},
+				{MessageId: "deprecatedWithReason", Line: 21, Column: 27, EndColumn: 31},
+				{MessageId: "deprecatedWithReason", Line: 32, Column: 66, EndColumn: 71},
+				{MessageId: "deprecatedWithReason", Line: 35, Column: 92, EndColumn: 97},
+				{MessageId: "deprecatedWithReason", Line: 47, Column: 54, EndColumn: 59},
+				{MessageId: "deprecatedWithReason", Line: 52, Column: 70, EndColumn: 75},
+				{MessageId: "deprecatedWithReason", Line: 53, Column: 55, EndColumn: 60},
+				{MessageId: "deprecatedWithReason", Line: 54, Column: 60, EndColumn: 65},
+				{MessageId: "deprecatedWithReason", Line: 55, Column: 77, EndColumn: 82},
+				{MessageId: "deprecatedWithReason", Line: 58, Column: 18, EndColumn: 23},
+				{MessageId: "deprecatedWithReason", Line: 62, Column: 35, EndColumn: 40},
 			},
 		},
 	})
