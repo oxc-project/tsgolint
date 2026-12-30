@@ -41,6 +41,7 @@ type keyValue struct {
 
 // Spreads share their source. Copying each prefix of a spread chain takes quadratic space.
 type keyLiteral struct {
+	node    *ast.Node
 	entries []keyEntry
 	length  int
 }
@@ -152,8 +153,14 @@ func (c *analysis) variableValue(node *ast.Node) keyValue {
 }
 
 func (c *analysis) literal(node *ast.Node, kind keyKind) keyValue {
+	if len(c.targets) != 0 || len(c.calls) != 0 {
+		c.indexMutations()
+	}
+	if c.mutations.Has(node) {
+		return keyValue{}
+	}
 	nodes := ast.GetElementsOfBindingOrAssignmentPattern(node)
-	lit := &keyLiteral{entries: make([]keyEntry, 0, len(nodes))}
+	lit := &keyLiteral{node: node, entries: make([]keyEntry, 0, len(nodes))}
 	for _, item := range nodes {
 		entry := keyEntry{start: uint32(lit.length)}
 		switch item.Kind {

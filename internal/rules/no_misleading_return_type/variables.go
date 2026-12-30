@@ -12,14 +12,20 @@ func (c *analysis) indexFile() {
 		return
 	}
 	c.writes = make(map[*ast.Symbol]*ast.Node)
+	c.sources = make(map[*ast.Node][]*ast.Node)
 	var signatures []*ast.Node
 	var visit func(*ast.Node) bool
 	visit = func(node *ast.Node) bool {
 		switch node.Kind {
-		case ast.KindIdentifier, ast.KindAsExpression, ast.KindTypeAssertionExpression, ast.KindSatisfiesExpression:
-			if ast.GetAssignmentTarget(node) != nil {
-				c.recordWrite(node)
+		case ast.KindIdentifier, ast.KindAsExpression, ast.KindTypeAssertionExpression, ast.KindSatisfiesExpression,
+			ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:
+			if write := ast.GetAssignmentTarget(node); write != nil {
+				c.recordWrite(node, write)
 			}
+		case ast.KindDeleteExpression:
+			c.recordWrite(node.Expression(), node)
+		case ast.KindCallExpression, ast.KindNewExpression:
+			c.calls = append(c.calls, node)
 		case ast.KindMethodDeclaration, ast.KindConstructor:
 			if node.Body() == nil && ast.IsClassLike(node.Parent) && !ast.HasAbstractModifier(node) {
 				signatures = append(signatures, node)
@@ -72,13 +78,25 @@ func (c *analysis) localBinding(id *ast.Node) *ast.Symbol {
 	return symbol
 }
 
-func (c *analysis) recordWrite(target *ast.Node) {
+func (c *analysis) recordWrite(target, write *ast.Node) {
 	id := ast.SkipOuterExpressions(target, ast.OEKParentheses|ast.OEKAssertions)
+	assigns := ast.IsAssignmentExpression(write, true) || ast.IsLogicalOrCoalescingAssignmentExpression(write)
+	if ast.IsAccessExpression(id) {
+		m := mutation{receiver: id.Expression()}
+		if assigns && !ast.IsPrimitiveLiteralValue(write.AsBinaryExpression().Right, true) {
+			m.values = []*ast.Node{write.AsBinaryExpression().Right}
+		}
+		c.targets = append(c.targets, m)
+		return
+	}
 	symbol := c.localBinding(id)
 	if symbol == nil {
 		return
 	}
 	decl := symbol.ValueDeclaration()
+	if assigns || ast.IsForOfStatement(write) {
+		c.sources[decl] = append(c.sources[decl], write)
+	}
 	// A nil scope means another call can change the variable.
 	if _, seen := c.writes[symbol]; !seen {
 		c.writes[symbol] = variableScope(decl)

@@ -33,6 +33,10 @@ type analysis struct {
 	baseClasses utils.Set[*ast.Symbol]
 	overloads   utils.Set[overloadKey]
 	writes      map[*ast.Symbol]*ast.Node
+	sources     map[*ast.Node][]*ast.Node
+	targets     []mutation
+	calls       []*ast.Node
+	mutations   utils.Set[*ast.Node]
 	keys        map[*ast.Symbol]keyValue
 }
 
