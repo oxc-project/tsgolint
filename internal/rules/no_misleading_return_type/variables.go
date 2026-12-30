@@ -3,6 +3,7 @@ package no_misleading_return_type
 import (
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
+	"github.com/typescript-eslint/tsgolint/internal/collections"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
 
@@ -63,27 +64,134 @@ func variableScope(node *ast.Node) *ast.Node {
 	}
 }
 
+func unwrap(node *ast.Node) *ast.Node {
+	return ast.SkipOuterExpressions(node, ast.OEKAll)
+}
+
 func (c *analysis) localBinding(id *ast.Node) *ast.Symbol {
 	if !ast.IsIdentifier(id) {
 		return nil
 	}
-	symbol := utils.GetVariableSymbol(c.ctx.TypeChecker, id)
-	if symbol == nil {
+	s := utils.GetVariableSymbol(c.ctx.TypeChecker, id)
+	if s == nil || s.ValueDeclaration() == nil {
 		return nil
 	}
-	decl := symbol.ValueDeclaration()
-	if decl == nil || !ast.IsDeclarationBindingElement(decl) || ast.GetSourceFileOfNode(decl) != c.ctx.SourceFile {
+	d := s.ValueDeclaration()
+	if !ast.IsDeclarationBindingElement(d) || ast.GetSourceFileOfNode(d) != c.ctx.SourceFile {
 		return nil
 	}
-	return symbol
+	return s
+}
+
+func (c *analysis) initializer(expr *ast.Node) *ast.Node {
+	var seen collections.Set[*ast.Symbol]
+	expr = unwrap(expr)
+	for ast.IsIdentifier(expr) {
+		s := c.localBinding(expr)
+		if _, written := c.writes[s]; s == nil || written || !seen.AddIfAbsent(s) {
+			break
+		}
+		decl := s.ValueDeclaration()
+		if args := c.arguments.Get(decl); ast.IsParameterDeclaration(decl) && len(args) == 1 && args[0] != nil && decl.Initializer() == nil {
+			expr = unwrap(args[0])
+		} else if v := utils.GetVariableDeclaration(s, c.ctx.SourceFile); v != nil {
+			expr = unwrap(v.Initializer())
+		} else {
+			break
+		}
+	}
+	return expr
+}
+
+func isDeclarationFlow(flow *ast.FlowNode) bool {
+	return flow.Flags&ast.FlowFlagsAssignment != 0 && flow.Node != nil && ast.IsVariableDeclaration(flow.Node)
+}
+
+// Follow the current assignment only within a straight-line flow.
+func reachingAssignment(use, decl, write *ast.Node) *ast.Node {
+	for f := use.FlowNodeData().FlowNode; f != nil; f = f.Antecedent {
+		if f.Flags&ast.FlowFlagsAssignment != 0 {
+			if f.Node == decl || f.Node == write || write == nil && !isDeclarationFlow(f) {
+				return f.Node
+			}
+		} else if f.Flags&ast.FlowFlagsCall == 0 {
+			break
+		}
+	}
+	return nil
+}
+
+func (c *analysis) returnedValue(ref *ast.Node) *ast.Node {
+	for ast.IsIdentifier(ref) {
+		decl := utils.GetVariableDeclaration(c.localBinding(ref), c.ctx.SourceFile)
+		if decl == nil || reachingAssignment(ref, decl, nil) != decl {
+			break
+		}
+		init := ast.SkipParentheses(decl.Initializer())
+		if !ast.IsIdentifier(init) && !ast.IsAccessExpression(init) {
+			break
+		}
+		ref = init
+	}
+	return ref
+}
+
+// Calls can invalidate a narrowed property without reassigning its owner.
+func (c *analysis) propertyAfterCalls(ref *ast.Node, narrowed *checker.Type) *checker.Type {
+	if !ast.IsAccessExpression(ref) {
+		return nil
+	}
+	name := ast.GetElementOrPropertyAccessName(ref)
+	if name == nil {
+		return nil
+	}
+	tc := c.ctx.TypeChecker
+	for flow := ref.FlowNodeData().FlowNode; flow != nil; flow = flow.Antecedent {
+		if isDeclarationFlow(flow) {
+			continue
+		}
+		if flow.Flags&ast.FlowFlagsCall == 0 {
+			break
+		}
+		declared := tc.GetTypeOfPropertyOfType(tc.GetTypeAtLocation(ref.Expression()), name.Text())
+		if declared == nil || tc.IsTypeAssignableTo(declared, narrowed) {
+			break
+		}
+		if sig := tc.GetResolvedSignature(flow.Node); sig != nil && !c.mayChangeProperty(sig.Declaration(), ref, narrowed) {
+			continue
+		}
+		return declared
+	}
+	return nil
+}
+
+func (c *analysis) mayChangeProperty(fn, ref *ast.Node, narrowed *checker.Type) bool {
+	if c.isReadOnlyCall(fn) {
+		return false
+	}
+	if !ast.IsFunctionLikeDeclaration(fn) || fn.Body() == nil {
+		return true
+	}
+	body := singleExpression(fn.Body())
+	if body == nil || !ast.IsAssignmentExpression(body, true) || !ast.IsAccessExpression(body.AsBinaryExpression().Left) {
+		return true
+	}
+	write := body.AsBinaryExpression()
+	tc := c.ctx.TypeChecker
+	if ast.IsPrimitiveLiteralValue(write.Right, true) && tc.IsTypeAssignableTo(tc.GetTypeAtLocation(write.Right), narrowed) {
+		return false
+	}
+	left := c.initializer(write.Left.Expression())
+	right := c.initializer(ref.Expression())
+	return !ast.IsObjectLiteralExpression(left) || !ast.IsObjectLiteralExpression(right) || left == right
 }
 
 func (c *analysis) recordWrite(target, write *ast.Node) {
 	id := ast.SkipOuterExpressions(target, ast.OEKParentheses|ast.OEKAssertions)
 	assigns := ast.IsAssignmentExpression(write, true) || ast.IsLogicalOrCoalescingAssignmentExpression(write)
 	if ast.IsAccessExpression(id) {
-		m := mutation{receiver: id.Expression()}
-		if assigns && !ast.IsPrimitiveLiteralValue(write.AsBinaryExpression().Right, true) {
+		m := mutation{receiver: id.Expression(), key: ast.GetElementOrPropertyAccessName(id)}
+		if assigns {
 			m.values = []*ast.Node{write.AsBinaryExpression().Right}
 		}
 		c.targets = append(c.targets, m)
@@ -108,46 +216,38 @@ func (c *analysis) recordWrite(target, write *ast.Node) {
 
 // TypeScript can keep a variable narrowed across a call that changes it
 // (microsoft/TypeScript#9998). Only a direct return lets us substitute its declared type.
-func (c *analysis) declaredVariableTypes(node *ast.Node, expressions []*ast.Node) (map[*ast.Node]*checker.Type, bool) {
+func (c *analysis) resolveCapturedVariables(node *ast.Node, expressions []typedNode) bool {
 	c.indexFile()
 	if len(c.writes) == 0 {
-		return nil, true
+		return true
 	}
-	var overrides map[*ast.Node]*checker.Type
+	tc := c.ctx.TypeChecker
 	var visit func(*ast.Node) bool
 	visit = func(ref *ast.Node) bool {
-		if ref.Parent == node && ast.IsComputedPropertyName(ref) {
-			return false
-		}
 		if !ast.IsIdentifier(ref) {
-			return ref.ForEachChild(visit)
+			return !(ref.Parent == node && ast.IsComputedPropertyName(ref)) && ref.ForEachChild(visit)
 		}
 		if ast.IsRightSideOfPropertyAccess(ref) || (!ast.IsExpressionNode(ref) && !ast.IsShorthandPropertyAssignment(ref.Parent)) {
 			return false
 		}
-		symbol := utils.GetVariableSymbol(c.ctx.TypeChecker, ref)
+		symbol := utils.GetVariableSymbol(tc, ref)
 		scope, written := c.writes[symbol]
 		if !written || scope == variableScope(ref) {
 			return false
 		}
-		declared := c.ctx.TypeChecker.GetTypeAtLocation(symbol.ValueDeclaration().Name())
-		if c.ctx.TypeChecker.GetTypeAtLocation(ref) == declared {
+		declared := tc.GetTypeAtLocation(symbol.ValueDeclaration().Name())
+		if tc.GetTypeAtLocation(ref) == declared {
 			return false
 		}
-		if overrides == nil {
-			overrides = make(map[*ast.Node]*checker.Type, len(expressions))
-			for _, expr := range expressions {
-				overrides[expr] = nil
-			}
+		// Both traversals visit return expressions in source order.
+		for len(expressions) > 0 && expressions[0].node != ref {
+			expressions = expressions[1:]
 		}
-		if _, returned := overrides[ref]; !returned {
+		if len(expressions) == 0 {
 			return true
 		}
-		overrides[ref] = declared
+		expressions[0].typ = declared
 		return false
 	}
-	if node.ForEachChild(visit) {
-		return nil, false
-	}
-	return overrides, true
+	return !node.ForEachChild(visit)
 }

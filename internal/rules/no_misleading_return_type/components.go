@@ -3,6 +3,7 @@ package no_misleading_return_type
 import (
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
+	"github.com/typescript-eslint/tsgolint/internal/collections"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
 
@@ -82,19 +83,9 @@ func (c *analysis) checkTypeArguments(node *ast.Node, returned []*checker.Type) 
 	}
 	// Local classes also carry the type parameters of the enclosing function.
 	offset := len(target.AsInterfaceType().OuterTypeParameters())
-	var structural componentReader
+	var builtin string
 	if utils.IsSymbolFromDefaultLibrary(c.ctx.Program, symbol) {
-		switch symbol.Name() {
-		case "Array", "ReadonlyArray", "ArrayLike":
-			structural = c.arrayElement
-		case "PromiseLike":
-			structural = func(t *checker.Type) *checker.Type {
-				if utils.IsPromiseLike(c.ctx.Program, tc, t) {
-					return tc.GetAwaitedType(t)
-				}
-				return nil
-			}
-		}
+		builtin = symbol.Name()
 	}
 	for i, argument := range node.TypeArguments() {
 		c.checkComponent(argument, returned, func(t *checker.Type) *checker.Type {
@@ -107,8 +98,13 @@ func (c *analysis) checkTypeArguments(node *ast.Node, returned []*checker.Type) 
 					return args[offset+i]
 				}
 			}
-			if structural != nil {
-				return structural(t)
+			switch builtin {
+			case "Array", "ReadonlyArray", "ArrayLike":
+				return c.arrayElement(t)
+			case "PromiseLike":
+				if utils.IsPromiseLike(c.ctx.Program, tc, t) {
+					return tc.GetAwaitedType(t)
+				}
 			}
 			return nil
 		})
@@ -125,7 +121,7 @@ func (c *analysis) checkComponent(node *ast.Node, returned []*checker.Type, read
 			t = constraint
 		}
 		for _, part := range utils.UnionTypeParts(t) {
-			var seen utils.Set[*checker.Type]
+			var seen collections.Set[*checker.Type]
 			component := c.readComponent(part, read, &seen)
 			if component == nil {
 				return
@@ -138,7 +134,7 @@ func (c *analysis) checkComponent(node *ast.Node, returned []*checker.Type, read
 	}
 }
 
-func (c *analysis) readComponent(t *checker.Type, read componentReader, seen *utils.Set[*checker.Type]) *checker.Type {
+func (c *analysis) readComponent(t *checker.Type, read componentReader, seen *collections.Set[*checker.Type]) *checker.Type {
 	if result := read(t); result != nil {
 		return result
 	}
@@ -150,11 +146,8 @@ func (c *analysis) readComponent(t *checker.Type, read componentReader, seen *ut
 		sources = c.ctx.TypeChecker.GetBaseTypes(t)
 	}
 	// Multiple inheritance can reach the same branch through many paths.
-	if len(sources) > 1 {
-		if seen.Has(t) {
-			return nil
-		}
-		seen.Add(t)
+	if len(sources) > 1 && !seen.AddIfAbsent(t) {
+		return nil
 	}
 	for _, source := range sources {
 		if result := c.readComponent(source, read, seen); result != nil {

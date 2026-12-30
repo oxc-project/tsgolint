@@ -33,18 +33,23 @@ func (c *analysis) overloadKey(member *ast.Node) overloadKey {
 	return overloadKey{class: member.Parent}
 }
 
-func (c *analysis) hasOverloadSignature(node *ast.Node) bool {
-	symbol := c.ctx.TypeChecker.GetSymbolOfDeclaration(node)
-	return symbol != nil && utils.Some(symbol.Declarations(), func(decl *ast.Node) bool {
-		return decl.Kind == node.Kind && decl.Parent == node.Parent && decl.Body() == nil
-	})
+// Pair an overload signature with its implementation in the same scope.
+func (c *analysis) overload(node *ast.Node) *ast.Node {
+	if symbol := c.ctx.TypeChecker.GetSymbolOfDeclaration(node); symbol != nil {
+		for _, decl := range symbol.Declarations() {
+			if decl.Kind == node.Kind && decl.Parent == node.Parent && (decl.Body() == nil) != (node.Body() == nil) {
+				return decl
+			}
+		}
+	}
+	return nil
 }
 
 func (c *analysis) shouldSkipFunction(node *ast.Node) bool {
 	tc := c.ctx.TypeChecker
 	switch node.Kind {
 	case ast.KindFunctionDeclaration:
-		return c.hasOverloadSignature(node)
+		return c.overload(node) != nil
 	case ast.KindGetAccessor:
 		// A setter with an unannotated parameter takes its type from the getter.
 		if symbol := tc.GetSymbolOfDeclaration(node); symbol != nil {
@@ -67,10 +72,10 @@ func (c *analysis) shouldSkipFunction(node *ast.Node) bool {
 		}
 		c.indexFile()
 		if node == member && c.overloads.Len() != 0 &&
-			(c.hasOverloadSignature(node) || c.overloads.Has(c.overloadKey(member))) {
+			(c.overload(node) != nil || c.overloads.Has(c.overloadKey(member))) {
 			return true
 		}
-		if c.mayBeOverridden(member) || c.hasBaseClassMember(member) {
+		if c.hasClassContract(member) {
 			return true
 		}
 	case ast.IsObjectLiteralExpression(member.Parent):
@@ -81,24 +86,21 @@ func (c *analysis) shouldSkipFunction(node *ast.Node) bool {
 	return tc.GetContextualType(node, checker.ContextFlagsNone) != nil
 }
 
-func (c *analysis) mayBeOverridden(member *ast.Node) bool {
-	if ast.IsPrivateIdentifier(member.Name()) || ast.HasSyntacticModifier(member, ast.ModifierFlagsPrivate) {
-		return false
-	}
-	class := member.Parent
-	if ast.HasAbstractModifier(class) {
-		return true
-	}
-
-	return c.baseClasses.Has(c.ctx.TypeChecker.GetSymbolOfDeclaration(class))
-}
-
-func (c *analysis) hasBaseClassMember(member *ast.Node) bool {
-	clauses := utils.GetHeritageClauses(member.Parent)
-	if clauses == nil || ast.IsPrivateIdentifier(member.Name()) {
+func (c *analysis) hasClassContract(member *ast.Node) bool {
+	if ast.IsPrivateIdentifier(member.Name()) {
 		return false
 	}
 	tc := c.ctx.TypeChecker
+	class := member.Parent
+	if !ast.HasSyntacticModifier(member, ast.ModifierFlagsPrivate) &&
+		(ast.HasAbstractModifier(class) || c.baseClasses.Has(tc.GetSymbolOfDeclaration(class))) {
+		return true
+	}
+
+	clauses := utils.GetHeritageClauses(class)
+	if clauses == nil {
+		return false
+	}
 	symbol := tc.GetSymbolOfDeclaration(member)
 	if symbol == nil {
 		return false
@@ -114,10 +116,8 @@ func (c *analysis) hasBaseClassMember(member *ast.Node) bool {
 				base = ast.GetHeritageClauseElementName(base)
 			}
 			baseType := tc.GetTypeAtLocation(base)
-			if tc.GetPropertyOfType(baseType, symbol.Name()) != nil {
-				return true
-			}
-			if !static && c.matchesIndexSignature(baseType, member.Name(), symbol.Name()) {
+			if tc.GetPropertyOfType(baseType, symbol.Name()) != nil ||
+				!static && c.matchesIndexSignature(baseType, member.Name(), symbol.Name()) {
 				return true
 			}
 		}
@@ -127,19 +127,15 @@ func (c *analysis) hasBaseClassMember(member *ast.Node) bool {
 
 func (c *analysis) matchesIndexSignature(base *checker.Type, name *ast.Node, text string) bool {
 	tc := c.ctx.TypeChecker
-	for _, index := range tc.GetIndexInfosOfType(base) {
+	return utils.Some(tc.GetIndexInfosOfType(base), func(index *checker.IndexInfo) bool {
 		key := index.KeyType()
 		if utils.IsTypeFlagSet(key, checker.TypeFlagsString|checker.TypeFlagsNumber) && jsnum.IsNumericLiteralName(text) {
 			return true
 		}
 		if ast.IsComputedPropertyName(name) {
-			if tc.IsTypeAssignableTo(tc.GetTypeAtLocation(name.AsComputedPropertyName().Expression), key) {
-				return true
-			}
-		} else if !utils.IsTypeFlagSet(key, checker.TypeFlagsNumber|checker.TypeFlagsESSymbol) {
-			// Ordinary names can also match a template literal index signature.
-			return true
+			return tc.IsTypeAssignableTo(tc.GetTypeAtLocation(name.Expression()), key)
 		}
-	}
-	return false
+		// Ordinary names can also match a template literal index signature.
+		return !utils.IsTypeFlagSet(key, checker.TypeFlagsNumber|checker.TypeFlagsESSymbol)
+	})
 }

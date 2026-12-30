@@ -12,10 +12,9 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/microsoft/TypeScript/tsc/shim/jsnum"
 	"github.com/microsoft/TypeScript/tsc/shim/scanner"
+	"github.com/microsoft/TypeScript/tsc/shim/stringutil"
 	"github.com/typescript-eslint/tsgolint/internal/collections"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
-	"golang.org/x/text/cases"
-	"golang.org/x/text/language"
 )
 
 // Repeatedly doubling a constant can produce a huge key from a few lines of source.
@@ -37,11 +36,11 @@ type keyValue struct {
 	utils.StaticPrimitive
 	kind    keyKind
 	literal *keyLiteral
+	origin  *ast.Node
 }
 
 // Spreads share their source. Copying each prefix of a spread chain takes quadratic space.
 type keyLiteral struct {
-	node    *ast.Node
 	entries []keyEntry
 	length  int
 }
@@ -55,6 +54,10 @@ type keyEntry struct {
 
 func textKey(kind keyKind, text string) keyValue {
 	return keyValue{kind: kind, StaticPrimitive: utils.StaticPrimitive{Text: text}}
+}
+
+func numberKey(n jsnum.Number) keyValue {
+	return keyValue{kind: scalarKey, StaticPrimitive: utils.StaticPrimitive{Number: n, IsNumber: true}}
 }
 
 func (c *analysis) memberName(node *ast.Node) (string, bool) {
@@ -85,9 +88,12 @@ func (c *analysis) propertyName(name *ast.Node) keyValue {
 
 // A parameter typed 'id' has a literal type but no static initializer.
 func (c *analysis) keyValue(node *ast.Node) keyValue {
-	node = ast.SkipOuterExpressions(node, ast.OEKAll)
+	node = unwrap(node)
 	switch node.Kind {
 	case ast.KindIdentifier:
+		if c.isGlobal(node, "NaN") {
+			return numberKey(jsnum.NaN())
+		}
 		return c.variableValue(node)
 	case ast.KindObjectLiteralExpression:
 		return c.literal(node, objectValue)
@@ -101,6 +107,9 @@ func (c *analysis) keyValue(node *ast.Node) keyValue {
 			}
 		}
 		if name, ok := c.memberName(node); ok {
+			if name == "NaN" && c.isGlobal(node.Expression(), "Number") {
+				return numberKey(jsnum.NaN())
+			}
 			return c.keyValue(node.Expression()).property(name)
 		}
 	case ast.KindCallExpression:
@@ -123,6 +132,9 @@ func (c *analysis) keyValue(node *ast.Node) keyValue {
 		return keyValue{kind: otherLiteral}
 	default:
 		if value, ok := utils.EvalStaticPrimitive(node, maxKeyBytes, c.primitive); ok {
+			if ast.IsBinaryExpression(node) || ast.IsTemplateExpression(node) {
+				value.Text = stringutil.CombineSurrogatePairs(value.Text)
+			}
 			return keyValue{kind: scalarKey, StaticPrimitive: value}
 		}
 	}
@@ -132,7 +144,7 @@ func (c *analysis) keyValue(node *ast.Node) keyValue {
 func (c *analysis) variableValue(node *ast.Node) keyValue {
 	tc := c.ctx.TypeChecker
 	symbol := utils.GetVariableSymbol(tc, node)
-	if symbol != nil && symbol == tc.GetUndefinedSymbol() {
+	if tc.IsUndefinedSymbol(symbol) {
 		return textKey(otherLiteral, "undefined")
 	}
 	if cached, seen := c.keys[symbol]; seen {
@@ -156,48 +168,56 @@ func (c *analysis) literal(node *ast.Node, kind keyKind) keyValue {
 	if len(c.targets) != 0 || len(c.calls) != 0 {
 		c.indexMutations()
 	}
-	if c.mutations.Has(node) {
+	if kind == arrayValue && c.mutations.Has(node) {
 		return keyValue{}
 	}
 	nodes := ast.GetElementsOfBindingOrAssignmentPattern(node)
-	lit := &keyLiteral{node: node, entries: make([]keyEntry, 0, len(nodes))}
+	lit := &keyLiteral{entries: make([]keyEntry, 0, len(nodes))}
 	for _, item := range nodes {
 		entry := keyEntry{start: uint32(lit.length)}
 		switch item.Kind {
 		case ast.KindSpreadAssignment, ast.KindSpreadElement:
+			entry.value = c.keyValue(item.Expression())
+			if entry.value.kind != kind {
+				return keyValue{}
+			}
+			if len(entry.value.literal.entries) == 0 {
+				continue
+			}
 			entry.spread = true
-			item = item.Expression()
+			lit.length += entry.value.literal.length
 		case ast.KindShorthandPropertyAssignment:
-			item = item.Name()
-			entry.name = item.Text()
+			entry.name = item.Name().Text()
+			entry.value = c.keyValue(item.Name())
 		case ast.KindPropertyAssignment:
 			name := c.propertyName(item.Name())
 			if name.kind != scalarKey {
 				return keyValue{}
 			}
 			entry.name = name.String()
-			item = item.Initializer()
+			entry.value = c.keyValue(item.Initializer())
+		default:
+			entry.value = c.keyValue(item)
+			lit.length++
 		}
-		entry.value = c.keyValue(item)
-		if entry.value.kind == unknownKey || entry.spread && entry.value.kind != kind {
+		if entry.value.kind == unknownKey || uint64(lit.length) > math.MaxUint32 {
 			return keyValue{}
-		}
-		if entry.spread && len(entry.value.literal.entries) == 0 {
-			continue
-		}
-		if kind == arrayValue {
-			width := 1
-			if entry.spread {
-				width = entry.value.literal.length
-			}
-			lit.length += width
-			if uint64(lit.length) > math.MaxUint32 {
-				return keyValue{}
-			}
 		}
 		lit.entries = append(lit.entries, entry)
 	}
-	return keyValue{kind: kind, literal: lit}
+	value := keyValue{kind: kind, literal: lit, origin: node}
+	for _, write := range c.mutations.Get(node) {
+		if write == nil || write.key == nil || !ast.IsPropertyNameLiteral(write.key) {
+			return keyValue{}
+		}
+		name := write.key.Text()
+		if len(write.values) == 1 && ast.IsStringOrNumericLiteralLike(write.values[0]) && value.property(name) == c.keyValue(write.values[0]) {
+			continue
+		}
+		// Shadow the previous value, including when this object is spread.
+		lit.entries = append(lit.entries, keyEntry{name: name, value: keyValue{kind: otherLiteral}})
+	}
+	return value
 }
 
 // Later properties win. A shared spread only needs to be searched once per key.
@@ -232,6 +252,14 @@ func (lit *keyLiteral) at(index int) keyValue {
 	return entry.value
 }
 
+func arrayIndex(name string) int {
+	i, err := strconv.Atoi(name)
+	if err != nil || i < 0 || strconv.Itoa(i) != name {
+		return -1
+	}
+	return i
+}
+
 func (value keyValue) property(name string) keyValue {
 	if value.kind == objectValue {
 		// eslint-utils builds objects by assignment, which invokes the inherited setter.
@@ -240,45 +268,49 @@ func (value keyValue) property(name string) keyValue {
 		}
 		return value.literal.lookup(name, &collections.Set[*keyLiteral]{})
 	}
-	if value.kind != arrayValue && (value.kind != scalarKey || value.IsNumber) {
-		return keyValue{}
-	}
-	if name == "length" {
-		var n int
-		if value.kind == arrayValue {
-			n = value.literal.length
-		} else {
-			n = ast.ComputePositionMap(value.Text).UTF8ToUTF16(len(value.Text))
-		}
-		return keyValue{kind: scalarKey, StaticPrimitive: utils.StaticPrimitive{Number: jsnum.Number(n), IsNumber: true}}
-	}
-	index, err := strconv.Atoi(name)
-	if err != nil || index < 0 || strconv.Itoa(index) != name {
-		return keyValue{}
-	}
 	if value.kind == arrayValue {
-		return value.literal.at(index)
+		if name == "length" {
+			return numberKey(jsnum.Number(value.literal.length))
+		}
+		return value.literal.at(arrayIndex(name))
 	}
-	if index >= len(value.Text) {
-		return keyValue{}
+	if value.kind == scalarKey && !value.IsNumber {
+		positions := ast.ComputePositionMap(value.Text)
+		length := positions.UTF8ToUTF16(len(value.Text))
+		if name == "length" {
+			return numberKey(jsnum.Number(length))
+		}
+		if i := arrayIndex(name); i >= 0 && i < length {
+			return stringSlice(value.Text, positions, i, i+1)
+		}
 	}
-	return stringSlice(value.Text, ast.ComputePositionMap(value.Text), index, index+1)
+	return keyValue{}
 }
 
 func stringSlice(s string, positions *ast.PositionMap, start, end int) keyValue {
 	if start >= end {
 		return textKey(scalarKey, "")
 	}
-	// A UTF-16 boundary inside a surrogate pair has no corresponding UTF-8 boundary.
 	from, to := positions.UTF16ToUTF8(start), positions.UTF16ToUTF8(end)
-	if to > len(s) || !utf8.RuneStart(s[from]) || to < len(s) && !utf8.RuneStart(s[to]) {
-		return keyValue{}
+	// A cut inside a surrogate pair keeps just one UTF-16 code unit.
+	var prefix, suffix string
+	if !utf8.RuneStart(s[from]) {
+		r, size := stringutil.DecodeJSStringRune(s[from-1:])
+		_, low := stringutil.CodePointToSurrogatePair(r)
+		prefix = stringutil.EncodeJSStringRune(low)
+		from += size - 1
 	}
-	return textKey(scalarKey, s[from:to])
+	if to < len(s) && !utf8.RuneStart(s[to]) {
+		to--
+		r, _ := stringutil.DecodeJSStringRune(s[to:])
+		high, _ := stringutil.CodePointToSurrogatePair(r)
+		suffix = stringutil.EncodeJSStringRune(high)
+	}
+	return textKey(scalarKey, prefix+s[from:to]+suffix)
 }
 
 func (c *analysis) isGlobal(node *ast.Node, name string) bool {
-	node = ast.SkipOuterExpressions(node, ast.OEKAll)
+	node = unwrap(node)
 	if !ast.IsIdentifier(node) || node.Text() != name {
 		return false
 	}
@@ -301,7 +333,7 @@ func (c *analysis) singleArgument(args []*ast.Node) keyValue {
 }
 
 func (c *analysis) callValue(node *ast.Node) keyValue {
-	callee := ast.SkipOuterExpressions(node.Expression(), ast.OEKAll)
+	callee := unwrap(node.Expression())
 	args := node.Arguments()
 	if c.isGlobal(callee, "String") {
 		return c.singleArgument(args).asText(scalarKey)
@@ -311,33 +343,27 @@ func (c *analysis) callValue(node *ast.Node) keyValue {
 	}
 	name, _ := c.memberName(callee)
 	receiver := callee.Expression()
-	switch name {
-	case "for":
-		if c.isGlobal(receiver, "Symbol") {
-			return c.singleArgument(args).asText(registeredSymbol)
+	switch {
+	case name == "for" && c.isGlobal(receiver, "Symbol"):
+		return c.singleArgument(args).asText(registeredSymbol)
+	case (name == "freeze" || name == "seal" || name == "preventExtensions") && c.isGlobal(receiver, "Object"):
+		return c.singleArgument(args)
+	}
+	value := c.keyValue(receiver)
+	switch {
+	case value.kind == scalarKey && !value.IsNumber:
+		return c.stringMethod(value.Text, name, args)
+	case value.kind == arrayValue && name == "at":
+		if arg := c.singleArgument(args); arg.IsNumber {
+			return value.literal.at(relativeIndex(arg.Number, value.literal.length))
 		}
-	case "freeze", "seal", "preventExtensions":
-		if c.isGlobal(receiver, "Object") {
-			return c.singleArgument(args)
-		}
-	case "at", "join":
-		value := c.keyValue(receiver)
-		if value.kind != arrayValue || len(args) > 1 {
-			return keyValue{}
-		}
+	case value.kind == arrayValue && name == "join":
 		arg := c.singleArgument(args)
-		if name == "at" {
-			if arg.IsNumber && arg.Number.Abs().Floor() <= jsnum.Number(value.literal.length) {
-				return value.literal.at(relativeIndex(arg.Number, value.literal.length))
-			}
-		} else if len(args) == 0 || arg == textKey(otherLiteral, "undefined") {
+		if len(args) == 0 || arg == textKey(otherLiteral, "undefined") {
 			return value.literal.join(",")
-		} else if sep := arg.asText(scalarKey); sep.kind != unknownKey {
-			return value.literal.join(sep.Text)
 		}
-	default:
-		if v := c.keyValue(receiver); v.kind == scalarKey && !v.IsNumber {
-			return c.stringMethod(v.Text, name, args)
+		if sep := arg.asText(scalarKey); sep.kind != unknownKey {
+			return value.literal.join(sep.Text)
 		}
 	}
 	return keyValue{}
@@ -346,13 +372,18 @@ func (c *analysis) callValue(node *ast.Node) keyValue {
 func (c *analysis) stringMethod(s, name string, args []*ast.Node) keyValue {
 	switch name {
 	case "slice", "substring":
-		return c.sliceKey(s, name, args)
+		positions := ast.ComputePositionMap(s)
+		start, end, ok := c.sliceBounds(name, args, positions.UTF8ToUTF16(len(s)))
+		if !ok {
+			return keyValue{}
+		}
+		return stringSlice(s, positions, start, end)
 	case "concat":
 		var result strings.Builder
 		if utils.AppendStaticString(&result, s, maxKeyBytes) && utils.Every(args, func(arg *ast.Node) bool {
 			return c.keyValue(arg).appendText(&result)
 		}) {
-			return textKey(scalarKey, result.String())
+			return textKey(scalarKey, stringutil.CombineSurrogatePairs(result.String()))
 		}
 		return keyValue{}
 	}
@@ -367,9 +398,9 @@ func (c *analysis) stringMethod(s, name string, args []*ast.Node) keyValue {
 	case "trimEnd", "trimRight":
 		s = strings.TrimRightFunc(s, utils.IsStrWhiteSpace)
 	case "toLowerCase":
-		s = cases.Lower(language.Und).String(s)
+		s = stringutil.ToLowerJS(s)
 	case "toUpperCase":
-		s = cases.Upper(language.Und).String(s)
+		s = stringutil.ToUpperJS(s)
 	default:
 		return keyValue{}
 	}
@@ -388,52 +419,52 @@ func (lit *keyLiteral) join(sep string) keyValue {
 				return false
 			}
 			v := entry.value
-			switch {
-			case entry.spread:
+			if entry.spread {
 				return appendArray(v.literal, separator)
-			case v.kind == arrayValue:
-				return appendArray(v.literal, ",")
-			case v == textKey(otherLiteral, "null"), v == textKey(otherLiteral, "undefined"):
-				return true
-			default:
-				return v.appendText(&result)
 			}
+			if v.kind == arrayValue {
+				return appendArray(v.literal, ",")
+			}
+			return v == textKey(otherLiteral, "null") || v == textKey(otherLiteral, "undefined") ||
+				v.appendText(&result)
 		})
 	}
 	if !appendArray(lit, sep) {
 		return keyValue{}
 	}
-	return textKey(scalarKey, result.String())
+	return textKey(scalarKey, stringutil.CombineSurrogatePairs(result.String()))
 }
 
-func (c *analysis) sliceKey(s, name string, args []*ast.Node) keyValue {
-	positions := ast.ComputePositionMap(s)
-	length := positions.UTF8ToUTF16(len(s))
+func (c *analysis) sliceBounds(name string, args []*ast.Node, length int) (start, end int, ok bool) {
 	bounds := [2]int{0, length}
 	if len(args) > len(bounds) {
-		return keyValue{}
+		return 0, 0, false
 	}
 	for i, arg := range args {
 		n := c.keyValue(arg)
 		if n == textKey(otherLiteral, "undefined") {
 			continue
 		}
-		if !n.IsNumber || n.Number.IsNaN() {
-			return keyValue{}
+		if !n.IsNumber {
+			return 0, 0, false
 		}
 		if name == "substring" {
 			n.Number = max(0, n.Number)
 		}
-		bounds[i] = relativeIndex(n.Number, length)
+		bounds[i] = max(0, relativeIndex(n.Number, length))
 	}
 	if name == "substring" && bounds[0] > bounds[1] {
-		bounds[0], bounds[1] = bounds[1], bounds[0]
+		return bounds[1], bounds[0], true
 	}
-	return stringSlice(s, positions, bounds[0], bounds[1])
+	return bounds[0], bounds[1], true
 }
 
 func relativeIndex(n jsnum.Number, length int) int {
-	index := int(max(-jsnum.Number(length), min(n, jsnum.Number(length))))
+	if n.IsNaN() {
+		return 0
+	}
+	// Keep an out-of-range negative index distinct from zero for Array.at.
+	index := int(max(-jsnum.Number(length)-1, min(n, jsnum.Number(length))))
 	if index < 0 {
 		return length + index
 	}

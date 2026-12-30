@@ -1,8 +1,11 @@
 package no_misleading_return_type
 
 import (
+	"cmp"
+
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
+	"github.com/typescript-eslint/tsgolint/internal/collections"
 	"github.com/typescript-eslint/tsgolint/internal/rule"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
@@ -36,20 +39,18 @@ type analysis struct {
 	sources     map[*ast.Node][]*ast.Node
 	targets     []mutation
 	calls       []*ast.Node
-	mutations   utils.Set[*ast.Node]
+	arguments   collections.MultiMap[*ast.Node, *ast.Node]
+	mutations   collections.MultiMap[*ast.Node, *mutation]
 	keys        map[*ast.Symbol]keyValue
 }
 
 func (c *analysis) checkFunction(node *ast.Node) {
+	flags := ast.GetFunctionFlags(node)
 	annotation := node.Type()
-	if annotation == nil || node.Body() == nil || !containsUnion(annotation) {
+	if annotation == nil || node.Body() == nil || flags&ast.FunctionFlagsGenerator != 0 || !containsUnion(annotation) {
 		return
 	}
 
-	flags := ast.GetFunctionFlags(node)
-	if flags&ast.FunctionFlagsGenerator != 0 {
-		return
-	}
 	async := flags&ast.FunctionFlagsAsync != 0
 	if async {
 		annotation = ast.SkipTypeParentheses(annotation)
@@ -76,9 +77,7 @@ func containsUnion(node *ast.Node) bool {
 
 func (c *analysis) resolve(t *checker.Type, async bool) *checker.Type {
 	if async {
-		if awaited := c.ctx.TypeChecker.GetAwaitedType(t); awaited != nil {
-			return awaited
-		}
+		return cmp.Or(c.ctx.TypeChecker.GetAwaitedType(t), t)
 	}
 	return t
 }
@@ -102,14 +101,14 @@ func constituents(types []*checker.Type) []*checker.Type {
 	return parts
 }
 
-type unionMember struct {
+type typedNode struct {
 	node *ast.Node
 	typ  *checker.Type
 }
 
 func (c *analysis) checkUnion(node *ast.Node, returned []*checker.Type, async bool) {
 	tc := c.ctx.TypeChecker
-	members := make([]unionMember, 0, len(node.AsUnionTypeNode().Types.Nodes))
+	members := make([]typedNode, 0, len(node.AsUnionTypeNode().Types.Nodes))
 	var collect func(*ast.Node) bool
 	collect = func(member *ast.Node) bool {
 		member = ast.SkipTypeParentheses(member)
@@ -120,7 +119,7 @@ func (c *analysis) checkUnion(node *ast.Node, returned []*checker.Type, async bo
 		if utils.IsTypeFlagSet(t, checker.TypeFlagsAnyOrUnknown) {
 			return true
 		}
-		members = append(members, unionMember{member, t})
+		members = append(members, typedNode{member, t})
 		return false
 	}
 	if collect(node) {
@@ -129,13 +128,10 @@ func (c *analysis) checkUnion(node *ast.Node, returned []*checker.Type, async bo
 
 	// An object literal can need properties from several union members at once.
 	var shared utils.Set[*checker.Type]
-	var union *checker.Type
+	union := c.resolve(tc.GetTypeAtLocation(node), async)
 	for _, t := range returned {
-		if utils.Some(members, func(m unionMember) bool { return tc.IsTypeAssignableTo(t, m.typ) }) {
+		if utils.Some(members, func(m typedNode) bool { return tc.IsTypeAssignableTo(t, m.typ) }) {
 			continue
-		}
-		if union == nil {
-			union = c.resolve(tc.GetTypeAtLocation(node), async)
 		}
 		if !utils.IsObjectType(t) || !tc.IsTypeAssignableTo(t, union) {
 			return
