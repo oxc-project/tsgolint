@@ -33,17 +33,13 @@ type classInstanceComparison struct {
 	shallow bool
 }
 
-func isTypeReference(t *checker.Type) bool {
-	return utils.IsObjectType(t) && checker.Type_objectFlags(t)&checker.ObjectFlagsReference != 0
-}
-
 func getClassTarget(t *checker.Type) *checker.Type {
 	if !utils.IsObjectType(t) {
 		return nil
 	}
 
 	target := t
-	if isTypeReference(t) {
+	if utils.IsTypeReference(t) {
 		target = t.Target()
 	}
 
@@ -95,7 +91,7 @@ func (c *classInstanceChecker) containsClass(t *checker.Type, seen map[*checker.
 		return true
 	}
 
-	if isTypeReference(resolved) {
+	if utils.IsTypeReference(resolved) {
 		for _, typeArgument := range c.typeChecker.GetTypeArguments(resolved) {
 			if c.containsClass(typeArgument, seen) {
 				return true
@@ -218,7 +214,7 @@ func (c *classInstanceChecker) findViolationWorker(source *checker.Type, target 
 		return nil
 	}
 
-	if isTypeReference(resolvedSource) && isTypeReference(resolvedTarget) && resolvedSource.Target() == resolvedTarget.Target() {
+	if utils.IsTypeReference(resolvedSource) && utils.IsTypeReference(resolvedTarget) && resolvedSource.Target() == resolvedTarget.Target() {
 		sourceArguments := c.typeChecker.GetTypeArguments(resolvedSource)
 		targetArguments := c.typeChecker.GetTypeArguments(resolvedTarget)
 		for i, targetArgument := range targetArguments[:min(len(sourceArguments), len(targetArguments))] {

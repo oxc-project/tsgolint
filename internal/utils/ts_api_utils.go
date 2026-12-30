@@ -78,6 +78,9 @@ func IsTypeUnknownType(t *checker.Type) bool {
 func IsObjectType(t *checker.Type) bool {
 	return IsTypeFlagSet(t, checker.TypeFlagsObject)
 }
+func IsTypeReference(t *checker.Type) bool {
+	return IsObjectType(t) && checker.Type_objectFlags(t)&checker.ObjectFlagsReference != 0
+}
 func IsTypeParameter(t *checker.Type) bool {
 	return IsTypeFlagSet(t, checker.TypeFlagsTypeParameter)
 }
@@ -97,6 +100,14 @@ func GetNonNullableType(typeChecker *checker.Checker, t *checker.Type) *checker.
 
 func IsNullableType(typeChecker *checker.Checker, t *checker.Type) bool {
 	return checker.Checker_IsNullableType(typeChecker, t)
+}
+
+// HasNullableTypeFlags checks union members for any, unknown, void, null, or undefined
+// without consulting the checker's type facts.
+func HasNullableTypeFlags(t *checker.Type) bool {
+	return SomeUnionTypePart(t, func(part *checker.Type) bool {
+		return IsTypeFlagSet(part, checker.TypeFlagsAnyOrUnknown|checker.TypeFlagsNullable|checker.TypeFlagsVoid)
+	})
 }
 
 func IsBooleanLiteralType(t *checker.Type) bool {
