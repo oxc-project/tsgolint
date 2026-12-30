@@ -14,6 +14,7 @@ replace (
 	github.com/microsoft/TypeScript/tsc/shim/parser => ./shim/parser
 	github.com/microsoft/TypeScript/tsc/shim/project => ./shim/project
 	github.com/microsoft/TypeScript/tsc/shim/scanner => ./shim/scanner
+	github.com/microsoft/TypeScript/tsc/shim/stringutil => ./shim/stringutil
 	github.com/microsoft/TypeScript/tsc/shim/tsoptions => ./shim/tsoptions
 	github.com/microsoft/TypeScript/tsc/shim/tspath => ./shim/tspath
 	github.com/microsoft/TypeScript/tsc/shim/vfs => ./shim/vfs
@@ -45,6 +46,7 @@ require (
 	github.com/microsoft/TypeScript/tsc/shim/parser v0.0.0
 	github.com/microsoft/TypeScript/tsc/shim/project v0.0.0
 	github.com/microsoft/TypeScript/tsc/shim/scanner v0.0.0
+	github.com/microsoft/TypeScript/tsc/shim/stringutil v0.0.0
 	github.com/microsoft/TypeScript/tsc/shim/tsoptions v0.0.0
 	github.com/microsoft/TypeScript/tsc/shim/tspath v0.0.0
 	github.com/microsoft/TypeScript/tsc/shim/vfs v0.0.0
