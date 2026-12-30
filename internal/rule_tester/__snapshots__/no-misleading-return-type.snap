@@ -1,0 +1,109 @@
+
+[TestCapturedVariableWrites/invalid-0 - 1]
+Diagnostic 1: unnecessaryType (1:50 - 1:53)
+Message: No returned expression requires this type.
+   1 | function register(name: string | null): string | null {
+     |                                                  ~~~~
+   2 |   name ??= 'read';
+
+Diagnostic 2: unnecessaryType (4:24 - 4:27)
+Message: No returned expression requires this type.
+   3 |   const handlers = {
+   4 |     [name](): string | null { return 'value'; },
+     |                        ~~~~
+   5 |   };
+---
+
+[TestCapturedVariableWrites/invalid-1 - 1]
+Diagnostic 1: unnecessaryType (4:57 - 4:60)
+Message: No returned expression requires this type.
+   3 |   const handlers = {
+   4 |     get [name === null ? 'fallback' : name](): string | null { return 'value'; },
+     |                                                         ~~~~
+   5 |   };
+---
+
+[TestCapturedVariableWrites/invalid-2 - 1]
+Diagnostic 1: unnecessaryType (1:51 - 1:54)
+Message: No returned expression requires this type.
+   1 | function getValue(value: number | null): number | null {
+     |                                                   ~~~~
+   2 |   value ??= 1;
+---
+
+[TestCapturedVariableWrites/invalid-3 - 1]
+Diagnostic 1: unnecessaryType (1:51 - 1:54)
+Message: No returned expression requires this type.
+   1 | function getValue(value: string | null): string | null {
+     |                                                   ~~~~
+   2 |   value ??= 'ready';
+---
+
+[TestCapturedVariableWrites/invalid-4 - 1]
+Diagnostic 1: unnecessaryType (1:51 - 1:54)
+Message: No returned expression requires this type.
+   1 | function getValue(value: number | null): number | null {
+     |                                                   ~~~~
+   2 |   value ??= 1;
+---
+
+[TestClassOverloads/invalid-0 - 1]
+Diagnostic 1: unnecessaryType (5:23 - 5:26)
+Message: No returned expression requires this type.
+   4 |   static read() { return 'value'; }
+   5 |   read = (): string | null => 'value';
+     |                       ~~~~
+   6 |   other(): string | null { return 'value'; }
+
+Diagnostic 2: unnecessaryType (6:21 - 6:24)
+Message: No returned expression requires this type.
+   5 |   read = (): string | null => 'value';
+   6 |   other(): string | null { return 'value'; }
+     |                     ~~~~
+   7 | }
+---
+
+[TestClassOverloads/invalid-1 - 1]
+Diagnostic 1: unnecessaryType (5:38 - 5:41)
+Message: No returned expression requires this type.
+   4 |   static [Symbol.iterator]() { return 'value'; }
+   5 |   [Symbol.asyncIterator](): string | null { return 'value'; }
+     |                                      ~~~~
+   6 | }
+---
+
+[TestClassOverloads/invalid-2 - 1]
+Diagnostic 1: unnecessaryType (7:28 - 7:31)
+Message: No returned expression requires this type.
+   6 |   read(): string | null { return 'value'; }
+   7 |   [keys.other](): string | null { return 'value'; }
+     |                            ~~~~
+   8 | }
+---
+
+[TestClassOverloads/invalid-3 - 1]
+Diagnostic 1: unnecessaryType (4:21 - 4:24)
+Message: No returned expression requires this type.
+   3 |   abstract read(): string;
+   4 |   #read(): string | null { return 'value'; }
+     |                     ~~~~
+   5 | }
+---
+
+[TestClassOverloads/invalid-4 - 1]
+Diagnostic 1: unnecessaryType (7:23 - 7:26)
+Message: No returned expression requires this type.
+   6 |   static [read]() { return 'value'; }
+   7 |   [other](): string | null { return 'value'; }
+     |                       ~~~~
+   8 | }
+---
+
+[TestClassOverloads/invalid-5 - 1]
+Diagnostic 1: unnecessaryType (7:28 - 7:31)
+Message: No returned expression requires this type.
+   6 |   read(): string | null { return 'value'; }
+   7 |   [keys.write](): string | null { return 'value'; }
+     |                            ~~~~
+   8 | }
+---
