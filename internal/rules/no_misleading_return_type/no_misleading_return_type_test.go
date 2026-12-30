@@ -8,6 +8,1677 @@ import (
 	"github.com/typescript-eslint/tsgolint/internal/rules/fixtures"
 )
 
+func TestNoMisleadingReturnTypeRule(t *testing.T) {
+	t.Parallel()
+	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.minimal.json", t, &NoMisleadingReturnTypeRule, []rule_tester.ValidTestCase{
+		{Code: `
+function getValue() {
+  return 'value';
+}
+    `},
+		{Code: `
+function getValue(): string {
+  return 'value';
+}
+    `},
+		{Code: `
+function getValue(flag: boolean): string | null {
+  if (flag) {
+    return null;
+  }
+  return 'value';
+}
+    `},
+		{Code: `
+function getValue<T extends string | null>(value: T): string | null {
+  return value;
+}
+    `},
+		{Code: `
+function getValues<T extends string | null>(value: T): (string | null)[] {
+  const values = [value];
+  return values;
+}
+    `},
+		{Code: `
+function getValue<T>(
+  flag: boolean,
+): (T extends unknown ? undefined : never) | string {
+  if (flag) {
+    return 'value';
+  }
+  return;
+}
+    `},
+		{Code: `
+function getValue(flag: boolean): ` + "`" + `value-${string}` + "`" + ` | 'fallback' {
+  return flag ? 'value-ready' : 'fallback';
+}
+    `},
+		{Code: `
+function getValue<T extends { key?: string }>(value: T): T | Required<T> {
+  return value;
+}
+    `},
+		{Code: `
+function createValue(): { left: string } | { right: number } {
+  return { left: 'value', right: 1 };
+}
+    `},
+		{Code: `
+function createValue(): { key: string } | { key: number; size: number } {
+  return { key: 'value', size: 1 };
+}
+    `},
+		{Code: `
+function createValues(): ({ key: string } | { key: number; size: number })[] {
+  return [{ key: 'value', size: 1 }];
+}
+    `},
+		{Code: `
+function createValue(): { key: string } | Record<string, number> {
+  return { key: 'value', size: 1 };
+}
+    `},
+		{Code: `
+type Sized = { key: number; size: number } | { other: string };
+function createValue(): { key: string } | Sized {
+  return { key: 'value', size: 1 };
+}
+    `},
+		{Code: `
+function getOptions(flag: boolean): { sizes: Record<string, number>[] } | null {
+  if (flag) {
+    return null;
+  }
+  return { sizes: [{ small: 1 }, { large: 2 }] };
+}
+    `},
+		{Code: `
+declare const value: string;
+function getValue(): string | 'value' {
+  return value;
+}
+    `},
+		{Code: `
+function getValue(flag: boolean): 'ready' | 'idle' | string | null {
+  return flag ? 'ready' : null;
+}
+    `},
+		{Code: `
+function getValue(): 'ready' | string | null {
+  return null;
+}
+    `},
+		{Code: `
+function getValue(flag: boolean): true | boolean | null {
+  return flag ? false : null;
+}
+    `},
+		{Code: `
+type BooleanResult = boolean | 'fallback';
+function getValue(flag: boolean): true | BooleanResult | null {
+  return flag ? false : null;
+}
+    `},
+		{Code: `
+declare const result: string | null;
+function getValue(): string | null {
+  return result;
+}
+    `},
+		{Code: `
+declare const values: string[];
+function getValue(): string | null {
+  const value = values[0];
+  return value ?? null;
+}
+      `, TSConfig: "tsconfig.noUncheckedIndexedAccess.json"},
+		{Code: `
+declare const values: string[];
+function getValue(): string | undefined {
+  return values[0];
+}
+    `},
+		{Code: `
+declare const values: Record<string, string>;
+function getValue(key: string): string | undefined {
+  return values[key];
+}
+    `},
+		{Code: `
+declare const values: Record<string, string>;
+function getValue(): string | undefined {
+  return values.key;
+}
+    `},
+		{Code: `
+declare const values: Record<string, string>;
+function getValue(): string | undefined {
+  return values['some-key'];
+}
+    `},
+		{Code: `
+interface Values {
+  [key: string]: string;
+  id: string;
+}
+declare const values: Values;
+function getValue(key: string): string | undefined {
+  return values[key];
+}
+    `},
+		{Code: `
+declare const value: string;
+function getCharacter(): string | undefined {
+  return value[0];
+}
+    `},
+		{Code: `
+declare const values: [string, string];
+function getValue(index: number): string | undefined {
+  return values[index];
+}
+    `},
+		{Code: `
+declare const values: [string, ...string[]];
+function getValue(): string | undefined {
+  return values[1];
+}
+    `},
+		{Code: `
+function getFirst<T>(values: T[]): T | undefined {
+  return values[0];
+}
+    `},
+		{Code: `
+declare const values: string[];
+const getValue = (): string | undefined => values[0];
+    `},
+		{Code: `
+declare const values: string[];
+async function getValue(): Promise<string | undefined> {
+  return values[0];
+}
+    `},
+		{Code: `
+declare const values: Promise<string>[];
+async function getValue(): Promise<string | undefined> {
+  return await values[0];
+}
+    `},
+		{Code: `
+declare const values: string[];
+function getValue(flag: boolean): string | undefined {
+  return flag ? values[0] : values[1];
+}
+    `},
+		{Code: `
+declare const values: string[];
+function getValue(): string | null {
+  return values[0] ?? null;
+}
+    `},
+		{Code: `
+declare const values: string[];
+function getValue(): string | null {
+  return values[0] ?? values[1] ?? null;
+}
+    `},
+		{Code: `
+declare const values: string[];
+declare const fallback: number;
+function getValue(): string | number | null {
+  return values[0] ?? fallback ?? null;
+}
+    `},
+		{Code: `
+declare const handlers: Record<string, () => string>;
+function getHandler(name: string): (() => string) | null {
+  return handlers[name] || null;
+}
+    `},
+		{Code: `
+declare const values: string[];
+function getLength(): number | undefined {
+  return values[0]?.length;
+}
+    `},
+		{Code: `
+declare const handlers: Record<string, () => string>;
+function getValue(name: string): string | undefined {
+  return handlers[name]?.();
+}
+    `},
+		{Code: `
+declare const values: { name: string }[];
+function getLength(): number | undefined {
+  return values[0]?.name.length;
+}
+    `},
+		{Code: `
+declare const handlers: Record<string, () => string>;
+function getLength(name: string): number | undefined {
+  return handlers[name]?.().length;
+}
+    `},
+		{Code: `
+declare const values: string[];
+function getLength(): number | undefined {
+  return (values[0] ?? values[1])?.length;
+}
+    `},
+		{Code: `
+declare const values: { name: string }[];
+function getName(): string | undefined {
+  return values[0] && values[0].name;
+}
+    `},
+		{Code: `
+declare const value: { name: string } | undefined;
+function getName(): string | undefined {
+  return value?.name;
+}
+    `},
+		{Code: `
+type Result = string | null;
+function getValue(): Result {
+  return 'value';
+}
+    `},
+		{Code: `
+declare const values: Array<string | null>;
+function getValues(): Array<string | null> {
+  return values;
+}
+    `},
+		{Code: `
+class Values extends Array<string | null> {
+  [index: number]: string;
+  override pop() {
+    return null;
+  }
+}
+function getValues(): (string | null)[] {
+  return new Values();
+}
+    `},
+		{Code: `
+declare const result: Pick<Promise<string>, 'then'> &
+  Omit<Promise<string | null>, 'then'>;
+function getValue(): Promise<string | null> {
+  return result;
+}
+    `},
+		{Code: `
+interface Result
+  extends PromiseLike<string>, Omit<Promise<string | null>, 'then'> {
+  then: Promise<string>['then'];
+}
+declare const result: Result;
+function getValue(): Promise<string | null> {
+  return result;
+}
+    `},
+		{Code: `
+class Values<T> extends Array<T | null> {
+  [index: number]: T;
+  override pop() {
+    return null;
+  }
+}
+function getValues(): Array<string | null> {
+  return new Values<string>();
+}
+    `},
+		{Code: `
+declare const values: ArrayLike<string | null>;
+function getValues(): ArrayLike<string | null> {
+  return values;
+}
+    `},
+		{Code: `
+interface Values<T> {
+  readonly [index: number]: T;
+  current: T;
+}
+declare const values: { [index: number]: string; current: null };
+function getValues(): Values<string | null> {
+  return values;
+}
+    `},
+		{Code: `
+interface Result<T> extends PromiseLike<T> {
+  current: T;
+}
+declare const result: Promise<string> & { current: null };
+function getValue(): Result<string | null> {
+  return result;
+}
+    `},
+		{Code: `
+function getValue(): string;
+function getValue(): string | null {
+  return 'value';
+}
+    `},
+		{Code: `
+const getValue: () => string | null = (): string | null => 'value';
+    `},
+		{Code: `
+class Provider {
+  getValue: () => string | null = (): string | null => 'value';
+}
+    `},
+		{Code: `
+interface Provider {
+  getValue(): string | null;
+}
+class ProviderImpl implements Provider {
+  accessor getValue = (): string | null => 'value';
+}
+      `},
+		{Code: `
+interface Provider {
+  getValue(): string | null;
+}
+const provider = {
+  getValue(): string | null {
+    return 'value';
+  },
+} as Provider;
+    `},
+		{Code: `
+interface Provider {
+  getValue(): string | null;
+}
+const provider = {
+  getValue(): string | null {
+    return 'value';
+  },
+} satisfies Provider;
+      `},
+		{Code: `
+interface Provider {
+  getValue(): string | null;
+}
+class ProviderImpl implements Provider {
+  getValue(): string | null {
+    return 'value';
+  }
+}
+    `},
+		{Code: `
+interface NumericProvider {
+  [key: number]: () => string | null;
+}
+interface NamedProvider {
+  [key: string]: () => string | null;
+}
+class ProviderImpl implements NumericProvider, NamedProvider {
+  [key: string]: () => string | null;
+  getValue(): string | null {
+    return 'value';
+  }
+}
+    `},
+		{Code: `
+interface Provider {
+  [key: string]: () => string | null;
+}
+class ProviderImpl implements Provider {
+  [key: string]: () => string | null;
+  getValue(): string | null {
+    return 'value';
+  }
+}
+    `},
+		{Code: `
+interface Provider {
+  [key: number]: () => string | null;
+}
+class ProviderImpl implements Provider {
+  [key: number]: () => string | null;
+  '0'(): string | null {
+    return 'value';
+  }
+}
+    `},
+		{Code: `
+interface Provider {
+  [key: string]: () => string | null;
+}
+class ProviderImpl implements Provider {
+  [key: string]: () => string | null;
+  0(): string | null {
+    return 'value';
+  }
+}
+    `},
+		{Code: `
+interface Provider {
+  [key: ` + "`" + `get${string}` + "`" + `]: () => string | null;
+}
+class ProviderImpl implements Provider {
+  [key: ` + "`" + `get${string}` + "`" + `]: () => string | null;
+  getValue(): string | null {
+    return 'value';
+  }
+}
+    `},
+		{Code: `
+interface Provider {
+  [key: ` + "`" + `get${string}` + "`" + `]: () => string | null;
+}
+class ProviderImpl implements Provider {
+  [key: ` + "`" + `get${string}` + "`" + `]: () => string | null;
+  other(): string | null {
+    return 'value';
+  }
+}
+    `},
+		{Code: `
+interface Provider {
+  [key: symbol]: () => string | null;
+}
+declare const method: unique symbol;
+class ProviderImpl implements Provider {
+  [key: symbol]: () => string | null;
+  [method](): string | null {
+    return 'value';
+  }
+}
+    `},
+		{Code: `
+interface Provider {
+  getValue: () => string | null;
+}
+class ProviderImpl implements Provider {
+  getValue = (): string | null => 'value';
+}
+    `},
+		{Code: `
+class Base {
+  getValue = (): string | null => (Math.random() > 0.5 ? 'value' : null);
+}
+class Derived extends Base {
+  override getValue = (): string | null => 'value';
+}
+    `},
+		{Code: `
+function getValue(): string | null {
+  throw new Error('unreachable');
+}
+    `},
+		{Code: `
+function getValue(): string | null {
+  return JSON.parse('"value"');
+}
+    `},
+		{Code: `
+function getValue(flag: boolean): string | undefined {
+  if (flag) {
+    return 'value';
+  }
+}
+    `},
+		{Code: `
+class Values {
+  getValue(): string;
+  getValue(): string | null {
+    return 'value';
+  }
+}
+    `},
+		{Code: `
+class Base {
+  static getValue(): string | null {
+    return Math.random() > 0.5 ? 'value' : null;
+  }
+}
+class Derived extends Base {
+  static getValue(): string | null {
+    return 'value';
+  }
+}
+    `},
+		{Code: `
+declare const scope: object;
+with (scope) {
+  class Base {
+    getValue(): string | null {
+      return Math.random() > 0.5 ? 'value' : null;
+    }
+  }
+  class Derived extends Base {
+    getValue(): string | null {
+      return 'value';
+    }
+  }
+}
+    `},
+		{Code: `
+declare const method: unique symbol;
+class Base {
+  [method](): string | null {
+    return Math.random() > 0.5 ? 'value' : null;
+  }
+}
+class Derived extends Base {
+  [method](): string | null {
+    return 'value';
+  }
+}
+    `},
+		{Code: `
+class Base {
+  getLabel(): string | null {
+    return 'default';
+  }
+}
+class Derived extends Base {
+  override getLabel(): string | null {
+    return null;
+  }
+}
+    `},
+		{Code: `
+class Base {
+  getLabel(): string | null {
+    return 'default';
+  }
+}
+const Derived = class extends Base {};
+    `},
+		{Code: `
+class Base {
+  getLabel(): string | null {
+    return 'default';
+  }
+}
+class Implementation implements Base {
+  getLabel(): string | null {
+    return null;
+  }
+}
+    `},
+		{Code: `
+class Base {
+  getLabel(): string | null {
+    return 'default';
+  }
+}
+interface Labeled extends Base {
+  getLabel(): string | null;
+}
+    `},
+		{Code: `
+abstract class Base {
+  getLabel(): string | null {
+    return 'default';
+  }
+}
+    `},
+		{Code: `
+function preserveClass<T extends Function>(value: T): T {
+  return value;
+}
+
+@preserveClass
+class Values {
+  getValue(): string | null {
+    return 'value';
+  }
+}
+    `},
+		{Code: `
+function replaceMethod(
+  _target: object,
+  _propertyKey: string | symbol,
+  descriptor: TypedPropertyDescriptor<() => string | null>,
+): void {
+  descriptor.value = () => null;
+}
+
+class Values {
+  @replaceMethod
+  getValue(): string | null {
+    return 'value';
+  }
+}
+    `},
+		{Code: `
+class Field {
+  #value: string | null = null;
+
+  get value(): string | null {
+    return this.#value ?? '';
+  }
+  set value(value) {
+    this.#value = value;
+  }
+}
+    `},
+		{Code: `
+const key = 'value';
+class Field {
+  #value: string | null = null;
+
+  get [key](): string | null {
+    return this.#value ?? '';
+  }
+  set [key](value) {
+    this.#value = value;
+  }
+}
+    `},
+		{Code: `
+let current: string | null = null;
+const field = {
+  get value(): string | null {
+    return current ?? '';
+  },
+  set value(value) {
+    current = value;
+  },
+};
+    `},
+		{Code: `
+async function getValue(flag: boolean): Promise<string | null> {
+  if (flag) {
+    return 'value';
+  }
+  return null;
+}
+    `},
+		{Code: `
+type Swapped<Value, Key> = Map<Key, Value>;
+declare const values: Map<string, string | null>;
+function getValues(): Swapped<string | null, string | number> {
+  return values;
+}
+    `},
+		{Code: `
+function createProvider() {
+  type Promise<T> = { value: T };
+  function getValue(): Promise<string | null> {
+    return { value: 'value' };
+  }
+  return getValue;
+}
+    `},
+		{Code: `
+function createValues() {
+  interface ArrayLike<T> {
+    readonly length: T;
+  }
+  function getValues(): ArrayLike<number | string> {
+    return ['value'];
+  }
+  return getValues;
+}
+    `},
+		{Code: `
+function createProvider() {
+  type Promise<T> = globalThis.Promise<T>;
+  async function getValue(): Promise<string | null> {
+    return 'value';
+  }
+  return getValue;
+}
+    `},
+		{Code: `
+interface Results {
+  value: Promise<string | null>;
+}
+async function getValue(): Results['value'] {
+  return 'value';
+}
+    `},
+		// Type-invalid code must not be reported.
+		{Code: `
+interface InvalidThenable {
+  then(onfulfilled: string): unknown;
+}
+declare const thenable: InvalidThenable;
+async function getValue(): Promise<string | null> {
+  return thenable;
+}
+    `},
+		{Code: `
+declare const values: Generator<string, void>;
+function* getValues(): Generator<string | null, Generator<string, void>> {
+  yield null;
+  return values;
+}
+    `},
+		{Code: `
+declare const value: unknown;
+function getValue(): unknown | string {
+  return value;
+}
+    `},
+		{Code: `
+function getValue(): string | never {
+  return 'value';
+}
+    `},
+		{Code: `
+function getValue(): string | any {
+  return 1;
+}
+    `},
+		{Code: `
+async function getValue(): Promise<string | unknown> {
+  return 1;
+}
+    `},
+		{Code: `
+declare function fail(): never;
+function getValue(): string | null {
+  return fail();
+}
+    `},
+		{Code: `
+function getValue(flag: boolean): string | void {
+  if (flag) {
+    return 'value';
+  }
+  return;
+}
+    `},
+		{Code: `
+function getValue(flag: boolean): string | undefined {
+  if (flag) {
+    return;
+  }
+  return 'value';
+}
+    `},
+		{Code: `
+type TextValue = string;
+function getValue(): string | TextValue {
+  return 'value';
+}
+    `},
+		{Code: `
+function getValues(): (string | null)[] | Array<string | null> {
+  return ['value'];
+}
+    `},
+		{Code: `
+function isTextValue(value: unknown): value is string | number {
+  return typeof value === 'string';
+}
+    `},
+		{Code: `
+function getValues(): (string | null)[] {
+  return [];
+}
+    `},
+		{Code: `
+function getResult(flag: boolean): [string | null, Error | null] {
+  return flag ? ['value', null] : [null, new Error('message')];
+}
+    `},
+		{Code: `
+function getValues(): [first: string, second?: string | undefined] {
+  return ['first', 'second'];
+}
+    `},
+		{Code: `
+function getValues(): [string, (string | null)?] {
+  return ['first', 'second'];
+}
+    `},
+		{Code: `
+function getValues(): [string | null, ...number[]] {
+  return ['value', 1, 2];
+}
+    `},
+		{Code: `
+function createValue(flag: boolean): { readonly name: string | null } {
+  return flag ? { name: 'value' } : { name: null };
+}
+    `},
+		{Code: `
+function createValue(): { a: string | number } {
+  return { a: 'no numbers here' };
+}
+    `},
+		{Code: `
+declare const key: unique symbol;
+function createValue(): {
+  readonly [key]: string | null;
+  getName(): string | null;
+  readonly name?: string | null;
+} {
+  return { [key]: 'value', getName: () => 'value', name: 'value' };
+}
+    `},
+		{Code: `
+function getKey(): keyof { readonly length: number | string } {
+  return 'length';
+}
+    `},
+		{Code: `
+function getGetter(): () => string | null {
+  return () => 'value';
+}
+    `},
+		{Code: `
+function getValues(): Set<string | null> {
+  return new Set();
+}
+    `},
+		{Code: `
+interface Sink<T> {
+  write(value: T): void;
+}
+declare const sink: Sink<string>;
+function getSink(): Sink<string | null> {
+  return sink;
+}
+    `},
+		{Code: `
+interface Sink<T> {
+  write: (value: T) => void;
+}
+declare const sink: Sink<Record<string, unknown> | string>;
+function getSink(): Sink<{ id: number } | string> {
+  return sink;
+}
+    `},
+		{Code: `
+interface Box<T> {
+  value: T;
+}
+function createBox(): Box<string | null> {
+  return { value: 'value' };
+}
+    `},
+		{Code: `
+type Maybe<T> = T | null;
+function getValue(): Maybe<string | undefined> {
+  return 'value';
+}
+    `},
+		{Code: `
+interface Thenable {
+  then: PromiseLike<string>['then'];
+}
+declare const thenable: Thenable;
+function getValue(): PromiseLike<string | null> {
+  return thenable;
+}
+    `},
+		{Code: `
+type Async<T> = Promise<T>;
+async function getValue(): Async<string | null> {
+  return 'value';
+}
+    `},
+		{Code: `
+declare function run(callback: () => void): void;
+function getStatus(): 'idle' | 'loading' {
+  let status: 'idle' | 'loading' = 'idle';
+  run(() => {
+    status = 'loading';
+  });
+  return status;
+}
+    `},
+		{Code: `
+declare function run(callback: () => void): void;
+function getStatus(): 'idle' | 'loading' {
+  let status: 'idle' | 'loading' = 'idle';
+  run(() => {
+    status = 'loading';
+  });
+  const current = status;
+  return current;
+}
+    `},
+		{Code: `
+declare function tick(): Promise<void>;
+let phase: 'idle' | 'busy' = 'idle';
+async function work(): Promise<'idle' | 'busy'> {
+  phase = 'busy';
+  await tick();
+  phase = 'idle';
+  await tick();
+  return phase;
+}
+    `},
+		// Without strictNullChecks, every type already includes null and undefined.
+		{Code: `
+function getValue(): string | null | undefined {
+  return 'value';
+}
+      `, TSConfig: "tsconfig.unstrict.json"},
+		// A property without a type annotation is an error under noImplicitAny.
+		{Code: `
+function createValue(flag: boolean): { readonly untyped } | string {
+  return flag ? { untyped: 1 } : 'value';
+}
+      `, TSConfig: "tsconfig.unstrict.json"},
+	}, []rule_tester.InvalidTestCase{
+		{Code: `
+class Provider {
+  accessor getValue = (): string | null => 'value';
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 36, EndColumn: 40, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+class Provider {
+  getValue = (): string | null => 'value';
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 27, EndColumn: 31, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValue(): string | null {
+  return 'value';
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 31, EndColumn: 35, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValue(): string | (number | null) {
+  return 1;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{
+			{Column: 22, EndColumn: 28, EndLine: 2, Line: 2, MessageId: "unnecessaryType"},
+			{Column: 41, EndColumn: 45, EndLine: 2, Line: 2, MessageId: "unnecessaryType"},
+		}},
+		{Code: `
+class Values {
+  static getValue(): string | null {
+    return 'value';
+  }
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 31, EndColumn: 35, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+class Values {
+  getValue(): string | null {
+    return 'value';
+  }
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 24, EndColumn: 28, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+class Base {
+  #getValue(): string | null {
+    return Math.random() > 0.5 ? 'value' : null;
+  }
+}
+class Derived extends Base {
+  #getValue(): string | null {
+    return 'value';
+  }
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 25, EndColumn: 29, EndLine: 8, Line: 8, MessageId: "unnecessaryType"}}},
+		{Code: `
+interface Provider {
+  getValue(): string | null;
+}
+class ProviderImpl implements Provider {
+  static getValue(): string | null {
+    return 'value';
+  }
+
+  getValue(): string | null {
+    return Math.random() > 0.5 ? 'value' : null;
+  }
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 31, EndColumn: 35, EndLine: 6, Line: 6, MessageId: "unnecessaryType"}}},
+		{Code: `
+class Base {
+  static [key: string]: () => number;
+}
+class Derived extends Base {
+  static getValue(): string | null {
+    return 'value';
+  }
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 31, EndColumn: 35, EndLine: 6, Line: 6, MessageId: "unnecessaryType"}}},
+		{Code: `
+class Base {
+  private getLabel(): string | null {
+    return 'default';
+  }
+}
+class Derived extends Base {}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 32, EndColumn: 36, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+class Base {
+  #getLabel(): string | null {
+    return 'default';
+  }
+}
+class Derived extends Base {}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 25, EndColumn: 29, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+class Values {
+  getValue(): string | null {
+    return 'value';
+  }
+}
+new Values();
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 24, EndColumn: 28, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+interface Provider {
+  [key: number]: () => string | null;
+}
+class ProviderImpl implements Provider {
+  [key: number]: () => string | null;
+  getValue(): string | null {
+    return 'value';
+  }
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 24, EndColumn: 28, EndLine: 7, Line: 7, MessageId: "unnecessaryType"}}},
+		{Code: `
+interface Provider {
+  [key: symbol]: () => string | null;
+}
+class ProviderImpl implements Provider {
+  [key: symbol]: () => string | null;
+  0(): string | null {
+    return 'value';
+  }
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 17, EndColumn: 21, EndLine: 7, Line: 7, MessageId: "unnecessaryType"}}},
+		{Code: `
+interface Provider {
+  [key: string]: () => string | null;
+}
+declare const method: unique symbol;
+class ProviderImpl implements Provider {
+  [key: string]: () => string | null;
+  [method](): string | null {
+    return 'value';
+  }
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 24, EndColumn: 28, EndLine: 8, Line: 8, MessageId: "unnecessaryType"}}},
+		{Code: `
+interface Provider {
+  [key: string]: () => string | null;
+}
+class ProviderImpl implements Provider {
+  [key: string]: () => string | null;
+  #getValue(): string | null {
+    return 'value';
+  }
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 25, EndColumn: 29, EndLine: 7, Line: 7, MessageId: "unnecessaryType"}}},
+		{Code: "const getValue = (): string | null => 'value';", Errors: []rule_tester.InvalidTestCaseError{{Column: 31, EndColumn: 35, EndLine: 1, Line: 1, MessageId: "unnecessaryType"}}},
+		{Code: `
+const getValue = function (): string | null {
+  return 'value';
+};
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 40, EndColumn: 44, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+async function getValue(): Promise<string | null> {
+  return 'value';
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 45, EndColumn: 49, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+async function getValue(): globalThis.Promise<string | null> {
+  return 'value';
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 56, EndColumn: 60, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+declare const result: Pick<Promise<string>, 'then'> &
+  Omit<Promise<string | null>, 'then'>;
+async function getValue(): Promise<string | null> {
+  return result;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 45, EndColumn: 49, EndLine: 4, Line: 4, MessageId: "unnecessaryType"}}},
+		{Code: `
+async function getValue<T>(value: T): Promise<T | null> {
+  return value;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 51, EndColumn: 55, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValue<T>(value: T): Promise<T | null> {
+  return Promise.resolve(value);
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 45, EndColumn: 49, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValue(): PromiseLike<string | null> {
+  return Promise.resolve('value');
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 43, EndColumn: 47, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+async function getValue(): Promise<Promise<string> | null> {
+  return 'value';
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 54, EndColumn: 58, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValues(): Array<string | null> {
+  return ['value'];
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 38, EndColumn: 42, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValues(): (string | null)[] {
+  return ['value'];
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 33, EndColumn: 37, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValues(): readonly (string | null)[] {
+  return ['value'];
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 42, EndColumn: 46, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValues<T extends string[]>(values: T): Array<string | null> {
+  return values;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 67, EndColumn: 71, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+declare const values: string[] | number[];
+function getValues(): Array<string | number | null> {
+  return values;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 47, EndColumn: 51, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+declare const values: { name: string } & string[];
+function getValues(): Array<string | null> {
+  return values;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 38, EndColumn: 42, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+declare const values: readonly [string, number];
+function getValues(): readonly (string | number | null)[] {
+  return values;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 51, EndColumn: 55, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+interface Values extends ReadonlyArray<string> {}
+declare const values: Values;
+function getValues(): ReadonlyArray<string | null> {
+  return values;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 46, EndColumn: 50, EndLine: 4, Line: 4, MessageId: "unnecessaryType"}}},
+		{Code: `
+declare const values: ArrayLike<string>;
+function getValues(): ArrayLike<string | null> {
+  return values;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 42, EndColumn: 46, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValue(): Promise<string | null> {
+  return Promise.resolve('value');
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 39, EndColumn: 43, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValue(): 'ready' | 'idle' {
+  return 'ready';
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 32, EndColumn: 38, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValue(): true | boolean | number {
+  return 1;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 29, EndColumn: 36, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+function createValue(): { kind: 'ready' } | { kind: 'idle' } {
+  return { kind: 'ready' };
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 45, EndColumn: 61, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+function createValue(): { left: string } | { right: number } | null {
+  return { left: 'value', right: 1 };
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 64, EndColumn: 68, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+function createPoint(): { x: number } | { y: number } | { z: number } {
+  return { x: 1, y: 2 };
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 57, EndColumn: 70, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+function createValue(): { key: string } | { key: string; size: number } | null {
+  return { key: 'value', size: 1 };
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 75, EndColumn: 79, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+function createValues():
+  { key: string }[] | { key: string; size: number }[] | null {
+  return [{ key: 'value', size: 1 }];
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 57, EndColumn: 61, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+declare const value: { kind: 'ready' | 'idle' };
+function getValue(): { kind: 'ready' } | { kind: 'idle' } | null {
+  return value;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 61, EndColumn: 65, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+declare const missing: unique symbol;
+function getValue(): object | typeof missing {
+  return {};
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 31, EndColumn: 45, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+type TextValue = string;
+type MissingValue = null;
+function getValue(): TextValue | MissingValue {
+  return 'value';
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 34, EndColumn: 46, EndLine: 4, Line: 4, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValue<T>(value: T): T | null {
+  return value;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 37, EndColumn: 41, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValue<T>(values: Map<string, T>, key: string): T | null {
+  return values.get(key)!;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 64, EndColumn: 68, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValue<T extends string | null>(value: T): string | null | number {
+  return value;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 71, EndColumn: 77, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValue(): ` + "`" + `value-${string}` + "`" + ` | 'fallback' {
+  return 'fallback';
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 22, EndColumn: 39, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValue(): boolean | null {
+  return true;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 32, EndColumn: 36, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+const values = {
+  getValue(): string | null {
+    return 'value';
+  },
+};
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 24, EndColumn: 28, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+const values = {
+  get current(): string | null {
+    return 'value';
+  },
+};
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 27, EndColumn: 31, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+class Field {
+  #value = '';
+
+  get value(): string | null {
+    return this.#value;
+  }
+  set value(value: string | null) {
+    this.#value = value ?? '';
+  }
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 25, EndColumn: 29, EndLine: 5, Line: 5, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValue(): string | null {
+  function getFallback(): null {
+    return null;
+  }
+  getFallback;
+  return 'value';
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 31, EndColumn: 35, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+declare const result: string | number;
+function getValue(): string | number | null {
+  return result;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 40, EndColumn: 44, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+const values = ['value'] as const;
+function getValue(): string | null {
+  return values[0];
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 31, EndColumn: 35, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+declare const values: string[];
+function getValue(): string | null {
+  return values[0];
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 31, EndColumn: 35, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValue(): string | null {
+  const [value] = ['value'] as const;
+  return value;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 31, EndColumn: 35, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+declare const values: string[];
+function getValue(): string | null {
+  return values[0] ?? 'fallback';
+}
+      `, TSConfig: "tsconfig.noUncheckedIndexedAccess.json", Errors: []rule_tester.InvalidTestCaseError{{Column: 31, EndColumn: 35, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+declare const values: string[];
+function getValue(): string | null | undefined {
+  return values[0] ?? null;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 38, EndColumn: 47, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+declare const values: string[];
+function getValue(): string | undefined {
+  return values[0] ?? 'fallback';
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 31, EndColumn: 40, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+declare const value: string;
+function getValue(): string | null {
+  return value ?? null;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 31, EndColumn: 35, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+declare const values: string[];
+function getValue(): string | undefined {
+  return values[0]!;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 31, EndColumn: 40, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+declare const values: string[];
+function getValue(): string | undefined {
+  return values[0] + values[1];
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 31, EndColumn: 40, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+declare const values: { name: string }[];
+function getName(): string | undefined {
+  return values[0].name;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 30, EndColumn: 39, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+declare const data: { values: string[] };
+function getLength(): number | undefined {
+  return data?.values[0].length;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 32, EndColumn: 41, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+declare const values: [string, string];
+function getValue(): string | undefined {
+  return values[0];
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 31, EndColumn: 40, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+interface Values {
+  [key: string]: string;
+  id: string;
+}
+declare const values: Values;
+function getValue(): string | undefined {
+  return values.id;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 31, EndColumn: 40, EndLine: 7, Line: 7, MessageId: "unnecessaryType"}}},
+		{Code: `
+interface Values {
+  [key: string]: string;
+  id: string;
+}
+declare const values: Values;
+const key = 'id';
+function getValue(): string | undefined {
+  return values[key];
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 31, EndColumn: 40, EndLine: 8, Line: 8, MessageId: "unnecessaryType"}}},
+		{Code: `
+declare const values: { first: string; second: string };
+function getValue(key: 'first' | 'second'): string | undefined {
+  return values[key];
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 54, EndColumn: 63, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+declare const values: string[][];
+function getValues(): (string | null)[] | undefined {
+  return values[0];
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 33, EndColumn: 37, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValue<T, U>(value: T): T | (U extends string ? string : number) {
+  return value;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 41, EndColumn: 75, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+enum AllowedType {
+  Number,
+  String,
+  Unknown,
+}
+enum TypeFlags {
+  Unknown = 2,
+}
+declare function getAllowedType(): AllowedType;
+function getValue(): AllowedType | TypeFlags.Unknown | undefined {
+  return getAllowedType();
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{
+			{Column: 36, EndColumn: 53, EndLine: 11, Line: 11, MessageId: "unnecessaryType"},
+			{Column: 56, EndColumn: 65, EndLine: 11, Line: 11, MessageId: "unnecessaryType"},
+		}},
+		{Code: `
+enum FirstText {
+  Value = 'value',
+}
+enum SecondText {
+  Value = 'value',
+}
+function getText(): FirstText.Value | SecondText.Value {
+  return FirstText.Value;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 39, EndColumn: 55, EndLine: 8, Line: 8, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValues(): Set<string | null> {
+  return new Set(['value']);
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 36, EndColumn: 40, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+declare const values: string[];
+function getValues(): Array<string | undefined> {
+  return values;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 38, EndColumn: 47, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValue<T extends undefined>(): string | T {
+  return 'value';
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 52, EndColumn: 53, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+interface InvalidThenable {
+  then(onfulfilled: string): unknown;
+}
+function getValue(): Promise<string | InvalidThenable> {
+  return Promise.resolve('value');
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 39, EndColumn: 54, EndLine: 5, Line: 5, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValue(): string | undefined {
+  return 'value';
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 31, EndColumn: 40, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValue(flag: boolean): string | undefined {
+  if (flag) {
+    return 'value';
+  }
+  throw new Error('message');
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 44, EndColumn: 53, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+declare function fail(): never;
+function getValue(flag: boolean): string | null {
+  if (flag) {
+    return fail();
+  }
+  return 'value';
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 44, EndColumn: 48, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValue(): string | void {
+  return 'value';
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 31, EndColumn: 35, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+async function getValue(): Promise<string | undefined> {
+  return 'value';
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 45, EndColumn: 54, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+type TextValue = string;
+function getValue(): string | TextValue | number {
+  return 1;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{
+			{Column: 22, EndColumn: 28, EndLine: 3, Line: 3, MessageId: "unnecessaryType"},
+			{Column: 31, EndColumn: 40, EndLine: 3, Line: 3, MessageId: "unnecessaryType"},
+		}},
+		{Code: `
+interface Config {
+  name: string;
+}
+function getKey(): keyof Config | null {
+  return 'name';
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 35, EndColumn: 39, EndLine: 5, Line: 5, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValues(): Promise<Array<string | null>> {
+  return Promise.resolve(['value']);
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 46, EndColumn: 50, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+async function getValues(): Promise<Array<string | null>> {
+  return ['value'];
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 52, EndColumn: 56, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValues(): ArrayLike<string | null> {
+  return ['value'];
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 42, EndColumn: 46, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+declare const values: string[];
+function getValues(): ReadonlyArray<string | null> {
+  return values;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 46, EndColumn: 50, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValues(): [string | null, number] {
+  return ['value', 1];
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 33, EndColumn: 37, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getResult(): [value: string | null, error: Error | null] {
+  return ['value', null];
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 40, EndColumn: 44, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+declare const values: [string, number] & { extra: boolean };
+function getValues(): readonly [string | null, number] {
+  return values;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 42, EndColumn: 46, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+function createValue(): { readonly a: string | number } {
+  return { a: 'no numbers here' };
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 48, EndColumn: 54, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+function createValue(): {
+  readonly 'quoted-name': { readonly name: string | null };
+} {
+  return { 'quoted-name': { name: 'value' } };
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 53, EndColumn: 57, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+function createValue():
+  { kind: 'ready'; readonly value: string | null } | { kind: 'idle' } {
+  return { kind: 'ready', value: 'value' };
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{
+			{Column: 45, EndColumn: 49, EndLine: 3, Line: 3, MessageId: "unnecessaryType"},
+			{Column: 54, EndColumn: 70, EndLine: 3, Line: 3, MessageId: "unnecessaryType"},
+		}},
+		{Code: `
+function getValues(): Map<string | number, string | null> {
+  return new Map([['key', 'value']]);
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{
+			{Column: 36, EndColumn: 42, EndLine: 2, Line: 2, MessageId: "unnecessaryType"},
+			{Column: 53, EndColumn: 57, EndLine: 2, Line: 2, MessageId: "unnecessaryType"},
+		}},
+		{Code: `
+class Box<T> {
+  constructor(readonly value: T) {}
+}
+function createBox(): Box<string | null> {
+  return new Box('value');
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 36, EndColumn: 40, EndLine: 5, Line: 5, MessageId: "unnecessaryType"}}},
+		{Code: `
+namespace Shapes {
+  export class Box<T> {
+    constructor(readonly value: T) {}
+  }
+}
+import Box = Shapes.Box;
+function createBox(): Box<string | null> {
+  return new Box('value');
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 36, EndColumn: 40, EndLine: 8, Line: 8, MessageId: "unnecessaryType"}}},
+		{Code: `
+function createFactory<T>(first: T) {
+  class Pair<U> {
+    constructor(
+      readonly first: T,
+      readonly second: U,
+    ) {}
+  }
+  function createPair(): Pair<string | null> {
+    return new Pair(first, 'value');
+  }
+  return createPair;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 40, EndColumn: 44, EndLine: 9, Line: 9, MessageId: "unnecessaryType"}}},
+		{Code: `
+function findLast(items: string[]): string | null | undefined {
+  let result: string | null = null;
+  items.forEach(item => {
+    result = item;
+  });
+  return result;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 53, EndColumn: 62, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getLabel(): string | null {
+  let count = 0;
+  setTimeout(() => {
+    count += 1;
+  });
+  return String(count);
+}
+      `, TSConfig: "tsconfig.lib-dom.json", Errors: []rule_tester.InvalidTestCaseError{{Column: 31, EndColumn: 35, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+function getValue(): string | null {
+  let value: string | null = null;
+  value = 'value';
+  return value;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 31, EndColumn: 35, EndLine: 2, Line: 2, MessageId: "unnecessaryType"}}},
+		{Code: `
+const value: string | null = Math.random() > 0.5 ? 'value' : null;
+function getValue(): string | null {
+  if (value === null) {
+    return 'fallback';
+  }
+  return value;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 31, EndColumn: 35, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+		{Code: `
+declare const CustomPromise: PromiseConstructor;
+function install(): PromiseConstructor | null {
+  Promise = CustomPromise;
+  return Promise;
+}
+      `, Errors: []rule_tester.InvalidTestCaseError{{Column: 42, EndColumn: 46, EndLine: 3, Line: 3, MessageId: "unnecessaryType"}}},
+	})
+}
+
 func TestCapturedVariableWrites(t *testing.T) {
 	t.Parallel()
 	rule_tester.RunRuleTester(fixtures.GetRootDir(), "tsconfig.minimal.json", t, &NoMisleadingReturnTypeRule, []rule_tester.ValidTestCase{

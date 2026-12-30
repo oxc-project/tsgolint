@@ -319,3 +319,972 @@ Message: No returned expression requires this type.
      |                               ~~~~~~~~~
    4 | [keys].forEach(k => { k = { ...k }; k.value = 'missing'; });
 ---
+
+[TestNoMisleadingReturnTypeRule/invalid-0 - 1]
+Diagnostic 1: unnecessaryType (3:36 - 3:39)
+Message: No returned expression requires this type.
+   2 | class Provider {
+   3 |   accessor getValue = (): string | null => 'value';
+     |                                    ~~~~
+   4 | }
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-1 - 1]
+Diagnostic 1: unnecessaryType (3:27 - 3:30)
+Message: No returned expression requires this type.
+   2 | class Provider {
+   3 |   getValue = (): string | null => 'value';
+     |                           ~~~~
+   4 | }
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-2 - 1]
+Diagnostic 1: unnecessaryType (2:31 - 2:34)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValue(): string | null {
+     |                               ~~~~
+   3 |   return 'value';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-3 - 1]
+Diagnostic 1: unnecessaryType (2:22 - 2:27)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValue(): string | (number | null) {
+     |                      ~~~~~~
+   3 |   return 1;
+
+Diagnostic 2: unnecessaryType (2:41 - 2:44)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValue(): string | (number | null) {
+     |                                         ~~~~
+   3 |   return 1;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-4 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:34)
+Message: No returned expression requires this type.
+   2 | class Values {
+   3 |   static getValue(): string | null {
+     |                               ~~~~
+   4 |     return 'value';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-5 - 1]
+Diagnostic 1: unnecessaryType (3:24 - 3:27)
+Message: No returned expression requires this type.
+   2 | class Values {
+   3 |   getValue(): string | null {
+     |                        ~~~~
+   4 |     return 'value';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-6 - 1]
+Diagnostic 1: unnecessaryType (8:25 - 8:28)
+Message: No returned expression requires this type.
+   7 | class Derived extends Base {
+   8 |   #getValue(): string | null {
+     |                         ~~~~
+   9 |     return 'value';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-7 - 1]
+Diagnostic 1: unnecessaryType (6:31 - 6:34)
+Message: No returned expression requires this type.
+   5 | class ProviderImpl implements Provider {
+   6 |   static getValue(): string | null {
+     |                               ~~~~
+   7 |     return 'value';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-8 - 1]
+Diagnostic 1: unnecessaryType (6:31 - 6:34)
+Message: No returned expression requires this type.
+   5 | class Derived extends Base {
+   6 |   static getValue(): string | null {
+     |                               ~~~~
+   7 |     return 'value';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-9 - 1]
+Diagnostic 1: unnecessaryType (3:32 - 3:35)
+Message: No returned expression requires this type.
+   2 | class Base {
+   3 |   private getLabel(): string | null {
+     |                                ~~~~
+   4 |     return 'default';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-10 - 1]
+Diagnostic 1: unnecessaryType (3:25 - 3:28)
+Message: No returned expression requires this type.
+   2 | class Base {
+   3 |   #getLabel(): string | null {
+     |                         ~~~~
+   4 |     return 'default';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-11 - 1]
+Diagnostic 1: unnecessaryType (3:24 - 3:27)
+Message: No returned expression requires this type.
+   2 | class Values {
+   3 |   getValue(): string | null {
+     |                        ~~~~
+   4 |     return 'value';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-12 - 1]
+Diagnostic 1: unnecessaryType (7:24 - 7:27)
+Message: No returned expression requires this type.
+   6 |   [key: number]: () => string | null;
+   7 |   getValue(): string | null {
+     |                        ~~~~
+   8 |     return 'value';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-13 - 1]
+Diagnostic 1: unnecessaryType (7:17 - 7:20)
+Message: No returned expression requires this type.
+   6 |   [key: symbol]: () => string | null;
+   7 |   0(): string | null {
+     |                 ~~~~
+   8 |     return 'value';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-14 - 1]
+Diagnostic 1: unnecessaryType (8:24 - 8:27)
+Message: No returned expression requires this type.
+   7 |   [key: string]: () => string | null;
+   8 |   [method](): string | null {
+     |                        ~~~~
+   9 |     return 'value';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-15 - 1]
+Diagnostic 1: unnecessaryType (7:25 - 7:28)
+Message: No returned expression requires this type.
+   6 |   [key: string]: () => string | null;
+   7 |   #getValue(): string | null {
+     |                         ~~~~
+   8 |     return 'value';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-16 - 1]
+Diagnostic 1: unnecessaryType (1:31 - 1:34)
+Message: No returned expression requires this type.
+   1 | const getValue = (): string | null => 'value';
+     |                               ~~~~
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-17 - 1]
+Diagnostic 1: unnecessaryType (2:40 - 2:43)
+Message: No returned expression requires this type.
+   1 | 
+   2 | const getValue = function (): string | null {
+     |                                        ~~~~
+   3 |   return 'value';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-18 - 1]
+Diagnostic 1: unnecessaryType (2:45 - 2:48)
+Message: No returned expression requires this type.
+   1 | 
+   2 | async function getValue(): Promise<string | null> {
+     |                                             ~~~~
+   3 |   return 'value';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-19 - 1]
+Diagnostic 1: unnecessaryType (2:56 - 2:59)
+Message: No returned expression requires this type.
+   1 | 
+   2 | async function getValue(): globalThis.Promise<string | null> {
+     |                                                        ~~~~
+   3 |   return 'value';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-20 - 1]
+Diagnostic 1: unnecessaryType (4:45 - 4:48)
+Message: No returned expression requires this type.
+   3 |   Omit<Promise<string | null>, 'then'>;
+   4 | async function getValue(): Promise<string | null> {
+     |                                             ~~~~
+   5 |   return result;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-21 - 1]
+Diagnostic 1: unnecessaryType (2:51 - 2:54)
+Message: No returned expression requires this type.
+   1 | 
+   2 | async function getValue<T>(value: T): Promise<T | null> {
+     |                                                   ~~~~
+   3 |   return value;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-22 - 1]
+Diagnostic 1: unnecessaryType (2:45 - 2:48)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValue<T>(value: T): Promise<T | null> {
+     |                                             ~~~~
+   3 |   return Promise.resolve(value);
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-23 - 1]
+Diagnostic 1: unnecessaryType (2:43 - 2:46)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValue(): PromiseLike<string | null> {
+     |                                           ~~~~
+   3 |   return Promise.resolve('value');
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-24 - 1]
+Diagnostic 1: unnecessaryType (2:54 - 2:57)
+Message: No returned expression requires this type.
+   1 | 
+   2 | async function getValue(): Promise<Promise<string> | null> {
+     |                                                      ~~~~
+   3 |   return 'value';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-25 - 1]
+Diagnostic 1: unnecessaryType (2:38 - 2:41)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValues(): Array<string | null> {
+     |                                      ~~~~
+   3 |   return ['value'];
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-26 - 1]
+Diagnostic 1: unnecessaryType (2:33 - 2:36)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValues(): (string | null)[] {
+     |                                 ~~~~
+   3 |   return ['value'];
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-27 - 1]
+Diagnostic 1: unnecessaryType (2:42 - 2:45)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValues(): readonly (string | null)[] {
+     |                                          ~~~~
+   3 |   return ['value'];
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-28 - 1]
+Diagnostic 1: unnecessaryType (2:67 - 2:70)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValues<T extends string[]>(values: T): Array<string | null> {
+     |                                                                   ~~~~
+   3 |   return values;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-29 - 1]
+Diagnostic 1: unnecessaryType (3:47 - 3:50)
+Message: No returned expression requires this type.
+   2 | declare const values: string[] | number[];
+   3 | function getValues(): Array<string | number | null> {
+     |                                               ~~~~
+   4 |   return values;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-30 - 1]
+Diagnostic 1: unnecessaryType (3:38 - 3:41)
+Message: No returned expression requires this type.
+   2 | declare const values: { name: string } & string[];
+   3 | function getValues(): Array<string | null> {
+     |                                      ~~~~
+   4 |   return values;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-31 - 1]
+Diagnostic 1: unnecessaryType (3:51 - 3:54)
+Message: No returned expression requires this type.
+   2 | declare const values: readonly [string, number];
+   3 | function getValues(): readonly (string | number | null)[] {
+     |                                                   ~~~~
+   4 |   return values;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-32 - 1]
+Diagnostic 1: unnecessaryType (4:46 - 4:49)
+Message: No returned expression requires this type.
+   3 | declare const values: Values;
+   4 | function getValues(): ReadonlyArray<string | null> {
+     |                                              ~~~~
+   5 |   return values;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-33 - 1]
+Diagnostic 1: unnecessaryType (3:42 - 3:45)
+Message: No returned expression requires this type.
+   2 | declare const values: ArrayLike<string>;
+   3 | function getValues(): ArrayLike<string | null> {
+     |                                          ~~~~
+   4 |   return values;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-34 - 1]
+Diagnostic 1: unnecessaryType (2:39 - 2:42)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValue(): Promise<string | null> {
+     |                                       ~~~~
+   3 |   return Promise.resolve('value');
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-35 - 1]
+Diagnostic 1: unnecessaryType (2:32 - 2:37)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValue(): 'ready' | 'idle' {
+     |                                ~~~~~~
+   3 |   return 'ready';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-36 - 1]
+Diagnostic 1: unnecessaryType (2:29 - 2:35)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValue(): true | boolean | number {
+     |                             ~~~~~~~
+   3 |   return 1;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-37 - 1]
+Diagnostic 1: unnecessaryType (2:45 - 2:60)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function createValue(): { kind: 'ready' } | { kind: 'idle' } {
+     |                                             ~~~~~~~~~~~~~~~~
+   3 |   return { kind: 'ready' };
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-38 - 1]
+Diagnostic 1: unnecessaryType (2:64 - 2:67)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function createValue(): { left: string } | { right: number } | null {
+     |                                                                ~~~~
+   3 |   return { left: 'value', right: 1 };
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-39 - 1]
+Diagnostic 1: unnecessaryType (2:57 - 2:69)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function createPoint(): { x: number } | { y: number } | { z: number } {
+     |                                                         ~~~~~~~~~~~~~
+   3 |   return { x: 1, y: 2 };
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-40 - 1]
+Diagnostic 1: unnecessaryType (2:75 - 2:78)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function createValue(): { key: string } | { key: string; size: number } | null {
+     |                                                                           ~~~~
+   3 |   return { key: 'value', size: 1 };
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-41 - 1]
+Diagnostic 1: unnecessaryType (3:57 - 3:60)
+Message: No returned expression requires this type.
+   2 | function createValues():
+   3 |   { key: string }[] | { key: string; size: number }[] | null {
+     |                                                         ~~~~
+   4 |   return [{ key: 'value', size: 1 }];
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-42 - 1]
+Diagnostic 1: unnecessaryType (3:61 - 3:64)
+Message: No returned expression requires this type.
+   2 | declare const value: { kind: 'ready' | 'idle' };
+   3 | function getValue(): { kind: 'ready' } | { kind: 'idle' } | null {
+     |                                                             ~~~~
+   4 |   return value;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-43 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:44)
+Message: No returned expression requires this type.
+   2 | declare const missing: unique symbol;
+   3 | function getValue(): object | typeof missing {
+     |                               ~~~~~~~~~~~~~~
+   4 |   return {};
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-44 - 1]
+Diagnostic 1: unnecessaryType (4:34 - 4:45)
+Message: No returned expression requires this type.
+   3 | type MissingValue = null;
+   4 | function getValue(): TextValue | MissingValue {
+     |                                  ~~~~~~~~~~~~
+   5 |   return 'value';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-45 - 1]
+Diagnostic 1: unnecessaryType (2:37 - 2:40)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValue<T>(value: T): T | null {
+     |                                     ~~~~
+   3 |   return value;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-46 - 1]
+Diagnostic 1: unnecessaryType (2:64 - 2:67)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValue<T>(values: Map<string, T>, key: string): T | null {
+     |                                                                ~~~~
+   3 |   return values.get(key)!;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-47 - 1]
+Diagnostic 1: unnecessaryType (2:71 - 2:76)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValue<T extends string | null>(value: T): string | null | number {
+     |                                                                       ~~~~~~
+   3 |   return value;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-48 - 1]
+Diagnostic 1: unnecessaryType (2:22 - 2:38)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValue(): `value-${string}` | 'fallback' {
+     |                      ~~~~~~~~~~~~~~~~~
+   3 |   return 'fallback';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-49 - 1]
+Diagnostic 1: unnecessaryType (2:32 - 2:35)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValue(): boolean | null {
+     |                                ~~~~
+   3 |   return true;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-50 - 1]
+Diagnostic 1: unnecessaryType (3:24 - 3:27)
+Message: No returned expression requires this type.
+   2 | const values = {
+   3 |   getValue(): string | null {
+     |                        ~~~~
+   4 |     return 'value';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-51 - 1]
+Diagnostic 1: unnecessaryType (3:27 - 3:30)
+Message: No returned expression requires this type.
+   2 | const values = {
+   3 |   get current(): string | null {
+     |                           ~~~~
+   4 |     return 'value';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-52 - 1]
+Diagnostic 1: unnecessaryType (5:25 - 5:28)
+Message: No returned expression requires this type.
+   4 | 
+   5 |   get value(): string | null {
+     |                         ~~~~
+   6 |     return this.#value;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-53 - 1]
+Diagnostic 1: unnecessaryType (2:31 - 2:34)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValue(): string | null {
+     |                               ~~~~
+   3 |   function getFallback(): null {
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-54 - 1]
+Diagnostic 1: unnecessaryType (3:40 - 3:43)
+Message: No returned expression requires this type.
+   2 | declare const result: string | number;
+   3 | function getValue(): string | number | null {
+     |                                        ~~~~
+   4 |   return result;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-55 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:34)
+Message: No returned expression requires this type.
+   2 | const values = ['value'] as const;
+   3 | function getValue(): string | null {
+     |                               ~~~~
+   4 |   return values[0];
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-56 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:34)
+Message: No returned expression requires this type.
+   2 | declare const values: string[];
+   3 | function getValue(): string | null {
+     |                               ~~~~
+   4 |   return values[0];
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-57 - 1]
+Diagnostic 1: unnecessaryType (2:31 - 2:34)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValue(): string | null {
+     |                               ~~~~
+   3 |   const [value] = ['value'] as const;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-58 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:34)
+Message: No returned expression requires this type.
+   2 | declare const values: string[];
+   3 | function getValue(): string | null {
+     |                               ~~~~
+   4 |   return values[0] ?? 'fallback';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-59 - 1]
+Diagnostic 1: unnecessaryType (3:38 - 3:46)
+Message: No returned expression requires this type.
+   2 | declare const values: string[];
+   3 | function getValue(): string | null | undefined {
+     |                                      ~~~~~~~~~
+   4 |   return values[0] ?? null;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-60 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:39)
+Message: No returned expression requires this type.
+   2 | declare const values: string[];
+   3 | function getValue(): string | undefined {
+     |                               ~~~~~~~~~
+   4 |   return values[0] ?? 'fallback';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-61 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:34)
+Message: No returned expression requires this type.
+   2 | declare const value: string;
+   3 | function getValue(): string | null {
+     |                               ~~~~
+   4 |   return value ?? null;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-62 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:39)
+Message: No returned expression requires this type.
+   2 | declare const values: string[];
+   3 | function getValue(): string | undefined {
+     |                               ~~~~~~~~~
+   4 |   return values[0]!;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-63 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:39)
+Message: No returned expression requires this type.
+   2 | declare const values: string[];
+   3 | function getValue(): string | undefined {
+     |                               ~~~~~~~~~
+   4 |   return values[0] + values[1];
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-64 - 1]
+Diagnostic 1: unnecessaryType (3:30 - 3:38)
+Message: No returned expression requires this type.
+   2 | declare const values: { name: string }[];
+   3 | function getName(): string | undefined {
+     |                              ~~~~~~~~~
+   4 |   return values[0].name;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-65 - 1]
+Diagnostic 1: unnecessaryType (3:32 - 3:40)
+Message: No returned expression requires this type.
+   2 | declare const data: { values: string[] };
+   3 | function getLength(): number | undefined {
+     |                                ~~~~~~~~~
+   4 |   return data?.values[0].length;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-66 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:39)
+Message: No returned expression requires this type.
+   2 | declare const values: [string, string];
+   3 | function getValue(): string | undefined {
+     |                               ~~~~~~~~~
+   4 |   return values[0];
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-67 - 1]
+Diagnostic 1: unnecessaryType (7:31 - 7:39)
+Message: No returned expression requires this type.
+   6 | declare const values: Values;
+   7 | function getValue(): string | undefined {
+     |                               ~~~~~~~~~
+   8 |   return values.id;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-68 - 1]
+Diagnostic 1: unnecessaryType (8:31 - 8:39)
+Message: No returned expression requires this type.
+   7 | const key = 'id';
+   8 | function getValue(): string | undefined {
+     |                               ~~~~~~~~~
+   9 |   return values[key];
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-69 - 1]
+Diagnostic 1: unnecessaryType (3:54 - 3:62)
+Message: No returned expression requires this type.
+   2 | declare const values: { first: string; second: string };
+   3 | function getValue(key: 'first' | 'second'): string | undefined {
+     |                                                      ~~~~~~~~~
+   4 |   return values[key];
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-70 - 1]
+Diagnostic 1: unnecessaryType (3:33 - 3:36)
+Message: No returned expression requires this type.
+   2 | declare const values: string[][];
+   3 | function getValues(): (string | null)[] | undefined {
+     |                                 ~~~~
+   4 |   return values[0];
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-71 - 1]
+Diagnostic 1: unnecessaryType (2:41 - 2:74)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValue<T, U>(value: T): T | (U extends string ? string : number) {
+     |                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   3 |   return value;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-72 - 1]
+Diagnostic 1: unnecessaryType (11:36 - 11:52)
+Message: No returned expression requires this type.
+  10 | declare function getAllowedType(): AllowedType;
+  11 | function getValue(): AllowedType | TypeFlags.Unknown | undefined {
+     |                                    ~~~~~~~~~~~~~~~~~
+  12 |   return getAllowedType();
+
+Diagnostic 2: unnecessaryType (11:56 - 11:64)
+Message: No returned expression requires this type.
+  10 | declare function getAllowedType(): AllowedType;
+  11 | function getValue(): AllowedType | TypeFlags.Unknown | undefined {
+     |                                                        ~~~~~~~~~
+  12 |   return getAllowedType();
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-73 - 1]
+Diagnostic 1: unnecessaryType (8:39 - 8:54)
+Message: No returned expression requires this type.
+   7 | }
+   8 | function getText(): FirstText.Value | SecondText.Value {
+     |                                       ~~~~~~~~~~~~~~~~
+   9 |   return FirstText.Value;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-74 - 1]
+Diagnostic 1: unnecessaryType (2:36 - 2:39)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValues(): Set<string | null> {
+     |                                    ~~~~
+   3 |   return new Set(['value']);
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-75 - 1]
+Diagnostic 1: unnecessaryType (3:38 - 3:46)
+Message: No returned expression requires this type.
+   2 | declare const values: string[];
+   3 | function getValues(): Array<string | undefined> {
+     |                                      ~~~~~~~~~
+   4 |   return values;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-76 - 1]
+Diagnostic 1: unnecessaryType (2:52 - 2:52)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValue<T extends undefined>(): string | T {
+     |                                                    ~
+   3 |   return 'value';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-77 - 1]
+Diagnostic 1: unnecessaryType (5:39 - 5:53)
+Message: No returned expression requires this type.
+   4 | }
+   5 | function getValue(): Promise<string | InvalidThenable> {
+     |                                       ~~~~~~~~~~~~~~~
+   6 |   return Promise.resolve('value');
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-78 - 1]
+Diagnostic 1: unnecessaryType (2:31 - 2:39)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValue(): string | undefined {
+     |                               ~~~~~~~~~
+   3 |   return 'value';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-79 - 1]
+Diagnostic 1: unnecessaryType (2:44 - 2:52)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValue(flag: boolean): string | undefined {
+     |                                            ~~~~~~~~~
+   3 |   if (flag) {
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-80 - 1]
+Diagnostic 1: unnecessaryType (3:44 - 3:47)
+Message: No returned expression requires this type.
+   2 | declare function fail(): never;
+   3 | function getValue(flag: boolean): string | null {
+     |                                            ~~~~
+   4 |   if (flag) {
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-81 - 1]
+Diagnostic 1: unnecessaryType (2:31 - 2:34)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValue(): string | void {
+     |                               ~~~~
+   3 |   return 'value';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-82 - 1]
+Diagnostic 1: unnecessaryType (2:45 - 2:53)
+Message: No returned expression requires this type.
+   1 | 
+   2 | async function getValue(): Promise<string | undefined> {
+     |                                             ~~~~~~~~~
+   3 |   return 'value';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-83 - 1]
+Diagnostic 1: unnecessaryType (3:22 - 3:27)
+Message: No returned expression requires this type.
+   2 | type TextValue = string;
+   3 | function getValue(): string | TextValue | number {
+     |                      ~~~~~~
+   4 |   return 1;
+
+Diagnostic 2: unnecessaryType (3:31 - 3:39)
+Message: No returned expression requires this type.
+   2 | type TextValue = string;
+   3 | function getValue(): string | TextValue | number {
+     |                               ~~~~~~~~~
+   4 |   return 1;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-84 - 1]
+Diagnostic 1: unnecessaryType (5:35 - 5:38)
+Message: No returned expression requires this type.
+   4 | }
+   5 | function getKey(): keyof Config | null {
+     |                                   ~~~~
+   6 |   return 'name';
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-85 - 1]
+Diagnostic 1: unnecessaryType (2:46 - 2:49)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValues(): Promise<Array<string | null>> {
+     |                                              ~~~~
+   3 |   return Promise.resolve(['value']);
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-86 - 1]
+Diagnostic 1: unnecessaryType (2:52 - 2:55)
+Message: No returned expression requires this type.
+   1 | 
+   2 | async function getValues(): Promise<Array<string | null>> {
+     |                                                    ~~~~
+   3 |   return ['value'];
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-87 - 1]
+Diagnostic 1: unnecessaryType (2:42 - 2:45)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValues(): ArrayLike<string | null> {
+     |                                          ~~~~
+   3 |   return ['value'];
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-88 - 1]
+Diagnostic 1: unnecessaryType (3:46 - 3:49)
+Message: No returned expression requires this type.
+   2 | declare const values: string[];
+   3 | function getValues(): ReadonlyArray<string | null> {
+     |                                              ~~~~
+   4 |   return values;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-89 - 1]
+Diagnostic 1: unnecessaryType (2:33 - 2:36)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValues(): [string | null, number] {
+     |                                 ~~~~
+   3 |   return ['value', 1];
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-90 - 1]
+Diagnostic 1: unnecessaryType (2:40 - 2:43)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getResult(): [value: string | null, error: Error | null] {
+     |                                        ~~~~
+   3 |   return ['value', null];
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-91 - 1]
+Diagnostic 1: unnecessaryType (3:42 - 3:45)
+Message: No returned expression requires this type.
+   2 | declare const values: [string, number] & { extra: boolean };
+   3 | function getValues(): readonly [string | null, number] {
+     |                                          ~~~~
+   4 |   return values;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-92 - 1]
+Diagnostic 1: unnecessaryType (2:48 - 2:53)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function createValue(): { readonly a: string | number } {
+     |                                                ~~~~~~
+   3 |   return { a: 'no numbers here' };
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-93 - 1]
+Diagnostic 1: unnecessaryType (3:53 - 3:56)
+Message: No returned expression requires this type.
+   2 | function createValue(): {
+   3 |   readonly 'quoted-name': { readonly name: string | null };
+     |                                                     ~~~~
+   4 | } {
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-94 - 1]
+Diagnostic 1: unnecessaryType (3:45 - 3:48)
+Message: No returned expression requires this type.
+   2 | function createValue():
+   3 |   { kind: 'ready'; readonly value: string | null } | { kind: 'idle' } {
+     |                                             ~~~~
+   4 |   return { kind: 'ready', value: 'value' };
+
+Diagnostic 2: unnecessaryType (3:54 - 3:69)
+Message: No returned expression requires this type.
+   2 | function createValue():
+   3 |   { kind: 'ready'; readonly value: string | null } | { kind: 'idle' } {
+     |                                                      ~~~~~~~~~~~~~~~~
+   4 |   return { kind: 'ready', value: 'value' };
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-95 - 1]
+Diagnostic 1: unnecessaryType (2:36 - 2:41)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValues(): Map<string | number, string | null> {
+     |                                    ~~~~~~
+   3 |   return new Map([['key', 'value']]);
+
+Diagnostic 2: unnecessaryType (2:53 - 2:56)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValues(): Map<string | number, string | null> {
+     |                                                     ~~~~
+   3 |   return new Map([['key', 'value']]);
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-96 - 1]
+Diagnostic 1: unnecessaryType (5:36 - 5:39)
+Message: No returned expression requires this type.
+   4 | }
+   5 | function createBox(): Box<string | null> {
+     |                                    ~~~~
+   6 |   return new Box('value');
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-97 - 1]
+Diagnostic 1: unnecessaryType (8:36 - 8:39)
+Message: No returned expression requires this type.
+   7 | import Box = Shapes.Box;
+   8 | function createBox(): Box<string | null> {
+     |                                    ~~~~
+   9 |   return new Box('value');
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-98 - 1]
+Diagnostic 1: unnecessaryType (9:40 - 9:43)
+Message: No returned expression requires this type.
+   8 |   }
+   9 |   function createPair(): Pair<string | null> {
+     |                                        ~~~~
+  10 |     return new Pair(first, 'value');
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-99 - 1]
+Diagnostic 1: unnecessaryType (2:53 - 2:61)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function findLast(items: string[]): string | null | undefined {
+     |                                                     ~~~~~~~~~
+   3 |   let result: string | null = null;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-100 - 1]
+Diagnostic 1: unnecessaryType (2:31 - 2:34)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getLabel(): string | null {
+     |                               ~~~~
+   3 |   let count = 0;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-101 - 1]
+Diagnostic 1: unnecessaryType (2:31 - 2:34)
+Message: No returned expression requires this type.
+   1 | 
+   2 | function getValue(): string | null {
+     |                               ~~~~
+   3 |   let value: string | null = null;
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-102 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:34)
+Message: No returned expression requires this type.
+   2 | const value: string | null = Math.random() > 0.5 ? 'value' : null;
+   3 | function getValue(): string | null {
+     |                               ~~~~
+   4 |   if (value === null) {
+---
+
+[TestNoMisleadingReturnTypeRule/invalid-103 - 1]
+Diagnostic 1: unnecessaryType (3:42 - 3:45)
+Message: No returned expression requires this type.
+   2 | declare const CustomPromise: PromiseConstructor;
+   3 | function install(): PromiseConstructor | null {
+     |                                          ~~~~
+   4 |   Promise = CustomPromise;
+---
