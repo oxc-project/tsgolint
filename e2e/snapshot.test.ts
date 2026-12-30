@@ -30,6 +30,7 @@ const ALL_RULES = [
   'no-generated-empty-object-type',
   'no-implied-eval',
   'no-meaningless-void-operator',
+  'no-misleading-return-type',
   'no-misused-promises',
   'no-misused-spread',
   'no-mixed-enums',
