@@ -12,13 +12,13 @@ type mutation struct {
 	receiver, key *ast.Node
 	values        []*ast.Node
 	method        string
-	nested        bool
 }
 
 type mutationIndex struct {
 	*analysis
 	contents      map[*ast.Node][]*ast.Node
 	initial       *analysis
+	escaped       []*ast.Node
 	readOnlyBinds utils.Set[*ast.Node]
 	assigned      utils.Set[*ast.Node]
 }
@@ -40,12 +40,10 @@ func (c *analysis) indexMutations() {
 		}
 	}
 	index.indexCalls()
+	// Merge calls with assignments in source order before following aliases.
+	slices.SortStableFunc(c.targets, func(a, b mutation) int { return cmp.Compare(a.receiver.Pos(), b.receiver.Pos()) })
 	stable := &analysis{ctx: c.ctx, writes: c.writes}
 	index.trace(index.initial, stable)
-	// Calls and assignments are collected separately.
-	for writes := range stable.mutations.Values() {
-		slices.SortFunc(writes, func(a, b *mutation) int { return cmp.Compare(a.receiver.Pos(), b.receiver.Pos()) })
-	}
 	index.trace(stable, c)
 	c.targets, c.calls, c.elements, c.sources, c.arguments.M = nil, nil, nil, nil, nil
 }
@@ -82,9 +80,10 @@ func (c *mutationIndex) trace(pass, out *analysis) {
 			c.follow(node, deep, visit)
 		}
 	}
+	visit(true, c.escaped...)
 	for i := range c.targets {
 		write = &c.targets[i]
-		visit(write.nested, write.receiver)
+		visit(false, write.receiver)
 	}
 }
 
@@ -108,17 +107,15 @@ func (c *mutationIndex) follow(node *ast.Node, deep bool, visit func(bool, ...*a
 			visit(true, ast.GetRootDeclaration(node))
 			visit(deep, node.Initializer())
 		}
-	case ast.KindParameter:
-		if args := c.arguments.Get(node); len(args) > 0 {
-			visit(deep, args...)
-			return
-		}
-		fallthrough
-	case ast.KindVariableDeclaration, ast.KindPropertyAssignment:
+	case ast.KindParameter, ast.KindVariableDeclaration, ast.KindPropertyAssignment:
 		if ast.IsVariableDeclarationList(node.Parent) && ast.IsForOfStatement(node.Parent.Parent) {
 			visit(true, node.Parent.Parent.Expression())
 		}
-		visit(deep, node.Initializer())
+		if args := c.arguments.Get(node); len(args) != 0 {
+			visit(deep, args...)
+		} else {
+			visit(deep, node.Initializer())
+		}
 	case ast.KindShorthandPropertyAssignment:
 		visit(true, node.Name())
 	case ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:
@@ -164,8 +161,8 @@ func (c *mutationIndex) follow(node *ast.Node, deep bool, visit func(bool, ...*a
 
 func (c *mutationIndex) accessed(fn *ast.Node) bool {
 	return fn.Kind == ast.KindSetAccessor || !c.unused(fn) || utils.Some(c.elements, func(a *ast.Node) bool {
-		k := c.initializer(a.AsElementAccessExpression().ArgumentExpression)
-		return c.initializer(a.Expression()) == fn.Parent && (!ast.IsStringOrNumericLiteralLike(k) || k.Text() == ast.GetDeclarationName(fn))
+		key := c.accessName(a)
+		return c.initializer(a.Expression()) == fn.Parent && (key == nil || key.Text() == ast.GetDeclarationName(fn))
 	})
 }
 
@@ -185,8 +182,8 @@ func (c *mutationIndex) aliasSources(node, decl *ast.Node) []*ast.Node {
 
 	// Keep the guard and the value from each invocation paired.
 	f := node.FlowNodeData().FlowNode
-	if f == nil || f.Flags&ast.FlowFlagsCondition == 0 || !ast.IsParameterDeclaration(decl) || decl.Initializer() != nil ||
-		len(c.sources[decl]) > 0 {
+	if f == nil || f.Flags&ast.FlowFlagsCondition == 0 || !ast.IsParameterDeclaration(decl) ||
+		decl.Initializer() != nil || len(c.sources[decl]) > 0 {
 		return all
 	}
 	condition, want := unwrap(f.Node), f.Flags&ast.FlowFlagsTrueCondition != 0

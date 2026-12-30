@@ -65,25 +65,20 @@ func (c *analysis) shouldSkipFunction(node *ast.Node) bool {
 	if parent := ast.WalkUpParenthesizedExpressions(node.Parent); ast.IsPropertyDeclaration(parent) || ast.IsPropertyAssignment(parent) {
 		member = parent
 	}
-	switch {
-	case ast.IsClassLike(member.Parent):
-		if ast.HasDecorators(member.Parent) || ast.HasSyntacticModifier(member, ast.ModifierFlagsDecorator|ast.ModifierFlagsOverride) {
+	parent := member.Parent
+	if ast.IsClassLike(parent) {
+		if ast.HasDecorators(parent) || ast.HasSyntacticModifier(member, ast.ModifierFlagsDecorator|ast.ModifierFlagsOverride) {
 			return true
 		}
 		c.indexFile()
-		if node == member && c.overloads.Len() != 0 &&
-			(c.overload(node) != nil || c.overloads.Has(c.overloadKey(member))) {
-			return true
-		}
-		if c.hasClassContract(member) {
-			return true
-		}
-	case ast.IsObjectLiteralExpression(member.Parent):
-		if tc.GetContextualType(member.Parent, checker.ContextFlagsNone) != nil {
+		overloaded := node == member && c.overloads.Len() != 0 &&
+			(c.overload(node) != nil || c.overloads.Has(c.overloadKey(member)))
+		if overloaded || c.hasClassContract(member) {
 			return true
 		}
 	}
-	return tc.GetContextualType(node, checker.ContextFlagsNone) != nil
+	return ast.IsObjectLiteralExpression(parent) && tc.GetContextualType(parent, checker.ContextFlagsNone) != nil ||
+		tc.GetContextualType(node, checker.ContextFlagsNone) != nil
 }
 
 func (c *analysis) hasClassContract(member *ast.Node) bool {

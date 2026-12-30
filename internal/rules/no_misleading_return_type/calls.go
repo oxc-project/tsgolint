@@ -61,9 +61,8 @@ func (c *mutationIndex) bind(call, fn, receiver *ast.Node, args []*ast.Node) *as
 	}
 	if !ast.IsFunctionLikeDeclaration(fn) || ast.IsAccessor(fn) || ast.GetSourceFileOfNode(fn) != c.ctx.SourceFile ||
 		receiver != nil && ast.IsSpreadElement(receiver) || utils.Some(args, ast.IsSpreadElement) {
-		for _, arg := range append([]*ast.Node{receiver}, args...) {
-			c.targets = append(c.targets, mutation{receiver: arg, nested: true})
-		}
+		c.escaped = append(c.escaped, receiver)
+		c.escaped = append(c.escaped, args...)
 		return nil
 	}
 	if receiver != nil && !ast.IsArrowFunction(fn) {
@@ -71,7 +70,7 @@ func (c *mutationIndex) bind(call, fn, receiver *ast.Node, args []*ast.Node) *as
 	}
 	c.contents[fn] = append(c.contents[fn], args...)
 	result := fn.Body()
-	if expr := singleExpression(result); expr != nil && (!ast.IsBlock(result) || ast.IsReturnStatement(result.Statements()[0])) {
+	if expr := singleExpression(fn); expr != nil && (!ast.IsBlock(result) || ast.IsReturnStatement(result.Statements()[0])) {
 		result = expr
 	}
 	returned := c.localBinding(result)
@@ -103,7 +102,11 @@ func (c *mutationIndex) bind(call, fn, receiver *ast.Node, args []*ast.Node) *as
 	return result
 }
 
-func singleExpression(body *ast.Node) *ast.Node {
+func singleExpression(fn *ast.Node) *ast.Node {
+	if !ast.IsFunctionLikeDeclaration(fn) || fn.Body() == nil {
+		return nil
+	}
+	body := fn.Body()
 	if ast.IsBlock(body) {
 		stmts := body.Statements()
 		if len(stmts) != 1 || (!ast.IsReturnStatement(stmts[0]) && !ast.IsExpressionStatement(stmts[0])) ||
@@ -127,16 +130,15 @@ func (c *mutationIndex) functionDeclaration(expr *ast.Node) *ast.Node {
 		}
 	}
 	if ast.IsAccessExpression(expr) {
-		receiver := c.initializer(expr.Expression())
-		if c.assigned.Has(receiver) {
-			value := c.currentValue(expr)
-			if value == nil {
+		if c.assigned.Has(c.initializer(expr.Expression())) {
+			expr = c.currentValue(expr)
+			if expr == nil {
 				return nil
 			}
-			expr = c.initializer(value)
 		} else if source := c.projection(c.initial, expr); source != nil {
-			expr = c.initializer(source)
+			expr = source
 		}
+		expr = c.initializer(expr)
 	}
 	if ast.IsFunctionLikeDeclaration(expr) {
 		return expr
@@ -223,7 +225,7 @@ func (c *analysis) isReadOnlyCall(decl *ast.Node) bool {
 		return c.isBuiltinMethod(decl, "Object")
 	}
 	body := decl.Body()
-	expr := singleExpression(body)
+	expr := singleExpression(decl)
 	return simpleParameters(decl) && (ast.IsBlock(body) && len(body.Statements()) == 0 || expr != nil && ast.IsDottedName(expr))
 }
 
@@ -267,8 +269,8 @@ func (c *mutationIndex) collection(call, callee *ast.Node, name string) {
 			thisArg = args[1]
 		}
 		element := callee
-		if ast.IsArrayLiteralExpression(array) && len(array.Elements()) == 1 && !ast.IsSpreadElement(array.Elements()[0]) {
-			element = array.Elements()[0]
+		if items, _ := c.arrayElements(array); len(items) == 1 && !ast.IsSpreadElement(items[0]) {
+			element = items[0]
 		}
 		source := c.bind(nil, c.functionDeclaration(args[0]), thisArg, []*ast.Node{element, callee, array})
 		if name == "map" && source != nil {

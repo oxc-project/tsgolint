@@ -1,6 +1,7 @@
 package no_misleading_return_type
 
 import (
+	"cmp"
 	"slices"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
@@ -8,7 +9,7 @@ import (
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
 
-func (c *analysis) returnedTypes(node, annotation *ast.Node, async bool) []*checker.Type {
+func (c *analysis) checkReturns(node, annotation *ast.Node, async bool) {
 	tc := c.ctx.TypeChecker
 	body := node.Body()
 	var expressions []typedNode
@@ -27,30 +28,28 @@ func (c *analysis) returnedTypes(node, annotation *ast.Node, async bool) []*chec
 		expressions = append(expressions, typedNode{node: ast.SkipParentheses(body)})
 	}
 	if len(expressions) == 0 || !c.resolveCapturedVariables(node, expressions) {
-		return nil
+		return
 	}
 	returned := make([]*checker.Type, 0, len(expressions)+1)
 	if implicit {
 		returned = append(returned, tc.GetUndefinedType())
 	}
+	checkIndexes := !c.ctx.Program.Options().NoUncheckedIndexedAccess.IsTrue()
 	var declared *checker.Type
-	checkIndexedAccess := !c.ctx.Program.Options().NoUncheckedIndexedAccess.IsTrue()
 	for _, result := range expressions {
-		expr, t := result.node, result.typ
-		if t == nil {
-			t = tc.GetTypeAtLocation(expr)
-		}
+		t := cmp.Or(result.typ, tc.GetTypeAtLocation(result.node))
+		ref := c.returnedValue(result.node)
 		returned = append(returned, c.resolve(t, async))
-		if declared := c.propertyAfterCalls(c.returnedValue(expr), t); declared != nil {
+		if property := c.propertyAfterCalls(ref, t); property != nil {
 			if utils.IsTypeFlagSet(t, checker.TypeFlagsNullable) {
-				return nil
+				return
 			}
-			returned = append(returned, c.resolve(declared, async))
+			returned = append(returned, c.resolve(property, async))
 		}
-		if !checkIndexedAccess {
+		if !checkIndexes {
 			continue
 		}
-		for _, extra := range c.uncheckedTypes(expr) {
+		for _, extra := range c.uncheckedTypes(ref) {
 			if declared == nil {
 				declared = c.resolve(tc.GetTypeAtLocation(annotation), async)
 			}
@@ -59,7 +58,7 @@ func (c *analysis) returnedTypes(node, annotation *ast.Node, async bool) []*chec
 			}
 		}
 	}
-	return constituents(returned)
+	c.checkConstituents(annotation, returned, async)
 }
 
 func (c *analysis) uncheckedIndex(node *ast.Node) bool {
@@ -78,40 +77,33 @@ func (c *analysis) uncheckedIndex(node *ast.Node) bool {
 	})
 }
 
-func (c *analysis) canShortCircuit(node *ast.Node) bool {
-	for utils.IsAccessExpression(node) {
-		if node.QuestionDotToken() != nil {
-			return utils.Some(c.uncheckedTypes(node.Expression()), utils.HasNullableTypeFlags)
-		}
-		node = node.Expression()
-	}
-	return false
-}
-
 // Without noUncheckedIndexedAccess, TypeScript can miss the fallback in values[0] ?? null.
 func (c *analysis) uncheckedTypes(node *ast.Node) []*checker.Type {
 	node = c.returnedValue(ast.SkipParentheses(node))
 	tc := c.ctx.TypeChecker
-	switch node.Kind {
-	case ast.KindCallExpression, ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:
-		if (!ast.IsCallExpression(node) && c.uncheckedIndex(node)) || c.canShortCircuit(node) {
+	switch {
+	case ast.IsAccessExpression(node) && c.uncheckedIndex(node):
+		return []*checker.Type{tc.GetUndefinedType()}
+	case ast.IsOptionalChain(node):
+		for utils.IsAccessExpression(node) && node.QuestionDotToken() == nil {
+			node = node.Expression()
+		}
+		if ast.IsOptionalChainRoot(node) && utils.Some(c.uncheckedTypes(node.Expression()), utils.HasNullableTypeFlags) {
 			return []*checker.Type{tc.GetUndefinedType()}
 		}
-	case ast.KindAwaitExpression:
+	case ast.IsAwaitExpression(node):
 		return c.uncheckedTypes(node.Expression())
-	case ast.KindConditionalExpression:
+	case ast.IsConditionalExpression(node):
 		conditional := node.AsConditionalExpression()
 		return append(c.uncheckedTypes(conditional.WhenTrue), c.uncheckedTypes(conditional.WhenFalse)...)
-	case ast.KindBinaryExpression:
+	case ast.IsLogicalOrCoalescingBinaryExpression(node):
 		binary := node.AsBinaryExpression()
-		if ast.IsLogicalOrCoalescingBinaryExpression(node) {
-			left := c.uncheckedTypes(binary.Left)
-			if binary.OperatorToken.Kind != ast.KindAmpersandAmpersandToken && len(left) > 0 {
-				left = slices.DeleteFunc(left, utils.HasNullableTypeFlags)
-				left = append(left, utils.UnionTypeParts(tc.GetTypeAtLocation(binary.Right))...)
-			}
-			return append(left, c.uncheckedTypes(binary.Right)...)
+		left := c.uncheckedTypes(binary.Left)
+		if binary.OperatorToken.Kind != ast.KindAmpersandAmpersandToken && len(left) > 0 {
+			left = slices.DeleteFunc(left, utils.HasNullableTypeFlags)
+			left = append(left, utils.UnionTypeParts(tc.GetTypeAtLocation(binary.Right))...)
 		}
+		return append(left, c.uncheckedTypes(binary.Right)...)
 	}
 	return nil
 }

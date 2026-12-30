@@ -102,7 +102,7 @@ func (c *analysis) initializer(expr *ast.Node) *ast.Node {
 			break
 		}
 		decl := s.ValueDeclaration()
-		if args := c.arguments.Get(decl); ast.IsParameterDeclaration(decl) && len(args) == 1 && args[0] != nil && decl.Initializer() == nil {
+		if args := c.arguments.Get(decl); len(args) == 1 && args[0] != nil && decl.Initializer() == nil {
 			expr = unwrap(args[0])
 		} else if v := utils.GetVariableDeclaration(s, c.ctx.SourceFile); v != nil {
 			expr = unwrap(v.Initializer())
@@ -116,7 +116,7 @@ func (c *analysis) initializer(expr *ast.Node) *ast.Node {
 }
 
 func isDeclarationFlow(flow *ast.FlowNode) bool {
-	return flow.Flags&ast.FlowFlagsAssignment != 0 && flow.Node != nil && ast.IsVariableDeclaration(flow.Node)
+	return flow != nil && flow.Flags&ast.FlowFlagsAssignment != 0 && flow.Node != nil && ast.IsVariableDeclaration(flow.Node)
 }
 
 // Follow the current assignment only within a straight-line flow.
@@ -169,10 +169,9 @@ func (c *analysis) propertyAfterCalls(ref *ast.Node, narrowed *checker.Type) *ch
 		if declared == nil || tc.IsTypeAssignableTo(declared, narrowed) {
 			break
 		}
-		if sig := tc.GetResolvedSignature(flow.Node); sig != nil && !c.mayChangeProperty(sig.Declaration(), ref, narrowed) {
-			continue
+		if sig := tc.GetResolvedSignature(flow.Node); sig == nil || c.mayChangeProperty(sig.Declaration(), ref, narrowed) {
+			return declared
 		}
-		return declared
 	}
 	return nil
 }
@@ -181,10 +180,7 @@ func (c *analysis) mayChangeProperty(fn, ref *ast.Node, narrowed *checker.Type) 
 	if c.isReadOnlyCall(fn) {
 		return false
 	}
-	if !ast.IsFunctionLikeDeclaration(fn) || fn.Body() == nil {
-		return true
-	}
-	body := singleExpression(fn.Body())
+	body := singleExpression(fn)
 	if body == nil || !ast.IsAssignmentExpression(body, true) || !ast.IsAccessExpression(body.AsBinaryExpression().Left) {
 		return true
 	}
@@ -239,12 +235,11 @@ func (c *analysis) resolveCapturedVariables(node *ast.Node, expressions []typedN
 		if !ast.IsIdentifier(ref) {
 			return !(ref.Parent == node && ast.IsComputedPropertyName(ref)) && ref.ForEachChild(visit)
 		}
-		if ast.IsRightSideOfPropertyAccess(ref) || (!ast.IsExpressionNode(ref) && !ast.IsShorthandPropertyAssignment(ref.Parent)) {
+		if ast.IsRightSideOfPropertyAccess(ref) || !ast.IsExpressionNode(ref) && !ast.IsShorthandPropertyAssignment(ref.Parent) {
 			return false
 		}
 		symbol := utils.GetVariableSymbol(tc, ref)
-		scope, written := c.writes[symbol]
-		if !written || scope == variableScope(ref) {
+		if scope, written := c.writes[symbol]; !written || scope == variableScope(ref) {
 			return false
 		}
 		declared := tc.GetTypeAtLocation(symbol.ValueDeclaration().Name())

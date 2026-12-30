@@ -64,11 +64,8 @@ func (c *analysis) checkFunction(node *ast.Node) {
 		}
 		annotation = annotation.TypeArguments()[0]
 	}
-	if c.shouldSkipFunction(node) {
-		return
-	}
-	if returned := c.returnedTypes(node, annotation, async); len(returned) > 0 {
-		c.checkType(annotation, returned, async)
+	if !c.shouldSkipFunction(node) {
+		c.checkReturns(node, annotation, async)
 	}
 }
 
@@ -83,12 +80,12 @@ func (c *analysis) resolve(t *checker.Type, async bool) *checker.Type {
 	return t
 }
 
-func constituents(types []*checker.Type) []*checker.Type {
+func (c *analysis) checkConstituents(node *ast.Node, types []*checker.Type, async bool) {
 	parts := make([]*checker.Type, 0, len(types))
 	for _, t := range types {
 		for _, part := range utils.UnionTypeParts(t) {
 			if utils.IsTypeFlagSet(part, checker.TypeFlagsAnyOrUnknown) {
-				return nil
+				return
 			}
 			if !utils.IsTypeFlagSet(part, checker.TypeFlagsNever) {
 				parts = append(parts, part)
@@ -96,10 +93,9 @@ func constituents(types []*checker.Type) []*checker.Type {
 		}
 	}
 	// A call may have replaced a null initializer without widening its type.
-	if utils.Every(parts, utils.HasNullableTypeFlags) {
-		return nil
+	if !utils.Every(parts, utils.HasNullableTypeFlags) {
+		c.checkType(node, parts, async)
 	}
-	return parts
 }
 
 type typedNode struct {
@@ -140,21 +136,18 @@ func (c *analysis) checkUnion(node *ast.Node, returned []*checker.Type, async bo
 		shared.Add(t)
 	}
 
+members:
 	for _, member := range members {
 		// Removing a literal from 'a' | string would not narrow the union.
-		equivalent, subsumed := false, false
+		equivalent := false
 		for _, other := range members {
 			if member.node == other.node || !tc.IsTypeAssignableTo(member.typ, other.typ) {
 				continue
 			}
 			if !tc.IsTypeAssignableTo(other.typ, member.typ) {
-				subsumed = true
-				break
+				continue members
 			}
 			equivalent = true
-		}
-		if subsumed {
-			continue
 		}
 
 		accepted := utils.Filter(returned, func(t *checker.Type) bool {

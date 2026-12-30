@@ -1,6 +1,8 @@
 package no_misleading_return_type
 
 import (
+	"cmp"
+
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/typescript-eslint/tsgolint/internal/collections"
@@ -33,11 +35,10 @@ func (c *analysis) checkType(node *ast.Node, returned []*checker.Type, async boo
 				if !t.IsTupleType() {
 					return nil
 				}
-				args := c.ctx.TypeChecker.GetTypeArguments(t)
-				if len(args) != len(elements) {
-					return nil
+				if args := c.ctx.TypeChecker.GetTypeArguments(t); len(args) == len(elements) {
+					return args[i]
 				}
-				return args[i]
+				return nil
 			})
 		}
 	case ast.KindTypeLiteral:
@@ -73,12 +74,12 @@ func (c *analysis) checkTypeArguments(node *ast.Node, returned []*checker.Type) 
 	tc := c.ctx.TypeChecker
 	symbol := tc.GetSymbolAtLocation(node.AsTypeReferenceNode().TypeName)
 	declared := tc.GetTypeAtLocation(node)
-	// An alias can reorder or drop type arguments.
-	if symbol == nil || !utils.IsTypeReference(declared) || tc.GetDeclaredTypeOfSymbol(symbol) != declared.Target() {
+	if symbol == nil || !utils.IsTypeReference(declared) {
 		return
 	}
+	// An alias can reorder or drop type arguments.
 	target := declared.Target()
-	if target.ObjectFlags()&checker.ObjectFlagsClassOrInterface == 0 {
+	if tc.GetDeclaredTypeOfSymbol(symbol) != target || target.ObjectFlags()&checker.ObjectFlagsClassOrInterface == 0 {
 		return
 	}
 	// Local classes also carry the type parameters of the enclosing function.
@@ -117,9 +118,7 @@ func (c *analysis) checkComponent(node *ast.Node, returned []*checker.Type, read
 	}
 	types := make([]*checker.Type, 0, len(returned))
 	for _, t := range returned {
-		if constraint := c.ctx.TypeChecker.GetBaseConstraintOfType(t); constraint != nil {
-			t = constraint
-		}
+		t = cmp.Or(c.ctx.TypeChecker.GetBaseConstraintOfType(t), t)
 		for _, part := range utils.UnionTypeParts(t) {
 			var seen collections.Set[*checker.Type]
 			component := c.readComponent(part, read, &seen)
@@ -129,9 +128,7 @@ func (c *analysis) checkComponent(node *ast.Node, returned []*checker.Type, read
 			types = append(types, component)
 		}
 	}
-	if parts := constituents(types); len(parts) > 0 {
-		c.checkType(node, parts, false)
-	}
+	c.checkConstituents(node, types, false)
 }
 
 func (c *analysis) readComponent(t *checker.Type, read componentReader, seen *collections.Set[*checker.Type]) *checker.Type {
