@@ -915,6 +915,35 @@ console.log(x);
     },
   );
 
+  it.each([
+    { name: 'declaration', compilerOptions: { declaration: true } },
+    { name: 'noEmit', compilerOptions: { declaration: true, noEmit: true } },
+    { name: 'noCheck', compilerOptions: { declaration: true, noCheck: true } },
+    { name: 'composite', compilerOptions: { composite: true } },
+  ])(
+    'should not report declaration serialization errors as globals with $name (issue #1609)',
+    async ({ compilerOptions }) => {
+      const directory = await fs.mkdtemp(join(tmpdir(), 'tsgolint-recursive-declarations-'));
+      try {
+        await fs.cp(resolveTestFilePath('global-and-declaration-diagnostics/recursive-declarations'), directory, {
+          recursive: true,
+        });
+        await fs.writeFile(join(directory, 'tsconfig.json'), JSON.stringify({ compilerOptions }));
+        const testFile = join(directory, 'input.ts');
+        const config = generateConfig([testFile], [], { reportSemantic: true, reportSyntactic: true });
+        for (const workers of ['1', '2']) {
+          const output = execFileSync(TSGOLINT_BIN, ['headless'], {
+            input: config,
+            env: { ...process.env, GOMAXPROCS: workers },
+          });
+          expect(parseHeadlessOutput(output)).toEqual([]);
+        }
+      } finally {
+        await fs.rm(directory, { recursive: true, force: true });
+      }
+    },
+  );
+
   it('should report global diagnostics against each tsconfig (oxc-project/oxc#27499)', async () => {
     const directory = await fs.mkdtemp(join(tmpdir(), 'tsgolint-global-diagnostics-'));
     try {
