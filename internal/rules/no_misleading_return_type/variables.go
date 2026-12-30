@@ -22,6 +22,8 @@ func (c *analysis) indexFile() {
 			ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:
 			if write := ast.GetAssignmentTarget(node); write != nil {
 				c.recordWrite(node, write)
+			} else if ast.IsElementAccessExpression(node) {
+				c.elements = append(c.elements, node)
 			}
 		case ast.KindDeleteExpression:
 			c.recordWrite(node.Expression(), node)
@@ -68,19 +70,27 @@ func unwrap(node *ast.Node) *ast.Node {
 	return ast.SkipOuterExpressions(node, ast.OEKAll)
 }
 
+func (c *analysis) currentValue(expr *ast.Node) *ast.Node {
+	expr = c.initializer(expr)
+	if ast.IsAccessExpression(expr) {
+		if key := ast.GetElementOrPropertyAccessName(expr); key != nil {
+			return c.assignedValue(expr.Expression(), key)
+		}
+	}
+	return expr
+}
+
 func (c *analysis) localBinding(id *ast.Node) *ast.Symbol {
 	if !ast.IsIdentifier(id) {
 		return nil
 	}
 	s := utils.GetVariableSymbol(c.ctx.TypeChecker, id)
-	if s == nil || s.ValueDeclaration() == nil {
-		return nil
+	if s != nil {
+		if d := s.ValueDeclaration(); d != nil && ast.IsDeclarationBindingElement(d) && ast.GetSourceFileOfNode(d) == c.ctx.SourceFile {
+			return s
+		}
 	}
-	d := s.ValueDeclaration()
-	if !ast.IsDeclarationBindingElement(d) || ast.GetSourceFileOfNode(d) != c.ctx.SourceFile {
-		return nil
-	}
-	return s
+	return nil
 }
 
 func (c *analysis) initializer(expr *ast.Node) *ast.Node {
@@ -96,6 +106,8 @@ func (c *analysis) initializer(expr *ast.Node) *ast.Node {
 			expr = unwrap(args[0])
 		} else if v := utils.GetVariableDeclaration(s, c.ctx.SourceFile); v != nil {
 			expr = unwrap(v.Initializer())
+		} else if utils.IsRestParameterDeclaration(decl) {
+			return decl
 		} else {
 			break
 		}

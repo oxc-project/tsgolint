@@ -2,7 +2,6 @@ package no_misleading_return_type
 
 import (
 	"slices"
-	"strconv"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
@@ -75,16 +74,20 @@ func (c *mutationIndex) projection(pass *analysis, node *ast.Node) *ast.Node {
 	if key == nil {
 		return nil
 	}
-	target := c.initializer(ref)
-	if s := c.localBinding(target); s != nil {
-		target = s.ValueDeclaration()
+	if ref.Kind == ast.KindThisKeyword {
+		if receivers := c.sources[ast.GetThisContainer(ref, false, false)]; len(receivers) == 1 {
+			ref = receivers[0]
+		}
 	}
+	target := c.initializer(ref)
 	writes := pass.mutations.Get(target)
 	switch {
-	case len(writes) == 1 && ast.IsIdentifier(ref):
-		return c.afterWrite(ref, key, target, writes[0])
 	case len(writes) > 0:
-		return nil
+		return c.afterWrite(ref, key, target, writes)
+	case ast.IsArrayLiteralExpression(target):
+		return elementAt(target.Elements(), arrayIndex(key.Text()))
+	case ast.IsObjectLiteralExpression(target):
+		return c.literalProperty(target, key.Text())
 	case ast.IsCallExpression(target) && len(c.contents[target]) == 1:
 		item := c.contents[target][0]
 		if item != unwrap(target.Expression()) {
@@ -93,7 +96,7 @@ func (c *mutationIndex) projection(pass *analysis, node *ast.Node) *ast.Node {
 		if name, _ := pass.memberName(item); name == "map" || name == "slice" && len(target.Arguments()) == 0 {
 			return pass.keyValue(item.Expression()).property(key.Text()).origin
 		}
-	case ast.IsParameterDeclaration(target) && len(c.arguments.Get(target)) == 1:
+	case utils.IsRestParameterDeclaration(target) && len(c.arguments.Get(target)) == 1:
 		return elementAt(c.contents[target], arrayIndex(key.Text()))
 	case ast.IsNewExpression(target):
 		args := target.Arguments()
@@ -112,6 +115,21 @@ func (c *mutationIndex) projection(pass *analysis, node *ast.Node) *ast.Node {
 	return nil
 }
 
+func (c *analysis) literalProperty(obj *ast.Node, name string) *ast.Node {
+	tc := c.ctx.TypeChecker
+	if p := tc.GetPropertyOfType(tc.GetTypeAtLocation(obj), name); p != nil {
+		if d := p.ValueDeclaration(); d != nil && d.Parent == obj {
+			if ast.IsPropertyAssignment(d) {
+				return d.Initializer()
+			}
+			if ast.IsMethodDeclaration(d) {
+				return d
+			}
+		}
+	}
+	return nil
+}
+
 func elementAt(items []*ast.Node, i int) *ast.Node {
 	if i >= 0 && i < len(items) && !utils.Some(items[:i+1], ast.IsSpreadElement) {
 		return items[i]
@@ -119,41 +137,122 @@ func elementAt(items []*ast.Node, i int) *ast.Node {
 	return nil
 }
 
-// A later replacement doesn't redirect an alias captured before the write.
-func (c *mutationIndex) afterWrite(ref, key, target *ast.Node, m *mutation) *ast.Node {
+// A read following a straight-line assignment observes its right-hand side.
+func (c *analysis) assignedValue(ref, key *ast.Node) *ast.Node {
+	if !ast.IsIdentifier(ref) {
+		return nil
+	}
 	f := ref.FlowNodeData().FlowNode
-	if f == nil {
+	if f != nil && f.Flags&ast.FlowFlagsArrayMutation != 0 {
+		f = f.Antecedent
+	}
+	if f == nil || f.Flags&ast.FlowFlagsAssignment == 0 {
 		return nil
 	}
-	if isDeclarationFlow(f) && m.receiver.Pos() > ref.End() && variableScope(ref) == variableScope(m.receiver) {
-		return c.initial.keyValue(target).property(key.Text()).origin
-	}
-	access := m.receiver.Parent
-	if !ast.IsAccessExpression(access) || f.Node != access && f.Node != access.Parent {
+	left := f.Node
+	if ast.IsAccessExpression(left) {
+		obj := c.initializer(ref)
+		// A setter or proxy can ignore the assignment entirely.
+		plain := ast.IsArrayLiteralExpression(obj) || utils.IsRestParameterDeclaration(obj) ||
+			ast.IsObjectLiteralExpression(obj) && utils.Every(obj.Properties(), ast.IsPropertyAssignment)
+		if !plain || key == nil || c.redefined.Has(obj) || c.initializer(left.Expression()) != obj {
+			return nil
+		}
+		name := ast.GetElementOrPropertyAccessName(left)
+		if name == nil && ast.IsElementAccessExpression(left) {
+			name = c.initializer(left.AsElementAccessExpression().ArgumentExpression)
+			if !ast.IsStringOrNumericLiteralLike(name) {
+				return nil
+			}
+		}
+		if name == nil || name.Text() != key.Text() {
+			return nil
+		}
+	} else if key != nil || !ast.IsIdentifier(left) || c.localBinding(left) != c.localBinding(ref) {
 		return nil
 	}
-	if m.key != nil && m.key.Text() == key.Text() && len(m.values) == 1 {
-		value := m.values[0]
-		if ast.IsArrayLiteralExpression(access.Parent) && ast.IsArrayLiteralExpression(value) {
-			return elementAt(value.Elements(), slices.Index(access.Parent.Elements(), access))
-		} else if ast.IsAssignmentExpression(access.Parent, true) {
-			return value
+	if ast.IsAssignmentExpression(left.Parent, true) {
+		return left.Parent.AsBinaryExpression().Right
+	}
+	if ast.IsArrayLiteralExpression(left.Parent) && ast.IsAssignmentExpression(left.Parent.Parent, true) {
+		if rhs := left.Parent.Parent.AsBinaryExpression().Right; ast.IsArrayLiteralExpression(rhs) {
+			return elementAt(rhs.Elements(), slices.Index(left.Parent.Elements(), left))
 		}
 	}
-	if !ast.IsCallExpression(f.Node) {
+	return nil
+}
+
+// Replay only writes that occur unconditionally before the read.
+func (c *mutationIndex) afterWrite(ref, key, target *ast.Node, writes []*mutation) *ast.Node {
+	if !ast.IsIdentifier(ref) || ref.FlowNodeData().FlowNode == nil {
 		return nil
 	}
-	name, _ := c.initial.memberName(access)
-	if name == "set" && len(m.values) == 2 && sameKey(key, m.values[0]) {
-		return m.values[1]
+	if v := c.assignedValue(ref, key); v != nil {
+		return v
 	}
-	if name == "push" {
+	f := ref.FlowNodeData().FlowNode
+	if isDeclarationFlow(f) && utils.Every(writes, func(m *mutation) bool {
+		return variableScope(m.receiver) == variableScope(ref) &&
+			(m.receiver.Pos() > ref.End() || len(m.values) == 1 && ast.IsNodeDescendantOf(ref, m.values[0]))
+	}) {
 		return c.initial.keyValue(target).property(key.Text()).origin
 	}
-	if i := arrayIndex(key.Text()); name == "shift" && i >= 0 {
-		return c.initial.keyValue(target).property(strconv.Itoa(i + 1)).origin
+	for _, m := range slices.Backward(writes) {
+		access := m.receiver.Parent
+		if !ast.IsAccessExpression(access) || c.initializer(m.receiver) != target || f == nil || f.Node != access && f.Node != access.Parent {
+			return nil
+		}
+		for f != nil && (f.Node == access || f.Node == access.Parent) {
+			f = f.Antecedent
+		}
 	}
-	return nil
+	if m := writes[0]; len(writes) == 1 && m.method == "set" && len(m.values) == 2 && sameKey(key, m.values[0]) {
+		return m.values[1]
+	}
+	var items []*ast.Node
+	if ast.IsArrayLiteralExpression(target) {
+		items = target.Elements()
+	} else if utils.IsRestParameterDeclaration(target) && len(c.arguments.Get(target)) == 1 {
+		items = c.contents[target]
+	} else {
+		return nil
+	}
+	if utils.Some(items, ast.IsSpreadElement) {
+		return nil
+	}
+	// Only reverse and indexed writes need a private copy of the original slots.
+	if utils.Some(writes, func(m *mutation) bool { return m.method == "reverse" || m.method == "" }) {
+		items = slices.Clone(items)
+	} else {
+		items = slices.Clip(items)
+	}
+	for _, m := range writes {
+		if utils.Some(m.values, ast.IsSpreadElement) {
+			return nil
+		}
+		switch m.method {
+		case "push":
+			items = append(items, m.values...)
+		case "unshift":
+			items = slices.Concat(m.values, items)
+		case "shift":
+			items = items[min(1, len(items)):]
+		case "reverse":
+			slices.Reverse(items)
+		case "":
+			if m.key == nil || len(m.values) != 1 || !ast.IsAssignmentExpression(m.receiver.Parent.Parent, true) {
+				return nil
+			}
+			i := arrayIndex(m.key.Text())
+			if i < 0 || i >= len(items) {
+				return nil
+			}
+			items[i] = m.values[0]
+		default:
+			return nil
+		}
+	}
+	return elementAt(items, arrayIndex(key.Text()))
 }
 
 func sameKey(a, b *ast.Node) bool {

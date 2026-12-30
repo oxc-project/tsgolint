@@ -13,7 +13,6 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/jsnum"
 	"github.com/microsoft/TypeScript/tsc/shim/scanner"
 	"github.com/microsoft/TypeScript/tsc/shim/stringutil"
-	"github.com/typescript-eslint/tsgolint/internal/collections"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
 
@@ -42,6 +41,7 @@ type keyValue struct {
 // Spreads share their source. Copying each prefix of a spread chain takes quadratic space.
 type keyLiteral struct {
 	entries []keyEntry
+	copies  []*keyLiteral
 	length  int
 }
 
@@ -86,9 +86,17 @@ func (c *analysis) propertyName(name *ast.Node) keyValue {
 	return keyValue{}
 }
 
-// A parameter typed 'id' has a literal type but no static initializer.
+// A source of Object.assign can have known fields even when eslint-utils
+// would not use the object itself to compute an index.
 func (c *analysis) keyValue(node *ast.Node) keyValue {
-	node = unwrap(node)
+	value := c.staticValue(unwrap(node))
+	if value.origin != nil && c.nonStatic.Has(value.origin) {
+		return keyValue{}
+	}
+	return value
+}
+
+func (c *analysis) staticValue(node *ast.Node) keyValue {
 	switch node.Kind {
 	case ast.KindIdentifier:
 		if c.isGlobal(node, "NaN") {
@@ -159,7 +167,7 @@ func (c *analysis) variableValue(node *ast.Node) keyValue {
 	}
 	// Mark the binding before descending so cyclic initializers stay unknown.
 	c.keys[symbol] = keyValue{}
-	value := c.keyValue(decl.Initializer())
+	value := c.staticValue(unwrap(decl.Initializer()))
 	c.keys[symbol] = value
 	return value
 }
@@ -167,9 +175,6 @@ func (c *analysis) variableValue(node *ast.Node) keyValue {
 func (c *analysis) literal(node *ast.Node, kind keyKind) keyValue {
 	if len(c.targets) != 0 || len(c.calls) != 0 {
 		c.indexMutations()
-	}
-	if kind == arrayValue && c.mutations.Has(node) {
-		return keyValue{}
 	}
 	nodes := ast.GetElementsOfBindingOrAssignmentPattern(node)
 	lit := &keyLiteral{entries: make([]keyEntry, 0, len(nodes))}
@@ -181,7 +186,7 @@ func (c *analysis) literal(node *ast.Node, kind keyKind) keyValue {
 			if entry.value.kind != kind {
 				return keyValue{}
 			}
-			if len(entry.value.literal.entries) == 0 {
+			if kind == arrayValue && entry.value.literal.length == 0 {
 				continue
 			}
 			entry.spread = true
@@ -189,13 +194,24 @@ func (c *analysis) literal(node *ast.Node, kind keyKind) keyValue {
 		case ast.KindShorthandPropertyAssignment:
 			entry.name = item.Name().Text()
 			entry.value = c.keyValue(item.Name())
-		case ast.KindPropertyAssignment:
+		case ast.KindGetAccessor, ast.KindPropertyAssignment:
 			name := c.propertyName(item.Name())
+			if name.kind == unknownKey && ast.IsComputedPropertyName(item.Name()) {
+				if key := c.currentValue(item.Name().Expression()); key != nil && ast.IsStringOrNumericLiteralLike(key) {
+					name = c.keyValue(key)
+					c.nonStatic.Add(node)
+				}
+			}
 			if name.kind != scalarKey {
 				return keyValue{}
 			}
 			entry.name = name.String()
-			entry.value = c.keyValue(item.Initializer())
+			if item.Kind == ast.KindGetAccessor {
+				entry.value = keyValue{kind: otherLiteral}
+				c.nonStatic.Add(node)
+			} else {
+				entry.value = c.keyValue(item.Initializer())
+			}
 		default:
 			entry.value = c.keyValue(item)
 			lit.length++
@@ -206,35 +222,58 @@ func (c *analysis) literal(node *ast.Node, kind keyKind) keyValue {
 		lit.entries = append(lit.entries, entry)
 	}
 	value := keyValue{kind: kind, literal: lit, origin: node}
-	for _, write := range c.mutations.Get(node) {
-		if write == nil || write.key == nil || !ast.IsPropertyNameLiteral(write.key) {
+	for _, m := range c.mutations.Get(node) {
+		if m == nil {
 			return keyValue{}
 		}
-		name := write.key.Text()
-		if len(write.values) == 1 && ast.IsStringOrNumericLiteralLike(write.values[0]) && value.property(name) == c.keyValue(write.values[0]) {
+		if kind == objectValue && (m.method == "assign" || m.method == "defineProperties") {
+			source := c.staticValue(unwrap(m.values[0]))
+			if source.kind != objectValue {
+				return keyValue{}
+			}
+			lit.copies = append(lit.copies, source.literal)
 			continue
 		}
-		// Shadow the previous value, including when this object is spread.
+		if m.key == nil || !ast.IsPropertyNameLiteral(m.key) {
+			return keyValue{}
+		}
+		name := m.key.Text()
+		if len(m.values) == 1 && ast.IsStringOrNumericLiteralLike(m.values[0]) && value.property(name) == c.keyValue(m.values[0]) {
+			continue
+		}
+		if kind == arrayValue {
+			return keyValue{}
+		}
 		lit.entries = append(lit.entries, keyEntry{name: name, value: keyValue{kind: otherLiteral}})
 	}
 	return value
 }
 
 // Later properties win. A shared spread only needs to be searched once per key.
-func (lit *keyLiteral) lookup(name string, seen *collections.Set[*keyLiteral]) keyValue {
-	if !seen.AddIfAbsent(lit) {
-		return keyValue{}
+func (lit *keyLiteral) lookup(name string, seen map[*keyLiteral]keyValue) keyValue {
+	if v, ok := seen[lit]; ok {
+		return v
 	}
+	var value keyValue
 	for _, entry := range slices.Backward(lit.entries) {
 		if entry.spread {
-			if value := entry.value.literal.lookup(name, seen); value.kind != unknownKey {
-				return value
-			}
+			value = entry.value.literal.lookup(name, seen)
 		} else if entry.name == name {
-			return entry.value
+			value = entry.value
+		}
+		if value.kind != unknownKey {
+			break
 		}
 	}
-	return keyValue{}
+	// A copy may shadow the original property. Only equal values are stable.
+	for _, source := range lit.copies {
+		if v := source.lookup(name, seen); v.kind != unknownKey && v != value {
+			value = keyValue{kind: otherLiteral}
+			break
+		}
+	}
+	seen[lit] = value
+	return value
 }
 
 func (lit *keyLiteral) at(index int) keyValue {
@@ -266,7 +305,7 @@ func (value keyValue) property(name string) keyValue {
 		if name == "__proto__" {
 			return keyValue{}
 		}
-		return value.literal.lookup(name, &collections.Set[*keyLiteral]{})
+		return value.literal.lookup(name, make(map[*keyLiteral]keyValue))
 	}
 	if value.kind == arrayValue {
 		if name == "length" {

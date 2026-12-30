@@ -25,8 +25,16 @@ func (c *mutationIndex) indexCalls() {
 			utils.GetDeclaration(tc, c.initializer(callee)) == fn && c.overload(fn) == nil:
 			c.sources[call] = nil
 		case fn != nil && fn.Kind != ast.KindFunctionType && utils.IsSourceFileDefaultLibrary(c.ctx.Program, ast.GetSourceFileOfNode(fn)):
+			if name := ast.GetDeclarationName(fn); (name == "defineProperty" || name == "defineProperties") && len(call.Arguments()) > 0 {
+				c.redefined.Add(c.initializer(call.Arguments()[0]))
+			}
 			builtins = append(builtins, site{call, callee, receiver, fn})
 		case ast.IsFunctionLikeDeclaration(fn):
+			// A typeof annotation can point to a different implementation.
+			alias := c.localBinding(callee) != nil && !ast.IsCallExpression(c.initializer(callee))
+			if alias || receiver != nil && (ast.IsFunctionDeclaration(fn) || c.assigned.Has(c.initializer(receiver))) {
+				fn = c.functionDeclaration(callee)
+			}
 			c.bind(call, fn, receiver, call.Arguments())
 		default:
 			pending = append(pending, site{call, callee, receiver, nil})
@@ -111,37 +119,29 @@ func simpleParameters(fn *ast.Node) bool {
 	return utils.Every(fn.Parameters(), func(p *ast.Node) bool { return ast.IsIdentifier(p.Name()) && p.Initializer() == nil })
 }
 
-// A type annotation can refer to a different implementation.
 func (c *mutationIndex) functionDeclaration(expr *ast.Node) *ast.Node {
-	tc := c.ctx.TypeChecker
 	expr = c.initializer(expr)
-	if ast.IsAccessExpression(expr) || ast.IsSpreadElement(expr) {
-		obj := c.initializer(expr.Expression())
-		key := "0"
-		if ast.IsAccessExpression(expr) {
-			name := ast.GetElementOrPropertyAccessName(expr)
-			if name == nil {
+	if ast.IsSpreadElement(expr) {
+		if a := c.initializer(expr.Expression()); ast.IsArrayLiteralExpression(a) && !c.assigned.Has(a) && len(a.Elements()) > 0 {
+			expr = c.initializer(a.Elements()[0])
+		}
+	}
+	if ast.IsAccessExpression(expr) {
+		receiver := c.initializer(expr.Expression())
+		if c.assigned.Has(receiver) {
+			value := c.currentValue(expr)
+			if value == nil {
 				return nil
 			}
-			key = name.Text()
-		}
-		if c.assigned.Has(obj) {
-			return nil
-		}
-		if ast.IsObjectLiteralExpression(obj) {
-			if prop := tc.GetPropertyOfType(tc.GetTypeAtLocation(obj), key); prop != nil {
-				return prop.ValueDeclaration()
-			}
-		} else if ast.IsArrayLiteralExpression(obj) {
-			if item := elementAt(obj.Elements(), arrayIndex(key)); item != nil {
-				expr = c.initializer(item)
-			}
+			expr = c.initializer(value)
+		} else if source := c.projection(c.initial, expr); source != nil {
+			expr = c.initializer(source)
 		}
 	}
-	if ast.IsFunctionExpressionOrArrowFunction(expr) {
+	if ast.IsFunctionLikeDeclaration(expr) {
 		return expr
 	}
-	return utils.GetDeclaration(tc, expr)
+	return utils.GetDeclaration(c.ctx.TypeChecker, expr)
 }
 
 func (c *mutationIndex) builtin(call, callee, receiver, decl *ast.Node) {
@@ -189,14 +189,7 @@ func (c *mutationIndex) builtin(call, callee, receiver, decl *ast.Node) {
 		case "assign", "defineProperties":
 			c.sources[call] = args[:1]
 			for _, source := range m.values {
-				if !ast.IsObjectLiteralExpression(source) || !utils.Every(source.Properties(), ast.IsPropertyAssignment) {
-					c.targets = append(c.targets, m)
-					return
-				}
-				for _, prop := range source.Properties() {
-					key := ast.TryGetPropertyNameOfBindingOrAssignmentElement(prop)
-					c.targets = append(c.targets, mutation{receiver: m.receiver, key: key, values: []*ast.Node{prop.Initializer()}})
-				}
+				c.targets = append(c.targets, mutation{receiver: m.receiver, values: []*ast.Node{source}, method: name})
 			}
 		case "set", "defineProperty", "deleteProperty":
 			if name == "set" && len(args) > 3 {
@@ -204,8 +197,15 @@ func (c *mutationIndex) builtin(call, callee, receiver, decl *ast.Node) {
 			} else if name == "defineProperty" && ast.IsInterfaceDeclaration(owner) {
 				c.sources[call] = args[:1]
 			}
-			if len(args) > 1 && ast.IsStringOrNumericLiteralLike(args[1]) {
-				m.key, m.values = args[1], args[2:]
+			if len(args) > 1 {
+				if key := c.currentValue(args[1]); key != nil && ast.IsStringOrNumericLiteralLike(key) {
+					m.key, m.values = key, args[2:]
+				}
+			}
+			if name == "defineProperty" && len(m.values) == 1 && ast.IsObjectLiteralExpression(m.values[0]) {
+				if value := c.literalProperty(m.values[0], "value"); value != nil {
+					m.values = []*ast.Node{value}
+				}
 			}
 			c.targets = append(c.targets, m)
 		}
@@ -239,7 +239,7 @@ func (c *mutationIndex) collection(call, callee *ast.Node, name string) {
 		c.sources[call] = []*ast.Node{array}
 		fallthrough
 	case "copyWithin", "fill", "pop", "push", "reverse", "shift", "sort", "splice", "unshift":
-		c.targets = append(c.targets, mutation{receiver: array, values: args})
+		c.targets = append(c.targets, mutation{receiver: array, values: args, method: name})
 	}
 	if items := c.selectedElements(array, name, args); items != nil {
 		if name == "filter" || name == "slice" {

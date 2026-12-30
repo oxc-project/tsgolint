@@ -1,6 +1,9 @@
 package no_misleading_return_type
 
 import (
+	"cmp"
+	"slices"
+
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
@@ -8,6 +11,7 @@ import (
 type mutation struct {
 	receiver, key *ast.Node
 	values        []*ast.Node
+	method        string
 	nested        bool
 }
 
@@ -23,13 +27,12 @@ type mutationIndex struct {
 // then follow reads through containers whose contents are known at that point.
 func (c *analysis) indexMutations() {
 	index := mutationIndex{analysis: c, contents: make(map[*ast.Node][]*ast.Node), initial: &analysis{ctx: c.ctx, writes: c.writes}}
-	for i := range c.targets {
-		m := &c.targets[i]
+	for _, m := range c.targets {
 		index.assigned.Add(c.initializer(m.receiver))
-		// eslint-utils already discards an initializer on a direct write.
+		// eslint-utils discards a literal on a direct write, even if the value is unchanged.
 		decl := utils.GetVariableDeclaration(c.localBinding(m.receiver), c.ctx.SourceFile)
-		if decl != nil && ast.IsObjectLiteralExpression(unwrap(decl.Initializer())) {
-			m.key = nil
+		if decl != nil && ast.IsAssignmentPattern(unwrap(decl.Initializer())) {
+			c.nonStatic.Add(unwrap(decl.Initializer()))
 		}
 		d := utils.GetDeclaration(c.ctx.TypeChecker, m.receiver.Parent)
 		if d != nil && d.Kind == ast.KindSetAccessor && len(d.Parameters()) > 0 && len(m.values) > 0 {
@@ -39,8 +42,12 @@ func (c *analysis) indexMutations() {
 	index.indexCalls()
 	stable := &analysis{ctx: c.ctx, writes: c.writes}
 	index.trace(index.initial, stable)
+	// Calls and assignments are collected separately.
+	for writes := range stable.mutations.Values() {
+		slices.SortFunc(writes, func(a, b *mutation) int { return cmp.Compare(a.receiver.Pos(), b.receiver.Pos()) })
+	}
 	index.trace(stable, c)
-	c.targets, c.calls, c.sources, c.arguments.M = nil, nil, nil, nil
+	c.targets, c.calls, c.elements, c.sources, c.arguments.M = nil, nil, nil, nil, nil
 }
 
 func (c *mutationIndex) trace(pass, out *analysis) {
@@ -69,7 +76,7 @@ func (c *mutationIndex) trace(pass, out *analysis) {
 					continue
 				}
 			}
-			if pass == c.initial || ast.IsArrayLiteralExpression(node) || ast.IsObjectLiteralExpression(node) {
+			if pass == c.initial || ast.IsAssignmentPattern(node) {
 				out.mutations.Add(node, seen[node])
 			}
 			c.follow(node, deep, visit)
@@ -140,15 +147,26 @@ func (c *mutationIndex) follow(node *ast.Node, deep bool, visit func(bool, ...*a
 		if deep {
 			visit(true, ast.GetElementsOfBindingOrAssignmentPattern(node)...)
 		}
+	case ast.KindGetAccessor, ast.KindMethodDeclaration:
+		if deep {
+			visit(true, node.Body())
+		}
 	case ast.KindBlock:
 		ast.ForEachReturnStatement(node, func(stmt *ast.Node) bool { visit(deep, stmt.Expression()); return false })
 	case ast.KindThisKeyword:
 		fn := ast.GetThisContainer(node, false, false)
 		visit(deep, c.sources[fn]...)
-		if ast.IsAccessor(fn) && ast.IsObjectLiteralExpression(fn.Parent) && !c.unused(fn) {
+		if ast.IsAccessor(fn) && ast.IsObjectLiteralExpression(fn.Parent) && c.accessed(fn) {
 			visit(deep, fn.Parent)
 		}
 	}
+}
+
+func (c *mutationIndex) accessed(fn *ast.Node) bool {
+	return fn.Kind == ast.KindSetAccessor || !c.unused(fn) || utils.Some(c.elements, func(a *ast.Node) bool {
+		k := c.initializer(a.AsElementAccessExpression().ArgumentExpression)
+		return c.initializer(a.Expression()) == fn.Parent && (!ast.IsStringOrNumericLiteralLike(k) || k.Text() == ast.GetDeclarationName(fn))
+	})
 }
 
 func (c *mutationIndex) aliasSources(node, decl *ast.Node) []*ast.Node {
@@ -167,23 +185,38 @@ func (c *mutationIndex) aliasSources(node, decl *ast.Node) []*ast.Node {
 
 	// Keep the guard and the value from each invocation paired.
 	f := node.FlowNodeData().FlowNode
-	if f == nil || f.Flags&ast.FlowFlagsCondition == 0 || !ast.IsParameterDeclaration(decl) || decl.Initializer() != nil {
+	if f == nil || f.Flags&ast.FlowFlagsCondition == 0 || !ast.IsParameterDeclaration(decl) || decl.Initializer() != nil ||
+		len(c.sources[decl]) > 0 {
 		return all
 	}
-	guard := c.localBinding(f.Node)
-	if _, written := c.writes[guard]; guard == nil || written {
+	condition, want := unwrap(f.Node), f.Flags&ast.FlowFlagsTrueCondition != 0
+	if v := utils.GetVariableDeclaration(c.localBinding(condition), c.ctx.SourceFile); v != nil && ast.IsVarConst(v) {
+		condition = unwrap(v.Initializer())
+	}
+	if ast.IsPrefixUnaryExpression(condition) && condition.AsPrefixUnaryExpression().Operator == ast.KindExclamationToken {
+		condition, want = unwrap(condition.AsPrefixUnaryExpression().Operand), !want
+	}
+	guard := c.localBinding(condition)
+	if guard == nil {
 		return all
 	}
 	param := guard.ValueDeclaration()
 	args, tests := c.arguments.Get(decl), c.arguments.Get(param)
-	if param.Parent != decl.Parent || param.Initializer() != nil || len(args) != len(tests) || len(c.sources[decl]) > 0 {
+	if param.Parent != decl.Parent || param.Initializer() != nil || len(args) != len(tests) {
 		return all
 	}
-	return utils.FilterIndex(args, func(_ *ast.Node, i int, _ []*ast.Node) bool {
-		if tests[i] == nil {
-			return true
+	_, written := c.writes[guard]
+	filtered := utils.FilterIndex(args, func(_ *ast.Node, i int, _ []*ast.Node) bool {
+		test := tests[i]
+		if written {
+			test = c.assignedValue(condition, nil)
+		} else if test != nil {
+			test = c.currentValue(test)
 		}
-		test := c.initializer(tests[i])
-		return !ast.IsBooleanLiteral(test) || (test.Kind == ast.KindTrueKeyword) == (f.Flags&ast.FlowFlagsTrueCondition != 0)
+		return test == nil || !ast.IsBooleanLiteral(test) || (test.Kind == ast.KindTrueKeyword) == want
 	})
+	if len(filtered) > 0 && utils.IsRestParameterDeclaration(decl) {
+		return all
+	}
+	return filtered
 }

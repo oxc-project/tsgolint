@@ -32,16 +32,17 @@ var NoMisleadingReturnTypeRule = rule.Rule{
 }
 
 type analysis struct {
-	ctx         rule.RuleContext
-	baseClasses utils.Set[*ast.Symbol]
-	overloads   utils.Set[overloadKey]
-	writes      map[*ast.Symbol]*ast.Node
-	sources     map[*ast.Node][]*ast.Node
-	targets     []mutation
-	calls       []*ast.Node
-	arguments   collections.MultiMap[*ast.Node, *ast.Node]
-	mutations   collections.MultiMap[*ast.Node, *mutation]
-	keys        map[*ast.Symbol]keyValue
+	ctx                  rule.RuleContext
+	baseClasses          utils.Set[*ast.Symbol]
+	nonStatic, redefined utils.Set[*ast.Node]
+	overloads            utils.Set[overloadKey]
+	writes               map[*ast.Symbol]*ast.Node
+	sources              map[*ast.Node][]*ast.Node
+	targets              []mutation
+	calls, elements      []*ast.Node
+	arguments            collections.MultiMap[*ast.Node, *ast.Node]
+	mutations            collections.MultiMap[*ast.Node, *mutation]
+	keys                 map[*ast.Symbol]keyValue
 }
 
 func (c *analysis) checkFunction(node *ast.Node) {

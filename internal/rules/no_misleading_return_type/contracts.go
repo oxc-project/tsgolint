@@ -97,32 +97,21 @@ func (c *analysis) hasClassContract(member *ast.Node) bool {
 		return true
 	}
 
-	clauses := utils.GetHeritageClauses(class)
-	if clauses == nil {
-		return false
-	}
 	symbol := tc.GetSymbolOfDeclaration(member)
 	if symbol == nil {
 		return false
 	}
 	static := ast.HasStaticModifier(member)
-	for _, clause := range clauses.Nodes {
-		heritage := clause.AsHeritageClause()
-		if static && heritage.Token == ast.KindImplementsKeyword {
-			continue
+	hasMember := func(base *ast.Node) bool {
+		if static {
+			base = ast.GetHeritageClauseElementName(base)
 		}
-		for _, base := range heritage.Types.Nodes {
-			if static {
-				base = ast.GetHeritageClauseElementName(base)
-			}
-			baseType := tc.GetTypeAtLocation(base)
-			if tc.GetPropertyOfType(baseType, symbol.Name()) != nil ||
-				!static && c.matchesIndexSignature(baseType, member.Name(), symbol.Name()) {
-				return true
-			}
-		}
+		t := tc.GetTypeAtLocation(base)
+		return tc.GetPropertyOfType(t, symbol.Name()) != nil ||
+			!static && c.matchesIndexSignature(t, member.Name(), symbol.Name())
 	}
-	return false
+	return utils.Some(ast.GetExtendsHeritageClauseElements(class), hasMember) ||
+		!static && utils.Some(ast.GetImplementsHeritageClauseElements(class), hasMember)
 }
 
 func (c *analysis) matchesIndexSignature(base *checker.Type, name *ast.Node, text string) bool {

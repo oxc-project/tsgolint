@@ -500,6 +500,33 @@ Message: No returned expression requires this type.
 ---
 
 [TestComputedIndexKeys/invalid-41 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:39)
+Message: No returned expression requires this type.
+   2 | const keys = { value: 'id' };
+   3 | function getValue(): string | undefined { return values[keys.value]; }
+     |                               ~~~~~~~~~
+   4 | const source = { value: 'id' }; const alias = source; alias.value = 'id'; Object.assign(keys, source);
+---
+
+[TestComputedIndexKeys/invalid-42 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:39)
+Message: No returned expression requires this type.
+   2 | const keys = { value: 'id' };
+   3 | function getValue(): string | undefined { return values[keys.value]; }
+     |                               ~~~~~~~~~
+   4 | const xs = [keys]; xs.push({ value: 'id' }); xs.shift(); xs[0].value = 'missing';
+---
+
+[TestComputedIndexKeys/invalid-43 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:39)
+Message: No returned expression requires this type.
+   2 | const keys = { value: 'id' };
+   3 | function getValue(): string | undefined { return values[keys.value]; }
+     |                               ~~~~~~~~~
+   4 | function set(k: typeof keys, enabled: boolean) { if (!enabled) return; k.value = 'missing'; } set(keys, false);
+---
+
+[TestComputedIndexKeys/invalid-44 - 1]
 Diagnostic 1: unnecessaryType (1:43 - 1:51)
 Message: No returned expression requires this type.
    1 | function first(items: string[]): string | undefined {
@@ -507,7 +534,7 @@ Message: No returned expression requires this type.
    2 |   const item = items[0];
 ---
 
-[TestComputedIndexKeys/invalid-42 - 1]
+[TestComputedIndexKeys/invalid-45 - 1]
 Diagnostic 1: unnecessaryType (2:27 - 2:35)
 Message: No returned expression requires this type.
    1 | declare const values: { '\ud83d': string; [key: string]: string };
@@ -515,7 +542,7 @@ Message: No returned expression requires this type.
      |                           ~~~~~~~~~
 ---
 
-[TestComputedIndexKeys/invalid-43 - 1]
+[TestComputedIndexKeys/invalid-46 - 1]
 Diagnostic 1: unnecessaryType (2:27 - 2:35)
 Message: No returned expression requires this type.
    1 | declare const values: { '\udd11': string; [key: string]: string };
@@ -523,7 +550,7 @@ Message: No returned expression requires this type.
      |                           ~~~~~~~~~
 ---
 
-[TestComputedIndexKeys/invalid-44 - 1]
+[TestComputedIndexKeys/invalid-47 - 1]
 Diagnostic 1: unnecessaryType (2:27 - 2:35)
 Message: No returned expression requires this type.
    1 | declare const values: { '\ud83d': string; [key: string]: string };
@@ -531,7 +558,7 @@ Message: No returned expression requires this type.
      |                           ~~~~~~~~~
 ---
 
-[TestComputedIndexKeys/invalid-45 - 1]
+[TestComputedIndexKeys/invalid-48 - 1]
 Diagnostic 1: unnecessaryType (2:27 - 2:35)
 Message: No returned expression requires this type.
    1 | declare const values: { '🔑': string; [key: string]: string };
@@ -539,7 +566,7 @@ Message: No returned expression requires this type.
      |                           ~~~~~~~~~
 ---
 
-[TestComputedIndexKeys/invalid-46 - 1]
+[TestComputedIndexKeys/invalid-49 - 1]
 Diagnostic 1: unnecessaryType (2:27 - 2:35)
 Message: No returned expression requires this type.
    1 | declare const values: { 'id': string; [key: string]: string };
@@ -547,7 +574,7 @@ Message: No returned expression requires this type.
      |                           ~~~~~~~~~
 ---
 
-[TestComputedIndexKeys/invalid-47 - 1]
+[TestComputedIndexKeys/invalid-50 - 1]
 Diagnostic 1: unnecessaryType (2:27 - 2:35)
 Message: No returned expression requires this type.
    1 | declare const values: { 'id': string; [key: string]: string };

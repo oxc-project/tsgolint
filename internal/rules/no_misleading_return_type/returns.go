@@ -104,8 +104,7 @@ func (c *analysis) uncheckedTypes(node *ast.Node) []*checker.Type {
 		return append(c.uncheckedTypes(conditional.WhenTrue), c.uncheckedTypes(conditional.WhenFalse)...)
 	case ast.KindBinaryExpression:
 		binary := node.AsBinaryExpression()
-		switch binary.OperatorToken.Kind {
-		case ast.KindAmpersandAmpersandToken, ast.KindQuestionQuestionToken, ast.KindBarBarToken:
+		if ast.IsLogicalOrCoalescingBinaryExpression(node) {
 			left := c.uncheckedTypes(binary.Left)
 			if binary.OperatorToken.Kind != ast.KindAmpersandAmpersandToken && len(left) > 0 {
 				left = slices.DeleteFunc(left, utils.HasNullableTypeFlags)
