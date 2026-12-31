@@ -211,6 +211,47 @@ func writeErrorMessage(text string) error {
 	})
 }
 
+// resolvedConfigFiles holds the per-file state derived from the payload's
+// config groups. A file listed by several config groups is resolved to the last
+// one listing it.
+type resolvedConfigFiles struct {
+	// normalizedFiles are the payload file paths made absolute, in payload
+	// order and without the duplicates several config groups can list.
+	normalizedFiles []string
+	// fileConfigs maps each file to the rules of its config group.
+	fileConfigs map[tspath.PathKey][]headlessRule
+}
+
+// resolveConfigFiles normalizes the payload's file paths and resolves the rules
+// of every file. See the payload schema in payload.go.
+func resolveConfigFiles(configs []headlessConfig, cwd string, caseSensitivity tspath.CaseSensitivity) resolvedConfigFiles {
+	totalFileCount := 0
+	for _, config := range configs {
+		totalFileCount += len(config.FilePaths)
+	}
+
+	resolved := resolvedConfigFiles{
+		normalizedFiles: make([]string, 0, totalFileCount),
+		fileConfigs:     make(map[tspath.PathKey][]headlessRule, totalFileCount),
+	}
+
+	directory := tspath.RootedDirectoryPathFromAbsolute(cwd)
+	for _, config := range configs {
+		for _, filePath := range config.FilePaths {
+			// Relative paths are resolved here so that the keys below match the
+			// paths the programs give their source files.
+			normalized := directory.ResolveFile(filePath)
+			path := caseSensitivity.PathKey(normalized.AsPath())
+			if _, seen := resolved.fileConfigs[path]; !seen {
+				resolved.normalizedFiles = append(resolved.normalizedFiles, normalized.AsString())
+			}
+			resolved.fileConfigs[path] = config.Rules
+		}
+	}
+
+	return resolved
+}
+
 func runHeadless(args []string) int {
 	logLevel := utils.GetLogLevel()
 	log.SetOutput(os.Stderr)
@@ -253,7 +294,7 @@ func runHeadless(args []string) int {
 
 	baseFS := osvfs.FS()
 	if len(payload.SourceOverrides) > 0 {
-		baseFS = newOverlayFS(baseFS, payload.SourceOverrides)
+		baseFS = newOverlayFS(baseFS, payload.SourceOverrides, cwd)
 	}
 	fs := bundled.WrapFS(cachedvfs.From(baseFS))
 
@@ -262,29 +303,15 @@ func runHeadless(args []string) int {
 		UnmatchedFiles: []string{},
 	}
 
-	totalFileCount := 0
-	for _, config := range payload.Configs {
-		totalFileCount += len(config.FilePaths)
-	}
+	resolved := resolveConfigFiles(payload.Configs, cwd, fs.CaseSensitivity())
+
 	if logLevel == utils.LogLevelDebug {
-		log.Printf("Starting to assign files to programs. Total files: %d", totalFileCount)
+		log.Printf("Starting to assign files to programs. Total files: %d", len(resolved.normalizedFiles))
 	}
 
 	tsConfigResolver := utils.NewTsConfigResolver(fs, cwd)
 
-	normalizedFiles := make([]string, 0, totalFileCount)
-	directory := tspath.RootedDirectoryPathFromAbsolute(cwd)
-	fileConfigs := make(map[tspath.PathKey][]headlessRule, totalFileCount)
-	for _, config := range payload.Configs {
-		for _, filePath := range config.FilePaths {
-			normalized := tspath.NormalizeSlashes(filePath)
-			normalizedFiles = append(normalizedFiles, normalized)
-
-			fileConfigs[fs.CaseSensitivity().PathKey(directory.ResolveFile(normalized).AsPath())] = config.Rules
-		}
-	}
-
-	result := tsConfigResolver.FindTsConfigParallel(normalizedFiles)
+	result := tsConfigResolver.FindTsConfigParallel(resolved.normalizedFiles)
 	for file, tsconfig := range result {
 		if tsconfig == "" {
 			workload.UnmatchedFiles = append(workload.UnmatchedFiles, file)
@@ -418,7 +445,7 @@ func runHeadless(args []string) int {
 		Workers:          runtime.GOMAXPROCS(0),
 		FS:               fs,
 		GetRulesForFile: func(sourceFile *ast.SourceFile) []linter.ConfiguredRule {
-			cfg := fileConfigs[sourceFile.PathKey()]
+			cfg := resolved.fileConfigs[sourceFile.PathKey()]
 			rules := make([]linter.ConfiguredRule, len(cfg))
 
 			for i, headlessRule := range cfg {
