@@ -420,7 +420,7 @@ var NoUnnecessaryTypeAssertionRule = rule.Rule{
 				(!ast.IsObjectLiteralExpression(expression) ||
 					len(expression.AsObjectLiteralExpression().Properties.Nodes) == 0 ||
 					slices.ContainsFunc(checker.Checker_getPropertiesOfType(ctx.TypeChecker, cast), func(prop *ast.Symbol) bool {
-						return isTypeLiteral(checker.Checker_getTypeOfSymbol(ctx.TypeChecker, prop))
+						return utils.SomeUnionTypePart(checker.Checker_getTypeOfSymbol(ctx.TypeChecker, prop), isTypeLiteral)
 					})) {
 				return false
 			}
