@@ -251,3 +251,15 @@ func TestResolveConfigFilesListedBySeveralConfigGroups(t *testing.T) {
 	assert.Equal(t, len(resolved.filesInSeveralConfigs), 1, "only /repo/a.ts is taken over")
 	assert.Equal(t, resolved.filesInSeveralConfigs[testPath("/repo/a.ts")], "/repo/a.ts", "unexpected recorded file")
 }
+
+func TestResolveConfigFilesCaseInsensitive(t *testing.T) {
+	resolved := resolveConfigFiles([]headlessConfig{
+		configOf(nil, "/repo/File.ts"),
+		configOf(&skipsTypeChecks, "/repo/file.ts"),
+	}, testCwd, tspath.CaseInsensitive)
+
+	path := tspath.CaseInsensitive.PathKey(tspath.RootedDirectoryPathFromAbsolute(testCwd).ResolveFile("FILE.ts").AsPath())
+	_, skipped := resolved.skippedTypeCheckFiles[path]
+	assert.Assert(t, skipped, "the last config group should apply regardless of path casing")
+	assert.Equal(t, len(resolved.filesInSeveralConfigs), 1)
+}
