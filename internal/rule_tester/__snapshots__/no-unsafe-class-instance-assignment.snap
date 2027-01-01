@@ -770,3 +770,28 @@ Message: This value is used where an instance of class `Point` is expected, but 
      |                        ~~~~~~
    8 | 
 ---
+
+[TestNoUnsafeClassInstanceAssignmentRule/invalid-85 - 1]
+Diagnostic 1: nonInstance (4:35 - 4:40)
+Message: This value is used where an instance of class `Point` is expected, but was not created by its constructor.
+   3 | declare const source: { x: number }[][][][][][];
+   4 | const target: Point[][][][][][] = source;
+     |                                   ~~~~~~
+   5 | type Box<T> = { [key: string]: T };
+
+Diagnostic 2: nonInstance (7:47 - 7:51)
+Message: This value is used where an instance of class `Point` is expected, but was not created by its constructor.
+   6 | declare const boxes: Box<Box<Box<Box<Box<{ x: number }>>>>>;
+   7 | const boxed: Box<Box<Box<Box<Box<Point>>>>> = boxes;
+     |                                               ~~~~~
+   8 | 
+---
+
+[TestNoUnsafeClassInstanceAssignmentRule/invalid-86 - 1]
+Diagnostic 1: nonInstance (5:29 - 5:34)
+Message: This value is used where an instance of class `Point` is expected, but was not created by its constructor.
+   4 | declare const source: Deep<{ x: number }>;
+   5 | const target: Deep<Point> = source;
+     |                             ~~~~~~
+   6 | 
+---

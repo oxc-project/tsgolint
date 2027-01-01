@@ -591,6 +591,33 @@ type Target = (Target | Point)[];
 declare const source: Source;
 const target: Target = source;
 `},
+		{Code: `
+type Errors<V> = {
+  [K in keyof V]?: V[K] extends any[]
+    ? V[K][number] extends object
+      ? Errors<V[K][number]>[] | string | string[]
+      : string | string[]
+    : V[K] extends object
+      ? Errors<V[K]>
+      : string;
+};
+type Values = { [field: string]: any };
+declare function validate(): void | object | Promise<any>;
+function form<V extends Values>(): void | object | Promise<Errors<V>> {
+  return validate();
+}
+`},
+		{Code: `
+class Point { x = 0; }
+type Errors<V> = {
+  [K in keyof V]?: V[K] extends any[] ? Errors<V[K][number]>[] | Point : V[K] extends object ? Errors<V[K]> : Point;
+};
+type Values = { [field: string]: any };
+declare function getErrors(): { [key: string]: { x: number } };
+function form<V extends Values>(): Errors<V> {
+  return getErrors();
+}
+`},
 	}, []rule_tester.InvalidTestCase{
 		{Code: `
 class Point {
@@ -1486,5 +1513,22 @@ type Target = [Target, Point | OtherPoint, Point];
 declare const source: Source;
 const target: Target = source;
 `, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "nonInstance", Line: 7, Column: 24, EndLine: 7, EndColumn: 30}}},
+		{Code: `
+class Point { x = 0; }
+declare const source: { x: number }[][][][][][];
+const target: Point[][][][][][] = source;
+type Box<T> = { [key: string]: T };
+declare const boxes: Box<Box<Box<Box<Box<{ x: number }>>>>>;
+const boxed: Box<Box<Box<Box<Box<Point>>>>> = boxes;
+`, Errors: []rule_tester.InvalidTestCaseError{
+			{MessageId: "nonInstance", Line: 4, Column: 35, EndLine: 4, EndColumn: 41},
+			{MessageId: "nonInstance", Line: 7, Column: 47, EndLine: 7, EndColumn: 52},
+		}},
+		{Code: `
+class Point { x = 0; }
+type Deep<T> = { [key: string]: Deep<T[]> | T };
+declare const source: Deep<{ x: number }>;
+const target: Deep<Point> = source;
+`, Errors: []rule_tester.InvalidTestCaseError{{MessageId: "nonInstance", Line: 5, Column: 29, EndLine: 5, EndColumn: 35}}},
 	})
 }

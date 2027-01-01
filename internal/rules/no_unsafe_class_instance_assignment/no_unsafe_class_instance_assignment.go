@@ -71,7 +71,9 @@ func (c *classInstanceChecker) resolveConstraint(t *checker.Type) *checker.Type 
 	return t
 }
 
-func (c *classInstanceChecker) containsClass(t *checker.Type, seen map[*checker.Type]struct{}) bool {
+const maxClassSearchDepth = 3
+
+func (c *classInstanceChecker) containsClass(t *checker.Type, seen map[*checker.Type]struct{}, stack []*checker.Type) bool {
 	if _, ok := seen[t]; ok {
 		return false
 	}
@@ -84,7 +86,7 @@ func (c *classInstanceChecker) containsClass(t *checker.Type, seen map[*checker.
 
 	if utils.IsTypeFlagSet(resolved, checker.TypeFlagsUnionOrIntersection) {
 		for _, part := range resolved.Types() {
-			if c.containsClass(part, seen) {
+			if c.containsClass(part, seen, stack) {
 				return true
 			}
 		}
@@ -95,16 +97,21 @@ func (c *classInstanceChecker) containsClass(t *checker.Type, seen map[*checker.
 		return true
 	}
 
+	if checker.Checker_isDeeplyNestedType(c.typeChecker, resolved, stack, maxClassSearchDepth) {
+		return false
+	}
+	stack = append(stack, resolved)
+
 	if isTypeReference(resolved) {
 		for _, typeArgument := range c.typeChecker.GetTypeArguments(resolved) {
-			if c.containsClass(typeArgument, seen) {
+			if c.containsClass(typeArgument, seen, stack) {
 				return true
 			}
 		}
 	}
 
 	for _, indexInfo := range c.typeChecker.GetIndexInfosOfType(resolved) {
-		if c.containsClass(indexInfo.ValueType(), seen) {
+		if c.containsClass(indexInfo.ValueType(), seen, stack) {
 			return true
 		}
 	}
@@ -112,7 +119,7 @@ func (c *classInstanceChecker) containsClass(t *checker.Type, seen map[*checker.
 }
 
 func (c *classInstanceChecker) hasClass(t *checker.Type) bool {
-	return c.containsClass(t, map[*checker.Type]struct{}{})
+	return c.containsClass(t, map[*checker.Type]struct{}{}, nil)
 }
 
 func (c *classInstanceChecker) isInstanceOf(source *checker.Type, classType *checker.Type) bool {

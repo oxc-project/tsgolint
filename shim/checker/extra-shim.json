@@ -31,6 +31,7 @@
       "getAccessedPropertyName",
       "isArrayOrTupleType",
       "isArrayType",
+      "isDeeplyNestedType",
       "getTypeArguments",
       "getContextualType",
       "getApparentTypeOfContextualType",
