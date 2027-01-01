@@ -175,8 +175,12 @@ func (c *analysis) variableValue(node *ast.Node) keyValue {
 }
 
 func (c *analysis) literal(node *ast.Node, kind keyKind) keyValue {
-	if len(c.targets) != 0 || len(c.calls) != 0 {
+	if c.effects.M != nil {
+		c.computed = make(map[*ast.Node]*ast.Node)
 		c.indexMutations()
+	}
+	if c.uncertain {
+		return keyValue{}
 	}
 	nodes := ast.GetElementsOfBindingOrAssignmentPattern(node)
 	lit := &keyLiteral{entries: make([]keyEntry, 0, len(nodes))}
@@ -199,7 +203,7 @@ func (c *analysis) literal(node *ast.Node, kind keyKind) keyValue {
 		case ast.KindGetAccessor, ast.KindPropertyAssignment:
 			name := c.propertyName(item.Name())
 			if name.kind == unknownKey && ast.IsComputedPropertyName(item.Name()) {
-				if key := c.currentValue(item.Name().Expression()); key != nil && ast.IsStringOrNumericLiteralLike(key) {
+				if key := c.computed[item.Name().Expression()]; key != nil && ast.IsStringOrNumericLiteralLike(key) {
 					name = c.keyValue(key)
 					c.nonStatic.Add(node)
 				}
@@ -469,7 +473,13 @@ func (c *analysis) sliceBounds(name string, args []*ast.Node, length int) (start
 	if len(args) > len(bounds) {
 		return 0, 0, false
 	}
+	if name == "splice" && len(args) == 0 {
+		return 0, 0, true
+	}
 	for i, arg := range args {
+		if name == "splice" && !ast.IsPrimitiveLiteralValue(arg, false) {
+			return 0, 0, false
+		}
 		n := c.keyValue(arg)
 		if n == textKey(otherLiteral, "undefined") {
 			continue
@@ -479,6 +489,8 @@ func (c *analysis) sliceBounds(name string, args []*ast.Node, length int) (start
 		}
 		if name == "substring" {
 			n.Number = max(0, n.Number)
+		} else if name == "splice" && i == 1 {
+			n.Number = jsnum.Number(bounds[0]) + max(0, n.Number)
 		}
 		bounds[i] = max(0, relativeIndex(n.Number, length))
 	}

@@ -3,7 +3,6 @@ package no_misleading_return_type
 import (
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
-	"github.com/typescript-eslint/tsgolint/internal/collections"
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
 
@@ -13,22 +12,24 @@ func (c *analysis) indexFile() {
 		return
 	}
 	c.writes = make(map[*ast.Symbol]*ast.Node)
-	c.sources = make(map[*ast.Node][]*ast.Node)
+
 	var signatures []*ast.Node
 	var visit func(*ast.Node) bool
 	visit = func(node *ast.Node) bool {
+		node.ForEachChild(visit)
 		switch node.Kind {
 		case ast.KindIdentifier, ast.KindAsExpression, ast.KindTypeAssertionExpression, ast.KindSatisfiesExpression,
 			ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:
-			if write := ast.GetAssignmentTarget(node); write != nil {
-				c.recordWrite(node, write)
-			} else if ast.IsElementAccessExpression(node) {
-				c.elements = append(c.elements, node)
+			if ast.IsAssignmentTarget(node) {
+				c.recordWrite(node)
+			} else if ast.IsAccessExpression(node) {
+				c.recordEffect(node)
 			}
 		case ast.KindDeleteExpression:
-			c.recordWrite(node.Expression(), node)
-		case ast.KindCallExpression, ast.KindNewExpression:
-			c.calls = append(c.calls, node)
+			c.recordWrite(node.Expression())
+		case ast.KindArrayLiteralExpression, ast.KindPropertyAssignment, ast.KindShorthandPropertyAssignment,
+			ast.KindCallExpression, ast.KindNewExpression, ast.KindVariableDeclaration:
+			c.recordEffect(node)
 		case ast.KindMethodDeclaration, ast.KindConstructor:
 			if node.Body() == nil && ast.IsClassLike(node.Parent) && !ast.HasAbstractModifier(node) {
 				signatures = append(signatures, node)
@@ -44,7 +45,7 @@ func (c *analysis) indexFile() {
 				}
 			}
 		}
-		return node.ForEachChild(visit)
+		return false
 	}
 	c.ctx.SourceFile.ForEachChild(visit)
 	// A later assignment can invalidate a computed overload key.
@@ -70,16 +71,6 @@ func unwrap(node *ast.Node) *ast.Node {
 	return ast.SkipOuterExpressions(node, ast.OEKAll)
 }
 
-func (c *analysis) currentValue(expr *ast.Node) *ast.Node {
-	expr = c.initializer(expr)
-	if ast.IsAccessExpression(expr) {
-		if key := ast.GetElementOrPropertyAccessName(expr); key != nil {
-			return c.assignedValue(expr.Expression(), key)
-		}
-	}
-	return expr
-}
-
 func (c *analysis) localBinding(id *ast.Node) *ast.Symbol {
 	if !ast.IsIdentifier(id) {
 		return nil
@@ -93,54 +84,26 @@ func (c *analysis) localBinding(id *ast.Node) *ast.Symbol {
 	return nil
 }
 
-func (c *analysis) initializer(expr *ast.Node) *ast.Node {
-	var seen collections.Set[*ast.Symbol]
-	expr = unwrap(expr)
-	for ast.IsIdentifier(expr) {
-		s := c.localBinding(expr)
-		if _, written := c.writes[s]; s == nil || written || !seen.AddIfAbsent(s) {
-			break
-		}
-		decl := s.ValueDeclaration()
-		if args := c.arguments.Get(decl); len(args) == 1 && args[0] != nil && decl.Initializer() == nil {
-			expr = unwrap(args[0])
-		} else if v := utils.GetVariableDeclaration(s, c.ctx.SourceFile); v != nil {
-			expr = unwrap(v.Initializer())
-		} else if utils.IsRestParameterDeclaration(decl) {
-			return decl
-		} else {
-			break
-		}
-	}
-	return expr
-}
-
 func isDeclarationFlow(flow *ast.FlowNode) bool {
 	return flow != nil && flow.Flags&ast.FlowFlagsAssignment != 0 && flow.Node != nil && ast.IsVariableDeclaration(flow.Node)
 }
 
-// Follow the current assignment only within a straight-line flow.
-func reachingAssignment(use, decl, write *ast.Node) *ast.Node {
-	for f := use.FlowNodeData().FlowNode; f != nil; f = f.Antecedent {
-		if f.Flags&ast.FlowFlagsAssignment != 0 {
-			if f.Node == decl || f.Node == write || write == nil && !isDeclarationFlow(f) {
-				return f.Node
-			}
-		} else if f.Flags&ast.FlowFlagsCall == 0 {
-			break
-		}
-	}
-	return nil
-}
-
+// A write or a branch between the initializer and the return makes the alias ambiguous.
 func (c *analysis) returnedValue(ref *ast.Node) *ast.Node {
 	for ast.IsIdentifier(ref) {
-		decl := utils.GetVariableDeclaration(c.localBinding(ref), c.ctx.SourceFile)
-		if decl == nil || reachingAssignment(ref, decl, nil) != decl {
-			break
+		d := utils.GetVariableDeclaration(c.localBinding(ref), c.ctx.SourceFile)
+		if d == nil {
+			return ref
 		}
-		init := ast.SkipParentheses(decl.Initializer())
+		init := ast.SkipParentheses(d.Initializer())
 		if !ast.IsIdentifier(init) && !ast.IsAccessExpression(init) {
+			return ref
+		}
+		f := ref.FlowNodeData().FlowNode
+		for f != nil && f.Node != d && (isDeclarationFlow(f) || f.Flags&ast.FlowFlagsCall != 0) {
+			f = f.Antecedent
+		}
+		if f == nil || f.Node != d {
 			break
 		}
 		ref = init
@@ -189,20 +152,36 @@ func (c *analysis) mayChangeProperty(fn, ref *ast.Node, narrowed *checker.Type) 
 	if ast.IsPrimitiveLiteralValue(write.Right, true) && tc.IsTypeAssignableTo(tc.GetTypeAtLocation(write.Right), narrowed) {
 		return false
 	}
-	left := c.initializer(write.Left.Expression())
-	right := c.initializer(ref.Expression())
-	return !ast.IsObjectLiteralExpression(left) || !ast.IsObjectLiteralExpression(right) || left == right
+	left := utils.GetConstantVariableInitializer(tc, unwrap(write.Left.Expression()))
+	right := utils.GetConstantVariableInitializer(tc, unwrap(ref.Expression()))
+	return left == nil || right == nil || !ast.IsObjectLiteralExpression(unwrap(left)) || !ast.IsObjectLiteralExpression(unwrap(right)) || left == right
 }
 
-func (c *analysis) recordWrite(target, write *ast.Node) {
+// eslint-utils treats computed keys as part of the assignment target.
+func (c *analysis) invalidateKey(node *ast.Node) bool {
+	if decl := utils.GetVariableDeclaration(c.localBinding(node), c.ctx.SourceFile); decl != nil {
+		c.nonStatic.Add(unwrap(decl.Initializer()))
+	}
+	return (ast.IsAccessExpression(node) || ast.IsParenthesizedExpression(node)) && node.ForEachChild(c.invalidateKey)
+}
+
+// Group effects by function in source order, including nested calls before their callers.
+func (c *analysis) recordEffect(node *ast.Node) {
+	fn := ast.GetContainingFunction(node)
+	if fn != nil && len(c.effects.Get(fn)) == 0 {
+		c.functions = append(c.functions, fn)
+	}
+	c.effects.Add(fn, node)
+}
+
+func (c *analysis) recordWrite(target *ast.Node) {
 	id := ast.SkipOuterExpressions(target, ast.OEKParentheses|ast.OEKAssertions)
-	assigns := ast.IsAssignmentExpression(write, true) || ast.IsLogicalOrCoalescingAssignmentExpression(write)
+	c.recordEffect(id)
 	if ast.IsAccessExpression(id) {
-		m := mutation{receiver: id.Expression(), key: ast.GetElementOrPropertyAccessName(id)}
-		if assigns {
-			m.values = []*ast.Node{write.AsBinaryExpression().Right}
+		switch ast.WalkUpParenthesizedExpressions(id.Parent).Kind {
+		case ast.KindBinaryExpression, ast.KindPrefixUnaryExpression, ast.KindPostfixUnaryExpression:
+			id.ForEachChild(c.invalidateKey)
 		}
-		c.targets = append(c.targets, m)
 		return
 	}
 	symbol := c.localBinding(id)
@@ -210,9 +189,6 @@ func (c *analysis) recordWrite(target, write *ast.Node) {
 		return
 	}
 	decl := symbol.ValueDeclaration()
-	if assigns || ast.IsForOfStatement(write) {
-		c.sources[decl] = append(c.sources[decl], write)
-	}
 	// A nil scope means another call can change the variable.
 	if _, seen := c.writes[symbol]; !seen {
 		c.writes[symbol] = variableScope(decl)

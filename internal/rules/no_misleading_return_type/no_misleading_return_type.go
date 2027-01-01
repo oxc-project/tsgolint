@@ -33,14 +33,14 @@ var NoMisleadingReturnTypeRule = rule.Rule{
 
 type analysis struct {
 	ctx                  rule.RuleContext
+	functions            []*ast.Node
+	computed             map[*ast.Node]*ast.Node
 	baseClasses          utils.Set[*ast.Symbol]
 	nonStatic, redefined utils.Set[*ast.Node]
 	overloads            utils.Set[overloadKey]
 	writes               map[*ast.Symbol]*ast.Node
-	sources              map[*ast.Node][]*ast.Node
-	targets              []mutation
-	calls, elements      []*ast.Node
-	arguments            collections.MultiMap[*ast.Node, *ast.Node]
+	uncertain            bool
+	effects              collections.MultiMap[*ast.Node, *ast.Node]
 	mutations            collections.MultiMap[*ast.Node, *mutation]
 	keys                 map[*ast.Symbol]keyValue
 }

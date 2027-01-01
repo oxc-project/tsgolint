@@ -253,7 +253,7 @@ Message: No returned expression requires this type.
    2 | const keys = { value: 'id' };
    3 | function getValue(): string | undefined { return values[keys.value]; }
      |                               ~~~~~~~~~
-   4 | function peek(k: typeof keys) { return k.value; } peek.call(null, keys); peek.apply(null, [keys]);
+   4 | function peek(k: typeof keys) { return k.value; } peek.call(null, keys); peek.apply(null, [keys]); Reflect.apply(peek, null, [keys]);
 ---
 
 [TestComputedIndexKeys/invalid-14 - 1]
@@ -580,6 +580,132 @@ Message: No returned expression requires this type.
    1 | declare const values: { 'id': string; [key: string]: string };
    2 | function read(): string | undefined { return values['id'.slice(Number.NaN)]; }
      |                           ~~~~~~~~~
+---
+
+[TestComputedIndexKeys/invalid-51 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:39)
+Message: No returned expression requires this type.
+   2 | const keys = { value: 'id' };
+   3 | function getValue(): string | undefined { return values[keys.value]; }
+     |                               ~~~~~~~~~
+   4 | const other: Record<string, string> = {}; delete other[keys.value];
+---
+
+[TestComputedIndexKeys/invalid-52 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:39)
+Message: No returned expression requires this type.
+   2 | const keys = { value: 'id' };
+   3 | function getValue(): string | undefined { return values[keys.value]; }
+     |                               ~~~~~~~~~
+   4 | function reset(k: typeof keys) { k.value = 'id'; } const args: [typeof keys] = [keys]; reset.apply(null, args);
+---
+
+[TestComputedIndexKeys/invalid-53 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:39)
+Message: No returned expression requires this type.
+   2 | const keys = { value: 'id' };
+   3 | function getValue(): string | undefined { return values[keys.value]; }
+     |                               ~~~~~~~~~
+   4 | function reset(k: typeof keys) { k.value = 'id'; } const args: [null, typeof keys] = [null, keys]; reset.call(...args);
+---
+
+[TestComputedIndexKeys/invalid-54 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:39)
+Message: No returned expression requires this type.
+   2 | const keys = { value: 'id' };
+   3 | function getValue(): string | undefined { return values[keys.value]; }
+     |                               ~~~~~~~~~
+   4 | function copy(this: { slot: typeof keys }, k: typeof keys) { this.slot.value = k.value; } copy.call({ slot: keys }, keys);
+---
+
+[TestComputedIndexKeys/invalid-55 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:39)
+Message: No returned expression requires this type.
+   2 | const keys = { value: 'id' };
+   3 | function getValue(): string | undefined { return values[keys.value]; }
+     |                               ~~~~~~~~~
+   4 | function pass(k: typeof keys) { return k; } Reflect.apply(pass, keys, [{ value: 'id' }]).value = 'missing';
+---
+
+[TestComputedIndexKeys/invalid-56 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:39)
+Message: No returned expression requires this type.
+   2 | const keys = { value: 'id' };
+   3 | function getValue(): string | undefined { return values[keys.value]; }
+     |                               ~~~~~~~~~
+   4 | function change(k: typeof keys) { k.value = 'missing'; } const later = change.bind(null, keys); void later;
+---
+
+[TestComputedIndexKeys/invalid-57 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:39)
+Message: No returned expression requires this type.
+   2 | const keys = { value: 'id' };
+   3 | function getValue(): string | undefined { return values[keys.value]; }
+     |                               ~~~~~~~~~
+   4 | function set(this: typeof keys, k: typeof keys) { this.value = 'missing'; } const run = set.bind({ value: 'id' }); run(keys);
+---
+
+[TestComputedIndexKeys/invalid-58 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:39)
+Message: No returned expression requires this type.
+   2 | const keys = { value: 'id' };
+   3 | function getValue(): string | undefined { return values[keys.value]; }
+     |                               ~~~~~~~~~
+   4 | const has = Object.prototype.hasOwnProperty.bind(keys); has('value');
+---
+
+[TestComputedIndexKeys/invalid-59 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:39)
+Message: No returned expression requires this type.
+   2 | const keys = { value: 'id' };
+   3 | function getValue(): string | undefined { return values[keys.value]; }
+     |                               ~~~~~~~~~
+   4 | function set(k: typeof keys) { k.value = 'missing'; } const args: [typeof keys] = [keys]; args[0] = { value: 'id' }; set.apply(null, args);
+---
+
+[TestComputedIndexKeys/invalid-60 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:39)
+Message: No returned expression requires this type.
+   2 | const keys = { value: 'id' };
+   3 | function getValue(): string | undefined { return values[keys.value]; }
+     |                               ~~~~~~~~~
+   4 | function copy(this: { slot: typeof keys }, k: typeof keys) { this.slot.value = k.value; } const other = { value: 'missing' }; copy.call({ slot: other }, keys); copy.call({ slot: keys }, other);
+---
+
+[TestComputedIndexKeys/invalid-61 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:39)
+Message: No returned expression requires this type.
+   2 | const keys = { value: 'id' };
+   3 | function getValue(): string | undefined { return values[keys.value]; }
+     |                               ~~~~~~~~~
+   4 | function set(k: typeof keys) { k.value = 'id'; } const pass = (fn: (k: typeof keys) => void) => fn; const run = pass.bind(null, set); run()(keys);
+---
+
+[TestComputedIndexKeys/invalid-62 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:39)
+Message: No returned expression requires this type.
+   2 | const keys = { value: 'id' };
+   3 | function getValue(): string | undefined { return values[keys.value]; }
+     |                               ~~~~~~~~~
+   4 | function copy(this: { slot: typeof keys }, k: typeof keys) { arguments[0] = { value: 'missing' }; this.slot.value = k.value; } copy.call({ slot: keys }, keys);
+---
+
+[TestComputedIndexKeys/invalid-63 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:39)
+Message: No returned expression requires this type.
+   2 | const keys = { value: 'id' };
+   3 | function getValue(): string | undefined { return values[keys.value]; }
+     |                               ~~~~~~~~~
+   4 | function set(k: typeof keys) { k.value = 'missing'; } const args: [typeof keys] = [keys]; args.push({ value: 'id' }); args.shift(); set.apply(null, args);
+---
+
+[TestComputedIndexKeys/invalid-64 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:39)
+Message: No returned expression requires this type.
+   2 | const keys = { value: 'id' };
+   3 | function getValue(): string | undefined { return values[keys.value]; }
+     |                               ~~~~~~~~~
+   4 | function set(this: typeof keys, k: typeof keys) { this.value = 'missing'; } const run = set.bind({ value: 'id' }); run(keys); run(keys);
 ---
 
 [TestNoMisleadingReturnTypeRule/invalid-0 - 1]
