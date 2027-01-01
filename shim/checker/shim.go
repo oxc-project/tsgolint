@@ -181,6 +181,8 @@ func Checker_getAssignmentReducedType(recv *checker.Checker, declaredType *check
 func Checker_isTypeIdenticalTo(recv *checker.Checker, source *checker.Type, target *checker.Type) bool
 //go:linkname Checker_isTypeAssignableTo github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).isTypeAssignableTo
 func Checker_isTypeAssignableTo(recv *checker.Checker, source *checker.Type, target *checker.Type) bool
+//go:linkname Checker_isDeeplyNestedType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).isDeeplyNestedType
+func Checker_isDeeplyNestedType(recv *checker.Checker, t *checker.Type, stack []*checker.Type, maxDepth int) bool
 //go:linkname Checker_getTypePredicateOfSignature github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getTypePredicateOfSignature
 func Checker_getTypePredicateOfSignature(recv *checker.Checker, sig *checker.Signature) *checker.TypePredicate
 //go:linkname Checker_GetShorthandAssignmentValueSymbol github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).GetShorthandAssignmentValueSymbol
