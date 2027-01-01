@@ -82,7 +82,8 @@ func (c *analysis) shouldSkipFunction(node *ast.Node) bool {
 }
 
 func (c *analysis) hasClassContract(member *ast.Node) bool {
-	if ast.IsPrivateIdentifier(member.Name()) {
+	name := member.Name()
+	if ast.IsPrivateIdentifier(name) {
 		return false
 	}
 	tc := c.ctx.TypeChecker
@@ -93,8 +94,19 @@ func (c *analysis) hasClassContract(member *ast.Node) bool {
 	}
 
 	symbol := tc.GetSymbolOfDeclaration(member)
-	if symbol == nil {
+	if symbol == nil || utils.GetHeritageClauses(class) == nil {
 		return false
+	}
+	matchesIndex := func(index *checker.IndexInfo) bool {
+		key := index.KeyType()
+		if utils.IsTypeFlagSet(key, checker.TypeFlagsString|checker.TypeFlagsNumber) && jsnum.IsNumericLiteralName(symbol.Name()) {
+			return true
+		}
+		if ast.IsComputedPropertyName(name) {
+			return tc.IsTypeAssignableTo(tc.GetTypeAtLocation(name.Expression()), key)
+		}
+		// Ordinary names can also match a template literal index signature.
+		return !utils.IsTypeFlagSet(key, checker.TypeFlagsNumber|checker.TypeFlagsESSymbol)
 	}
 	static := ast.HasStaticModifier(member)
 	hasMember := func(base *ast.Node) bool {
@@ -103,23 +115,8 @@ func (c *analysis) hasClassContract(member *ast.Node) bool {
 		}
 		t := tc.GetTypeAtLocation(base)
 		return tc.GetPropertyOfType(t, symbol.Name()) != nil ||
-			!static && c.matchesIndexSignature(t, member.Name(), symbol.Name())
+			!static && utils.Some(tc.GetIndexInfosOfType(t), matchesIndex)
 	}
 	return utils.Some(ast.GetExtendsHeritageClauseElements(class), hasMember) ||
 		!static && utils.Some(ast.GetImplementsHeritageClauseElements(class), hasMember)
-}
-
-func (c *analysis) matchesIndexSignature(base *checker.Type, name *ast.Node, text string) bool {
-	tc := c.ctx.TypeChecker
-	return utils.Some(tc.GetIndexInfosOfType(base), func(index *checker.IndexInfo) bool {
-		key := index.KeyType()
-		if utils.IsTypeFlagSet(key, checker.TypeFlagsString|checker.TypeFlagsNumber) && jsnum.IsNumericLiteralName(text) {
-			return true
-		}
-		if ast.IsComputedPropertyName(name) {
-			return tc.IsTypeAssignableTo(tc.GetTypeAtLocation(name.Expression()), key)
-		}
-		// Ordinary names can also match a template literal index signature.
-		return !utils.IsTypeFlagSet(key, checker.TypeFlagsNumber|checker.TypeFlagsESSymbol)
-	})
 }

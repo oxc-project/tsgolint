@@ -9,8 +9,6 @@ import (
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
 
-type componentReader func(*checker.Type) *checker.Type
-
 func (c *analysis) checkType(node *ast.Node, returned []*checker.Type, async bool) {
 	node = ast.SkipTypeParentheses(node)
 	switch node.Kind {
@@ -112,44 +110,38 @@ func (c *analysis) checkTypeArguments(node *ast.Node, returned []*checker.Type) 
 	}
 }
 
-func (c *analysis) checkComponent(node *ast.Node, returned []*checker.Type, read componentReader) {
+func (c *analysis) checkComponent(node *ast.Node, returned []*checker.Type, read func(*checker.Type) *checker.Type) {
 	if !containsUnion(node) {
 		return
 	}
+	tc := c.ctx.TypeChecker
 	types := make([]*checker.Type, 0, len(returned))
+	var seen collections.Set[*checker.Type]
+	var collect func(*checker.Type) bool
+	collect = func(t *checker.Type) bool {
+		if component := read(t); component != nil {
+			types = append(types, component)
+			return true
+		}
+		var sources []*checker.Type
+		switch {
+		case t.IsIntersection():
+			sources = t.Types()
+		case utils.IsObjectType(t) && t.ObjectFlags()&checker.ObjectFlagsClassOrInterface != 0:
+			sources = tc.GetBaseTypes(t)
+		}
+		// Multiple inheritance can reach the same branch through many paths.
+		return (len(sources) <= 1 || seen.AddIfAbsent(t)) && utils.Some(sources, collect)
+	}
+
 	for _, t := range returned {
-		t = cmp.Or(c.ctx.TypeChecker.GetBaseConstraintOfType(t), t)
+		t = cmp.Or(tc.GetBaseConstraintOfType(t), t)
 		for _, part := range utils.UnionTypeParts(t) {
-			var seen collections.Set[*checker.Type]
-			component := c.readComponent(part, read, &seen)
-			if component == nil {
+			seen.Clear()
+			if !collect(part) {
 				return
 			}
-			types = append(types, component)
 		}
 	}
 	c.checkConstituents(node, types, false)
-}
-
-func (c *analysis) readComponent(t *checker.Type, read componentReader, seen *collections.Set[*checker.Type]) *checker.Type {
-	if result := read(t); result != nil {
-		return result
-	}
-	var sources []*checker.Type
-	switch {
-	case t.IsIntersection():
-		sources = t.Types()
-	case utils.IsObjectType(t) && t.ObjectFlags()&checker.ObjectFlagsClassOrInterface != 0:
-		sources = c.ctx.TypeChecker.GetBaseTypes(t)
-	}
-	// Multiple inheritance can reach the same branch through many paths.
-	if len(sources) > 1 && !seen.AddIfAbsent(t) {
-		return nil
-	}
-	for _, source := range sources {
-		if result := c.readComponent(source, read, seen); result != nil {
-			return result
-		}
-	}
-	return nil
 }
