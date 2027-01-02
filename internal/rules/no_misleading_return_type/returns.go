@@ -9,24 +9,27 @@ import (
 	"github.com/typescript-eslint/tsgolint/internal/utils"
 )
 
+func visitReturns(body *ast.Node, visit func(*ast.Node) bool) {
+	if body != nil && ast.IsBlock(body) {
+		ast.ForEachReturnStatement(body, func(stmt *ast.Node) bool { return visit(stmt.Expression()) })
+	} else {
+		visit(body)
+	}
+}
+
 func (c *analysis) checkReturns(node, annotation *ast.Node, async bool) {
 	tc := c.ctx.TypeChecker
 	body := node.Body()
 	var expressions []typedNode
-	implicit := false
-	if ast.IsBlock(body) {
-		implicit = node.Flags&ast.NodeFlagsHasImplicitReturn != 0
-		ast.ForEachReturnStatement(body, func(stmt *ast.Node) bool {
-			if expr := stmt.Expression(); expr != nil {
-				expressions = append(expressions, typedNode{node: ast.SkipParentheses(expr)})
-			} else {
-				implicit = true
-			}
-			return false
-		})
-	} else {
-		expressions = append(expressions, typedNode{node: ast.SkipParentheses(body)})
-	}
+	implicit := ast.IsBlock(body) && node.Flags&ast.NodeFlagsHasImplicitReturn != 0
+	visitReturns(body, func(expr *ast.Node) bool {
+		if expr == nil {
+			implicit = true
+		} else {
+			expressions = append(expressions, typedNode{node: ast.SkipParentheses(expr)})
+		}
+		return false
+	})
 	if len(expressions) == 0 || !c.resolveCapturedVariables(node, expressions) {
 		return
 	}

@@ -1926,6 +1926,12 @@ function getValue(i: number): string | undefined {
 }`},
 		{Code: values + `const keys = { ['__proto__']: 'id' };
 function getValue(): string | undefined { return values[keys['__proto__']]; }`},
+		{Code: values + `const a = { value: 'id' }, b = { value: 'id', n: 0 };
+[1].slice(b.n);
+Object.assign(b, { value: 'missing' });
+function read(flag: boolean): string | undefined {
+  return flag ? values[a.value] : values[b.value];
+}`},
 		{Code: values + `function viaAlias(): string | undefined {
   const key = { value: 'id' };
   const alias = key;
@@ -1964,6 +1970,16 @@ function getValue(): string | undefined { return values[keys['__proto__']]; }`},
 		"const source = {}; Object.assign(source, { value: 'missing' }); Object.assign(keys, { ...source });",
 		"function set(k: typeof keys) { k.value = 'missing'; } set.call(null, keys);",
 		"function set(k: typeof keys) { k.value = 'missing'; } set.apply(null, [keys]);",
+		"const other = { value: 'missing' }; Object.assign(keys, other); Object.assign(other, keys);",
+		"function first(k: typeof keys, next: typeof keys) { k.value = 'missing'; } let x = keys; first(x, x = { value: 'id' });",
+		"const box = { ref: keys }; const a = [box.ref, box.ref = { value: 'id' }]; a[0].value = 'missing';",
+		"const box = { ref: keys }; box.ref ||= { value: 'id' }; box.ref.value = 'missing';",
+		"const a = [{ value: 'id' }]; a.fill(keys); a.pop()!.value = 'missing';",
+		"const a = [{ value: 'id' }]; const patch = { 0: a[0] }; patch[0] = keys; Object.assign(a, patch); a[0].value = 'missing';",
+		"[keys, { value: 'id' }].map(k => ({ k }))[0].k.value = 'missing';",
+		"[keys, { value: 'id' }].map((k, i, a) => ({ k: (a[1] = keys, k) }))[1].k.value = 'missing';",
+		"const box = { key: keys, get count() { this.key.value = 'missing'; return 1; } }; Object.assign(keys, box);",
+		"function save(this: typeof keys) { return () => { this.value = 'missing'; }; } const run = save.call(keys); save.call({ value: 'id' }); run();",
 		"const box = { ref: keys }; const { ref } = box; box.ref = { value: 'id' }; ref.value = 'missing';",
 		"function select(useKey: boolean) { if (useKey) return keys; return { value: 'id' }; } select(true).value = 'missing';",
 		"function set(k: typeof keys) { k.value = 'missing'; } let k = keys; const args: [typeof keys] = [k]; k = { value: 'id' }; set.apply(null, args);",
@@ -2227,6 +2243,8 @@ function afterReassignment(): string | undefined {
 		lookupError("function copy(this: { slot: typeof keys }, k: typeof keys) { arguments[0] = { value: 'missing' }; this.slot.value = k.value; } copy.call({ slot: keys }, keys);"),
 		lookupError("function set(k: typeof keys) { k.value = 'missing'; } const args: [typeof keys] = [keys]; args.push({ value: 'id' }); args.shift(); set.apply(null, args);"),
 		lookupError("function set(this: typeof keys, k: typeof keys) { this.value = 'missing'; } const run = set.bind({ value: 'id' }); run(keys); run(keys);"),
+		lookupError("[{ value: 'id' }, keys].map(k => ({ k }))[0].k.value = 'missing';"),
+		lookupError("const other = { value: 'missing' }; Object.assign(other, keys); Object.assign(keys, other);"),
 	)
 	valid = append(valid,
 		rule_tester.ValidTestCase{Code: `declare const values: { '\ud83d': string; [key: string]: string };

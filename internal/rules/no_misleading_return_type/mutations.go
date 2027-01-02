@@ -16,106 +16,142 @@ type mutation struct {
 
 type mutationIndex struct {
 	*analysis
-	conditional               bool
-	effects                   collections.MultiMap[*ast.Node, *ast.Node]
-	budget                    int
-	refs                      map[*ast.Node]*ast.Node
-	bound                     map[*ast.Node][]*ast.Node
-	items                     map[*ast.Node][]*ast.Node
-	active, called, resolving collections.Set[*ast.Node]
+	conditional       bool
+	pending           []*ast.Node
+	budget            int
+	refs              map[*ast.Node]*ast.Node
+	bound             map[*ast.Node][]*ast.Node
+	items             map[*ast.Node][]*ast.Node
+	active, resolving collections.Set[*ast.Node]
+	results           map[*ast.Node]*ast.Node
+	factory           ast.NodeFactory
+	spreads           map[*ast.Node]map[string]mutation
 }
 
 // Attribute writes to the arguments at each call, keeping repeated calls independent.
 func (c *analysis) indexMutations() {
+	c.mutations = &collections.MultiMap[*ast.Node, *mutation]{}
 	i := mutationIndex{
-		analysis: c, effects: c.effects, budget: 1 << 16,
-		refs: make(map[*ast.Node]*ast.Node), bound: make(map[*ast.Node][]*ast.Node), items: make(map[*ast.Node][]*ast.Node),
+		analysis: c,
+		// Allow one full walk before charging for repeated calls and copies.
+		budget:  c.ctx.SourceFile.NodeCount + (1 << 16),
+		refs:    make(map[*ast.Node]*ast.Node),
+		results: make(map[*ast.Node]*ast.Node),
+		spreads: make(map[*ast.Node]map[string]mutation),
+		bound:   make(map[*ast.Node][]*ast.Node),
+		items:   make(map[*ast.Node][]*ast.Node),
 	}
-	c.effects.M = nil
-	i.scan(nil)
-	// Uncalled functions can still write captured bindings.
-	for _, fn := range c.functions {
-		if !i.called.Has(fn) {
-			i.scan(fn)
+	c.ctx.SourceFile.ForEachChild(i.visit)
+	// Functions not called directly may still change captured variables.
+	for len(i.pending) > 0 {
+		fn := i.pending[0]
+		i.pending = i.pending[1:]
+		if _, called := i.results[fn]; !called {
+			i.results[fn] = nil
+			fn.ForEachChild(i.visit)
 		}
 	}
 }
 
-// Bound repeated invocations and branches in large call graphs.
 func (c *mutationIndex) spend(n int) bool {
 	c.budget -= n
 	c.uncertain = c.budget < 0
 	return !c.uncertain
 }
 
-func (c *mutationIndex) scan(fn *ast.Node) {
-	c.called.Add(fn)
-	for _, node := range c.effects.Get(fn) {
-		if !c.spend(1) {
-			return
-		}
-		c.conditional = false
-		if c.skipped(node) {
-			continue
-		}
-		switch node.Kind {
-		case ast.KindArrayLiteralExpression:
-			// An empty array is known. A nil slice means its contents are unknown.
-			if !utils.Some(node.Elements(), ast.IsSpreadElement) {
-				c.items[node] = utils.Map(node.Elements(), c.value)
-				if len(node.Elements()) == 0 {
-					c.items[node] = []*ast.Node{}
-				}
-			}
-		case ast.KindPropertyAssignment:
-			c.refs[node] = c.value(node.Initializer())
-		case ast.KindShorthandPropertyAssignment:
-			c.refs[node] = c.value(node.Name())
-		case ast.KindVariableDeclaration:
-			if ast.IsVariableDeclarationList(node.Parent) && ast.IsForOfStatement(node.Parent.Parent) {
-				obj := c.value(node.Parent.Parent.Expression())
-				items := c.items[obj]
-				if len(items) == 1 {
-					c.refs[node] = c.value(items[0])
-				} else {
-					c.items[node] = []*ast.Node{obj}
-				}
-			} else if node.Initializer() != nil {
-				c.bind(node, c.value(node.Initializer()))
-			}
-		case ast.KindCallExpression, ast.KindNewExpression:
-			delete(c.items, node)
-			v := c.call(node)
-			if v != nil && ast.IsArrayLiteralExpression(v) && (ast.IsReturnStatement(v.Parent) || ast.IsArrowFunction(v.Parent)) {
-				c.items[node] = c.items[v]
-				v = node
-			}
-			c.refs[node] = v
-		default:
-			write := ast.GetAssignmentTarget(node)
-			if write == nil && ast.IsDeleteExpression(node.Parent) {
-				write = node.Parent
-			}
-			var val *ast.Node
-			if write != nil && (ast.IsAssignmentExpression(write, true) || ast.IsLogicalOrCoalescingAssignmentExpression(write)) {
-				val = c.value(write.AsBinaryExpression().Right)
-				if ast.IsArrayLiteralExpression(node.Parent) {
-					// Snapshot the right side before the first write in a swap.
-					if ast.IsArrayLiteralExpression(val) && node == node.Parent.Elements()[0] && val == unwrap(write.AsBinaryExpression().Right) {
-						c.items[val] = utils.Map(val.Elements(), c.value)
-					}
-					items, i := c.items[val], slices.Index(node.Parent.Elements(), node)
-					if i < 0 || i >= len(items) {
-						c.escape(val)
-						val = nil
-					} else {
-						val = items[i]
-					}
-				}
-			}
-			c.access(node, write, val)
-		}
+func (c *mutationIndex) visit(node *ast.Node) bool {
+	if !c.spend(1) {
+		return true
 	}
+	if ast.IsFunctionLikeDeclaration(node) {
+		if _, called := c.results[node]; node.Body() != nil && !called {
+			c.pending = append(c.pending, node)
+		}
+		name := node.Name()
+		return name != nil && ast.IsComputedPropertyName(name) && name.ForEachChild(c.visit)
+	}
+	switch node.Kind {
+	case ast.KindBinaryExpression:
+		if ast.IsDestructuringAssignment(node) {
+			b := node.AsBinaryExpression()
+			return c.visit(b.Right) || c.visit(b.Left)
+		}
+	case ast.KindArrayLiteralExpression:
+		if !utils.Some(node.Elements(), ast.IsSpreadElement) {
+			items := make([]*ast.Node, len(node.Elements()))
+			for i, e := range node.Elements() {
+				c.visit(e)
+				items[i] = c.value(e)
+			}
+			c.items[node] = items
+			return false
+		}
+	case ast.KindCallExpression, ast.KindNewExpression:
+		delete(c.items, node)
+		v := c.call(node)
+		if v != nil && ast.IsArrayLiteralExpression(v) && (ast.IsReturnStatement(v.Parent) || ast.IsArrowFunction(v.Parent)) {
+			c.items[node] = c.items[v]
+			v = node
+		}
+		c.refs[node] = v
+		return false
+	}
+	if node.ForEachChild(c.visit) {
+		return true
+	}
+	switch node.Kind {
+	case ast.KindSpreadAssignment:
+		c.spreads[node] = c.fields(c.value(node.Expression()), nil)
+	case ast.KindComputedPropertyName:
+		c.refs[node] = c.value(node.Expression())
+	case ast.KindPropertyAssignment:
+		c.refs[node] = c.value(node.Initializer())
+	case ast.KindShorthandPropertyAssignment:
+		c.refs[node] = c.value(node.Name())
+	case ast.KindVariableDeclaration:
+		if ast.IsVariableDeclarationList(node.Parent) && ast.IsForOfStatement(node.Parent.Parent) {
+			obj := c.value(node.Parent.Parent.Expression())
+			items := c.items[obj]
+			if len(items) == 1 {
+				c.refs[node] = c.value(items[0])
+			} else {
+				c.items[node] = []*ast.Node{obj}
+			}
+		} else if node.Initializer() != nil {
+			c.bind(node, c.value(node.Initializer()))
+		}
+	case ast.KindIdentifier, ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:
+		write := ast.GetAssignmentTarget(node)
+		if (ast.IsIdentifier(node) && write == nil) || c.skipped(node) {
+			return false
+		}
+		if write == nil && ast.IsDeleteExpression(node.Parent) {
+			write = node.Parent
+		}
+		var val *ast.Node
+		if write != nil && (ast.IsAssignmentExpression(write, true) || ast.IsLogicalOrCoalescingAssignmentExpression(write)) {
+			val = c.value(write.AsBinaryExpression().Right)
+			if ast.IsArrayLiteralExpression(node.Parent) {
+				array := val
+				val = elementAt(c.items[array], slices.Index(node.Parent.Elements(), node))
+				if val == nil {
+					c.escape(array)
+				}
+			}
+		}
+		c.access(node, write, val)
+	}
+	return false
+}
+
+func (c *mutationIndex) accessKey(node *ast.Node) *ast.Node {
+	if ast.IsElementAccessExpression(node) {
+		if v := c.value(node.AsElementAccessExpression().ArgumentExpression); ast.IsStringOrNumericLiteralLike(v) {
+			return v
+		}
+		return nil
+	}
+	return ast.GetElementOrPropertyAccessName(node)
 }
 
 func (c *mutationIndex) access(node, write, val *ast.Node) {
@@ -131,18 +167,9 @@ func (c *mutationIndex) access(node, write, val *ast.Node) {
 		return
 	}
 	obj := c.value(node.Expression())
-	key := ast.GetElementOrPropertyAccessName(node)
-	if ast.IsElementAccessExpression(node) {
-		if arg := c.value(node.AsElementAccessExpression().ArgumentExpression); ast.IsStringOrNumericLiteralLike(arg) {
-			key = arg
-		}
-	}
-	if ast.IsComputedPropertyName(node.Parent) && ast.IsObjectLiteralExpression(obj) && utils.Every(obj.Properties(), ast.IsPropertyAssignment) {
-		c.computed[node] = c.value(node)
-	}
+	key := c.accessKey(node)
 	if key != nil {
-		tc := c.ctx.TypeChecker
-		if s := tc.GetPropertyOfType(tc.GetTypeAtLocation(obj), key.Text()); s != nil {
+		if s := c.propertySymbol(obj, key.Text()); s != nil {
 			if get := ast.GetDeclarationOfKind(s, ast.KindGetAccessor); write == nil && get != nil {
 				c.refs[node] = c.invoke(get, obj, nil)
 			} else if set := ast.GetDeclarationOfKind(s, ast.KindSetAccessor); write != nil && set != nil {
@@ -155,14 +182,15 @@ func (c *mutationIndex) access(node, write, val *ast.Node) {
 		if val != nil {
 			m.values = []*ast.Node{val}
 		}
-		if ast.IsLogicalOrCoalescingAssignmentExpression(write) && ast.IsArrayLiteralExpression(obj) {
-			m.key = nil
+		if ast.IsLogicalOrCoalescingAssignmentExpression(write) && key != nil {
+			m.values = append(m.values, c.property(obj, key.Text()))
 		}
 		c.write(m)
 	}
 }
 
 func (c *mutationIndex) skipped(n *ast.Node) bool {
+	c.conditional = false
 	for p := n.Parent; p != nil && !ast.IsFunctionLike(p); p = p.Parent {
 		if ast.IsSwitchStatement(p) || ast.IsIterationStatement(p, false) && !ast.IsForOfStatement(p) {
 			c.conditional = true
@@ -174,10 +202,7 @@ func (c *mutationIndex) skipped(n *ast.Node) bool {
 			break
 		}
 	}
-	if ast.IsVariableDeclaration(n) {
-		n = n.Name()
-	}
-	for ast.IsCallExpression(n) || ast.IsNewExpression(n) || ast.IsAccessExpression(n) {
+	for utils.IsAccessExpression(n) || ast.IsNewExpression(n) {
 		n = unwrap(n.Expression())
 	}
 	data := n.FlowNodeData()
@@ -223,14 +248,15 @@ func (c *mutationIndex) condition(n *ast.Node) (bool, bool) {
 		b := n.AsBinaryExpression()
 		if op := b.OperatorToken.Kind; op == ast.KindEqualsEqualsEqualsToken || op == ast.KindExclamationEqualsEqualsToken {
 			x, y := c.value(b.Left), c.value(b.Right)
-			if ast.IsBooleanLiteral(x) && ast.IsBooleanLiteral(y) {
-				return (x.Kind == y.Kind) == (op == ast.KindEqualsEqualsEqualsToken), true
-			}
-			if ast.IsStringOrNumericLiteralLike(x) && ast.IsStringOrNumericLiteralLike(y) {
-				return sameKey(x, y) == (op == ast.KindEqualsEqualsEqualsToken), true
-			}
-			if ast.IsAssignmentPattern(x) && ast.IsAssignmentPattern(y) && (x != y || ast.IsVariableDeclaration(x.Parent) && ast.IsSourceFile(variableScope(x))) {
-				return (x == y) == (op == ast.KindEqualsEqualsEqualsToken), true
+			equal := op == ast.KindEqualsEqualsEqualsToken
+			switch {
+			case ast.IsBooleanLiteral(x) && ast.IsBooleanLiteral(y):
+				return (x.Kind == y.Kind) == equal, true
+			case ast.IsStringOrNumericLiteralLike(x) && ast.IsStringOrNumericLiteralLike(y):
+				return sameKey(x, y) == equal, true
+			case ast.IsAssignmentPattern(x) && ast.IsAssignmentPattern(y) &&
+				(x != y || x.Parent == nil || ast.IsVariableDeclaration(x.Parent) && ast.IsSourceFile(variableScope(x))):
+				return (x == y) == equal, true
 			}
 		}
 	}
@@ -244,7 +270,7 @@ func (c *mutationIndex) write(m mutation) {
 	}
 	if c.conditional && len(m.values) > 0 {
 		// A conditional copy of the original property leaves both branches equal.
-		if m.key != nil && len(m.values) == 1 && m.values[0] != nil && ast.IsObjectLiteralExpression(obj) &&
+		if m.key != nil && len(m.values) == 1 && ast.IsObjectLiteralExpression(obj) &&
 			!c.mutations.Has(obj) && c.literalMember(obj, m.key.Text()) == m.values[0] {
 			return
 		}
@@ -253,7 +279,7 @@ func (c *mutationIndex) write(m mutation) {
 	}
 	_, known := c.items[obj]
 	plain := ast.IsAssignmentPattern(obj) || ast.IsNewExpression(obj) || known && !ast.IsVariableDeclaration(obj)
-	if !plain || m.method == "assign" && ast.IsObjectLiteralExpression(obj) && utils.Some(obj.Properties(), ast.IsSetAccessorDeclaration) {
+	if !plain {
 		c.escape(obj)
 		return
 	}
@@ -275,10 +301,10 @@ func (c *mutationIndex) escape(nodes ...*ast.Node) {
 		if node == nil || !seen.AddIfAbsent(node) {
 			return false
 		}
-		if v := c.value(node); v != nil && v != node {
+		if v := c.value(node); v != node {
 			return visit(v)
 		}
-		if ast.IsAssignmentPattern(node) || ast.IsNewExpression(node) || len(c.mutations.Get(node)) != 0 {
+		if ast.IsAssignmentPattern(node) || ast.IsNewExpression(node) || c.mutations.Has(node) {
 			c.mutations.Add(node, nil)
 			for _, m := range c.mutations.Get(node) {
 				if m != nil {
@@ -286,8 +312,10 @@ func (c *mutationIndex) escape(nodes ...*ast.Node) {
 				}
 			}
 		}
-		if items := c.items[node]; items != nil && !ast.IsAssignmentPattern(node) {
-			return utils.Some(items, visit)
+		items := c.items[node]
+		utils.Some(items, visit)
+		if items != nil && !ast.IsAssignmentPattern(node) {
+			return false
 		}
 		switch node.Kind {
 		case ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:
@@ -300,11 +328,7 @@ func (c *mutationIndex) escape(nodes ...*ast.Node) {
 		case ast.KindPropertyAssignment:
 			visit(node.Initializer())
 		case ast.KindArrowFunction, ast.KindFunctionExpression, ast.KindFunctionDeclaration, ast.KindMethodDeclaration:
-			if body := node.Body(); body != nil && ast.IsBlock(body) {
-				ast.ForEachReturnStatement(body, func(stmt *ast.Node) bool { return visit(stmt.Expression()) })
-			} else {
-				visit(body)
-			}
+			visitReturns(node.Body(), visit)
 		default:
 			node.ForEachChild(visit)
 		}

@@ -708,6 +708,24 @@ Message: No returned expression requires this type.
    4 | function set(this: typeof keys, k: typeof keys) { this.value = 'missing'; } const run = set.bind({ value: 'id' }); run(keys); run(keys);
 ---
 
+[TestComputedIndexKeys/invalid-65 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:39)
+Message: No returned expression requires this type.
+   2 | const keys = { value: 'id' };
+   3 | function getValue(): string | undefined { return values[keys.value]; }
+     |                               ~~~~~~~~~
+   4 | [{ value: 'id' }, keys].map(k => ({ k }))[0].k.value = 'missing';
+---
+
+[TestComputedIndexKeys/invalid-66 - 1]
+Diagnostic 1: unnecessaryType (3:31 - 3:39)
+Message: No returned expression requires this type.
+   2 | const keys = { value: 'id' };
+   3 | function getValue(): string | undefined { return values[keys.value]; }
+     |                               ~~~~~~~~~
+   4 | const other = { value: 'missing' }; Object.assign(other, keys); Object.assign(keys, other);
+---
+
 [TestNoMisleadingReturnTypeRule/invalid-0 - 1]
 Diagnostic 1: unnecessaryType (3:36 - 3:39)
 Message: No returned expression requires this type.

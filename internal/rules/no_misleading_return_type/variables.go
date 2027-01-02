@@ -22,14 +22,9 @@ func (c *analysis) indexFile() {
 			ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:
 			if ast.IsAssignmentTarget(node) {
 				c.recordWrite(node)
-			} else if ast.IsAccessExpression(node) {
-				c.recordEffect(node)
 			}
 		case ast.KindDeleteExpression:
 			c.recordWrite(node.Expression())
-		case ast.KindArrayLiteralExpression, ast.KindPropertyAssignment, ast.KindShorthandPropertyAssignment,
-			ast.KindCallExpression, ast.KindNewExpression, ast.KindVariableDeclaration:
-			c.recordEffect(node)
 		case ast.KindMethodDeclaration, ast.KindConstructor:
 			if node.Body() == nil && ast.IsClassLike(node.Parent) && !ast.HasAbstractModifier(node) {
 				signatures = append(signatures, node)
@@ -77,7 +72,7 @@ func (c *analysis) localBinding(id *ast.Node) *ast.Symbol {
 	}
 	s := utils.GetVariableSymbol(c.ctx.TypeChecker, id)
 	if s != nil {
-		if d := s.ValueDeclaration(); d != nil && ast.IsDeclarationBindingElement(d) && ast.GetSourceFileOfNode(d) == c.ctx.SourceFile {
+		if d := s.ValueDeclaration(); d != nil && (ast.IsDeclarationBindingElement(d) || ast.IsFunctionDeclaration(d)) && ast.GetSourceFileOfNode(d) == c.ctx.SourceFile {
 			return s
 		}
 	}
@@ -143,7 +138,7 @@ func (c *analysis) mayChangeProperty(fn, ref *ast.Node, narrowed *checker.Type) 
 	if c.isReadOnlyCall(fn) {
 		return false
 	}
-	body := singleExpression(fn)
+	body := functionExpression(fn, false)
 	if body == nil || !ast.IsAssignmentExpression(body, true) || !ast.IsAccessExpression(body.AsBinaryExpression().Left) {
 		return true
 	}
@@ -165,18 +160,8 @@ func (c *analysis) invalidateKey(node *ast.Node) bool {
 	return (ast.IsAccessExpression(node) || ast.IsParenthesizedExpression(node)) && node.ForEachChild(c.invalidateKey)
 }
 
-// Group effects by function in source order, including nested calls before their callers.
-func (c *analysis) recordEffect(node *ast.Node) {
-	fn := ast.GetContainingFunction(node)
-	if fn != nil && len(c.effects.Get(fn)) == 0 {
-		c.functions = append(c.functions, fn)
-	}
-	c.effects.Add(fn, node)
-}
-
 func (c *analysis) recordWrite(target *ast.Node) {
 	id := ast.SkipOuterExpressions(target, ast.OEKParentheses|ast.OEKAssertions)
-	c.recordEffect(id)
 	if ast.IsAccessExpression(id) {
 		switch ast.WalkUpParenthesizedExpressions(id.Parent).Kind {
 		case ast.KindBinaryExpression, ast.KindPrefixUnaryExpression, ast.KindPostfixUnaryExpression:

@@ -20,7 +20,7 @@ func buildUnnecessaryTypeMessage() rule.RuleMessage {
 var NoMisleadingReturnTypeRule = rule.Rule{
 	Name: "no-misleading-return-type",
 	Run: func(ctx rule.RuleContext, options any) rule.RuleListeners {
-		c := &analysis{ctx: ctx}
+		c := &analysis{ctx: ctx, keys: make(map[*ast.Node]keyValue)}
 		return rule.RuleListeners{
 			ast.KindFunctionDeclaration: c.checkFunction,
 			ast.KindFunctionExpression:  c.checkFunction,
@@ -33,16 +33,13 @@ var NoMisleadingReturnTypeRule = rule.Rule{
 
 type analysis struct {
 	ctx                  rule.RuleContext
-	functions            []*ast.Node
-	computed             map[*ast.Node]*ast.Node
 	baseClasses          utils.Set[*ast.Symbol]
 	nonStatic, redefined utils.Set[*ast.Node]
 	overloads            utils.Set[overloadKey]
 	writes               map[*ast.Symbol]*ast.Node
 	uncertain            bool
-	effects              collections.MultiMap[*ast.Node, *ast.Node]
-	mutations            collections.MultiMap[*ast.Node, *mutation]
-	keys                 map[*ast.Symbol]keyValue
+	mutations            *collections.MultiMap[*ast.Node, *mutation]
+	keys                 map[*ast.Node]keyValue
 }
 
 func (c *analysis) checkFunction(node *ast.Node) {
