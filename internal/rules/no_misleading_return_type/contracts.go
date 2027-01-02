@@ -1,0 +1,122 @@
+package no_misleading_return_type
+
+import (
+	"strings"
+
+	"github.com/microsoft/TypeScript/tsc/shim/ast"
+	"github.com/microsoft/TypeScript/tsc/shim/checker"
+	"github.com/microsoft/TypeScript/tsc/shim/jsnum"
+	"github.com/typescript-eslint/tsgolint/internal/utils"
+)
+
+// typescript-eslint matches overloads by class and key, even across static
+// and instance members with distinct symbols.
+type overloadKey struct {
+	class *ast.Node
+	kind  keyKind
+	name  string
+}
+
+func (c *analysis) overloadKey(member *ast.Node) overloadKey {
+	if ast.IsConstructorDeclaration(member) {
+		return overloadKey{member.Parent, scalarKey, "constructor"}
+	}
+	name := member.Name()
+	if ast.IsPrivateIdentifier(name) {
+		return overloadKey{member.Parent, scalarKey, strings.TrimPrefix(name.Text(), "#")}
+	}
+	value := c.propertyName(name)
+	switch value.kind {
+	case scalarKey, wellKnownSymbol, registeredSymbol:
+		return overloadKey{member.Parent, value.kind, value.String()}
+	}
+	return overloadKey{class: member.Parent}
+}
+
+// Pair an overload signature with its implementation in the same scope.
+func (c *analysis) overload(node *ast.Node) *ast.Node {
+	if symbol := c.ctx.TypeChecker.GetSymbolOfDeclaration(node); symbol != nil {
+		for _, decl := range symbol.Declarations() {
+			if decl.Kind == node.Kind && decl.Parent == node.Parent && (decl.Body() == nil) != (node.Body() == nil) {
+				return decl
+			}
+		}
+	}
+	return nil
+}
+
+func (c *analysis) shouldSkipFunction(node *ast.Node) bool {
+	tc := c.ctx.TypeChecker
+	switch node.Kind {
+	case ast.KindFunctionDeclaration:
+		return c.overload(node) != nil
+	case ast.KindGetAccessor:
+		// A setter with an unannotated parameter takes its type from the getter.
+		if symbol := tc.GetSymbolOfDeclaration(node); symbol != nil {
+			setter := ast.GetDeclarationOfKind(symbol, ast.KindSetAccessor)
+			if setter != nil && utils.Every(setter.Parameters(), func(param *ast.Node) bool { return param.Type() == nil }) {
+				return true
+			}
+		}
+	}
+
+	// Field initializers and object property values have a separate function node.
+	member := node
+	if parent := ast.WalkUpParenthesizedExpressions(node.Parent); ast.IsPropertyDeclaration(parent) || ast.IsPropertyAssignment(parent) {
+		member = parent
+	}
+	parent := member.Parent
+	if ast.IsClassLike(parent) {
+		if ast.HasDecorators(parent) || ast.HasSyntacticModifier(member, ast.ModifierFlagsDecorator|ast.ModifierFlagsOverride) {
+			return true
+		}
+		c.indexFile()
+		overloaded := node == member && c.overloads.Len() != 0 &&
+			(c.overload(node) != nil || c.overloads.Has(c.overloadKey(member)))
+		if overloaded || c.hasClassContract(member) {
+			return true
+		}
+	}
+	return ast.IsObjectLiteralExpression(parent) && tc.GetContextualType(parent, checker.ContextFlagsNone) != nil ||
+		tc.GetContextualType(node, checker.ContextFlagsNone) != nil
+}
+
+func (c *analysis) hasClassContract(member *ast.Node) bool {
+	name := member.Name()
+	if ast.IsPrivateIdentifier(name) {
+		return false
+	}
+	tc := c.ctx.TypeChecker
+	class := member.Parent
+	if !ast.HasSyntacticModifier(member, ast.ModifierFlagsPrivate) &&
+		(ast.HasAbstractModifier(class) || c.baseClasses.Has(tc.GetSymbolOfDeclaration(class))) {
+		return true
+	}
+
+	symbol := tc.GetSymbolOfDeclaration(member)
+	if symbol == nil || utils.GetHeritageClauses(class) == nil {
+		return false
+	}
+	matchesIndex := func(index *checker.IndexInfo) bool {
+		key := index.KeyType()
+		if utils.IsTypeFlagSet(key, checker.TypeFlagsString|checker.TypeFlagsNumber) && jsnum.IsNumericLiteralName(symbol.Name()) {
+			return true
+		}
+		if ast.IsComputedPropertyName(name) {
+			return tc.IsTypeAssignableTo(tc.GetTypeAtLocation(name.Expression()), key)
+		}
+		// Ordinary names can also match a template literal index signature.
+		return !utils.IsTypeFlagSet(key, checker.TypeFlagsNumber|checker.TypeFlagsESSymbol)
+	}
+	static := ast.HasStaticModifier(member)
+	hasMember := func(base *ast.Node) bool {
+		if static {
+			base = ast.GetHeritageClauseElementName(base)
+		}
+		t := tc.GetTypeAtLocation(base)
+		return tc.GetPropertyOfType(t, symbol.Name()) != nil ||
+			!static && utils.Some(tc.GetIndexInfosOfType(t), matchesIndex)
+	}
+	return utils.Some(ast.GetExtendsHeritageClauseElements(class), hasMember) ||
+		!static && utils.Some(ast.GetImplementsHeritageClauseElements(class), hasMember)
+}

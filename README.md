@@ -20,7 +20,7 @@ It is designed to integrate seamlessly with Oxlint's fast syntax linting, enabli
 Key highlights:
 
 - **Performance**: 10–20x faster than ESLint + typescript-eslint in the [benchmarks](./benchmarks/README.md)
-- **Coverage**: 61/63 targeted `typescript-eslint` type-aware rules implemented
+- **Coverage**: 63/65 targeted `typescript-eslint` type-aware rules implemented
 - **Parallel**: Multi-core rule execution for scalable analysis
 - **High impact**: catches production-grade bugs that syntax-only linting misses (for example `no-floating-promises`)
 
@@ -168,7 +168,7 @@ We welcome contributions! See [CONTRIBUTING.md](./CONTRIBUTING.md) for:
 
 ## Implemented Rules
 
-61 of the 63 targeted rules are implemented.
+63 of the 65 targeted rules are implemented.
 
 - [ ] [naming-convention](https://typescript-eslint.io/rules/naming-convention)
 - [ ] [prefer-destructuring](https://typescript-eslint.io/rules/prefer-destructuring)
@@ -186,6 +186,7 @@ We welcome contributions! See [CONTRIBUTING.md](./CONTRIBUTING.md) for:
 - [x] [no-generated-empty-object-type](https://typescript-eslint.io/rules/no-generated-empty-object-type)
 - [x] [no-implied-eval](https://typescript-eslint.io/rules/no-implied-eval)
 - [x] [no-meaningless-void-operator](https://typescript-eslint.io/rules/no-meaningless-void-operator)
+- [x] [no-misleading-return-type](https://typescript-eslint.io/rules/no-misleading-return-type)
 - [x] [no-misused-promises](https://typescript-eslint.io/rules/no-misused-promises)
 - [x] [no-misused-spread](https://typescript-eslint.io/rules/no-misused-spread)
 - [x] [no-mixed-enums](https://typescript-eslint.io/rules/no-mixed-enums)

@@ -35,6 +35,7 @@ import (
 	"github.com/typescript-eslint/tsgolint/internal/rules/no_generated_empty_object_type"
 	"github.com/typescript-eslint/tsgolint/internal/rules/no_implied_eval"
 	"github.com/typescript-eslint/tsgolint/internal/rules/no_meaningless_void_operator"
+	"github.com/typescript-eslint/tsgolint/internal/rules/no_misleading_return_type"
 	"github.com/typescript-eslint/tsgolint/internal/rules/no_misused_promises"
 	"github.com/typescript-eslint/tsgolint/internal/rules/no_misused_spread"
 	"github.com/typescript-eslint/tsgolint/internal/rules/no_mixed_enums"
@@ -177,6 +178,7 @@ var allRules = []rule.Rule{
 	no_generated_empty_object_type.NoGeneratedEmptyObjectTypeRule,
 	no_implied_eval.NoImpliedEvalRule,
 	no_meaningless_void_operator.NoMeaninglessVoidOperatorRule,
+	no_misleading_return_type.NoMisleadingReturnTypeRule,
 	no_misused_promises.NoMisusedPromisesRule,
 	no_misused_spread.NoMisusedSpreadRule,
 	no_mixed_enums.NoMixedEnumsRule,

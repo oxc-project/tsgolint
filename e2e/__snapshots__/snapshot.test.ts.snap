@@ -1299,6 +1299,32 @@ exports[`TSGoLint E2E Snapshot Tests > should generate consistent diagnostics sn
     "rule": "no-meaningless-void-operator",
   },
   {
+    "file_path": "fixtures/basic/rules/no-misleading-return-type/index.ts",
+    "kind": 0,
+    "message": {
+      "description": "No returned expression requires this type.",
+      "id": "unnecessaryType",
+    },
+    "range": {
+      "end": 42,
+      "pos": 38,
+    },
+    "rule": "no-misleading-return-type",
+  },
+  {
+    "file_path": "fixtures/basic/rules/no-misleading-return-type/index.ts",
+    "kind": 0,
+    "message": {
+      "description": "No returned expression requires this type.",
+      "id": "unnecessaryType",
+    },
+    "range": {
+      "end": 111,
+      "pos": 107,
+    },
+    "rule": "no-misleading-return-type",
+  },
+  {
     "file_path": "fixtures/basic/rules/no-misused-spread/index.ts",
     "kind": 0,
     "labeled_ranges": [

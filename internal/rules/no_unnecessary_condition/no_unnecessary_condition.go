@@ -564,7 +564,7 @@ var NoUnnecessaryConditionRule = rule.Rule{
 			if propertyName, ok := getPropertyNameFromLiteralType(propertyType); ok {
 				propType := checker.Checker_getTypeOfPropertyOfType(ctx.TypeChecker, objType, propertyName)
 				if propType != nil {
-					return isNullableType(propType)
+					return utils.HasNullableTypeFlags(propType)
 				}
 			}
 
@@ -1572,13 +1572,6 @@ func isNullishType(t *checker.Type) bool {
 
 	flags := checker.Type_flags(t)
 	return flags&(checker.TypeFlagsNull|checker.TypeFlagsUndefined|checker.TypeFlagsVoid) != 0
-}
-
-// isNullableType reports whether a type can be nullish, treating any and unknown as nullable.
-func isNullableType(t *checker.Type) bool {
-	return slices.ContainsFunc(utils.UnionTypeParts(t), func(part *checker.Type) bool {
-		return utils.IsTypeFlagSet(part, checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsNull|checker.TypeFlagsUndefined|checker.TypeFlagsVoid)
-	})
 }
 
 // isAllowedConstantLiteral checks if an expression is a literal that's allowed in loop conditions.

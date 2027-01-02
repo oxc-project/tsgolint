@@ -30,12 +30,6 @@ func haveSameTypeArguments(uncastArgs, castArgs []*checker.Type) bool {
 	return true
 }
 
-func hasNullableTypeFlags(t *checker.Type) bool {
-	return slices.ContainsFunc(utils.UnionTypeParts(t), func(part *checker.Type) bool {
-		return utils.IsTypeFlagSet(part, checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsNull|checker.TypeFlagsUndefined|checker.TypeFlagsVoid)
-	})
-}
-
 func buildContextuallyUnnecessaryMessage(assertion core.TextRange) rule.RuleDiagnostic {
 	return rule.RuleDiagnostic{
 		Range: assertion,
@@ -454,7 +448,7 @@ var NoUnnecessaryTypeAssertionRule = rule.Rule{
 					isEmptyObjectType(otherPart) &&
 					!containsTypeVariable(otherPart) {
 					constraint := checker.Checker_getBaseConstraintOfType(ctx.TypeChecker, uncast)
-					return constraint != nil && !hasNullableTypeFlags(constraint)
+					return constraint != nil && !utils.HasNullableTypeFlags(constraint)
 				}
 				return false
 			}
@@ -481,7 +475,7 @@ var NoUnnecessaryTypeAssertionRule = rule.Rule{
 		}
 
 		isNullableForNonNullAssertion := func(t *checker.Type) bool {
-			return utils.IsNullableType(ctx.TypeChecker, t) || hasNullableTypeFlags(t)
+			return utils.IsNullableType(ctx.TypeChecker, t) || utils.HasNullableTypeFlags(t)
 		}
 
 		isIIFE := func(expression *ast.Node) bool {
