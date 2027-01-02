@@ -226,19 +226,28 @@ var NoDeprecatedRule = rule.Rule{
 			own := deprecationInfo{}
 			inheritDoc := false
 			for _, declaration := range declarations {
+				var tags []*ast.Node
+				for _, jsdoc := range declaration.JSDoc(nil) {
+					if jsdoc.AsJSDoc().Tags != nil {
+						tags = append(tags, jsdoc.AsJSDoc().Tags.Nodes...)
+					}
+				}
+				// TypeScript's getJsDocTagsFromDeclarations skips the tags of a declaration whose JSDoc holds
+				// a @typedef or @callback, unless it also holds a @param or @return.
+				if slices.ContainsFunc(tags, func(tag *ast.Node) bool {
+					return ast.IsJSDocTypedefTag(tag) || ast.IsJSDocCallbackTag(tag)
+				}) && !slices.ContainsFunc(tags, func(tag *ast.Node) bool {
+					return ast.IsJSDocParameterTag(tag) || ast.IsJSDocReturnTag(tag)
+				}) {
+					continue
+				}
 				if !own.deprecated && checker.Checker_IsDeprecatedDeclaration(ctx.TypeChecker, declaration) {
 					own = deprecationInfo{hasTags: true, deprecated: true, reason: getJsDocDeprecationFromNode(declaration)}
 				}
-				for _, jsdoc := range declaration.JSDoc(nil) {
-					tags := jsdoc.AsJSDoc().Tags
-					if tags == nil {
-						continue
-					}
-					for _, tag := range tags.Nodes {
-						own.hasTags = true
-						if name := tag.TagName().Text(); name == "inheritDoc" || name == "inheritdoc" {
-							inheritDoc = true
-						}
+				for _, tag := range tags {
+					own.hasTags = true
+					if name := tag.TagName().Text(); name == "inheritDoc" || name == "inheritdoc" {
+						inheritDoc = true
 					}
 				}
 			}
@@ -264,8 +273,27 @@ var NoDeprecatedRule = rule.Rule{
 			return own
 		}
 
+		// areAllOverloadsDeprecated follows TypeScript's isUncalledFunctionReference: a reference to a
+		// function or method that isn't a call picks no overload, so it is deprecated only when every
+		// overload is. As in typescript-eslint, an overload counts as deprecated by its JSDoc tags,
+		// inherited ones included.
+		overloadsDeprecated := map[*ast.Symbol]bool{}
+		areAllOverloadsDeprecated := func(symbol *ast.Symbol) bool {
+			if all, ok := overloadsDeprecated[symbol]; ok {
+				return all
+			}
+			all := !slices.ContainsFunc(symbol.Declarations, func(declaration *ast.Node) bool {
+				return ast.IsFunctionLike(declaration) && !getDeclarationsDeprecation([]*ast.Node{declaration}).deprecated
+			})
+			overloadsDeprecated[symbol] = all
+			return all
+		}
+
 		getJsDocDeprecation := func(symbol *ast.Symbol) (bool, string) {
 			if symbol == nil {
+				return false, ""
+			}
+			if utils.IsSymbolFlagSet(symbol, ast.SymbolFlagsFunction|ast.SymbolFlagsMethod) && !areAllOverloadsDeprecated(symbol) {
 				return false, ""
 			}
 			info := getSymbolDeprecation(symbol)

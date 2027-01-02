@@ -1056,6 +1056,82 @@ barrel['val'];
 			},
 			Options: rule_tester.OptionsFromJSON[NoDeprecatedOptions](`{"allow": [{"from": "file", "path": "./element-access-origin.ts", "name": ["fn", "val"]}]}`),
 		},
+		{Code: `
+declare function f(a: number): void;
+/** @deprecated */
+declare function f(): void;
+declare namespace f {
+  function g(): number;
+}
+
+f.g();
+`},
+		{Code: `
+declare function f(a: number): void;
+/** @deprecated */
+declare function f(): void;
+
+const g = f;
+`},
+		{Code: `
+interface Api {
+  send(options: string): void;
+  /** @deprecated */
+  send(options: string, flag: true): void;
+}
+declare const api: Api;
+
+const send = api.send;
+`},
+		{Code: `
+declare class Api {
+  send(options: string): void;
+  /** @deprecated */
+  send(options: string, flag: true): void;
+}
+declare const api: Api;
+
+const send = api.send;
+`},
+		{Code: `
+declare function f(): void;
+/** @deprecated */
+declare namespace f {
+  const g: string;
+}
+
+f.g;
+`},
+		{Code: `
+/** @deprecated */
+declare namespace f {
+  const g: string;
+}
+declare function f(): void;
+
+f.g;
+`},
+		{Code: `
+declare const api: {
+  /** @deprecated */
+  create(root: string): void;
+  create(options: { root: string }): void;
+};
+
+const { create } = api;
+create({ root: '.' });
+`},
+		{Code: `
+/**
+ * @typedef {string} Name
+ * @deprecated
+ */
+declare function f(a: number): void;
+/** @deprecated */
+declare function f(): void;
+
+const g = f;
+`},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Tsx: true,
@@ -4201,6 +4277,53 @@ barrel['val'];
 			Errors: []rule_tester.InvalidTestCaseError{
 				{MessageId: "deprecated", Line: 3, Column: 8, EndColumn: 12},
 				{MessageId: "deprecated", Line: 4, Column: 8, EndColumn: 13},
+			},
+		},
+		{
+			Code: `
+/** @deprecated */
+declare function f(a: number): void;
+/** @deprecated */
+declare function f(): void;
+
+const g = f;
+`,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 7, Column: 11, EndLine: 7, EndColumn: 12},
+			},
+		},
+		{
+			Code: `
+/** @deprecated */
+declare function f(): void;
+declare namespace f {
+  const g: number;
+}
+
+f.g;
+`,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 8, Column: 1, EndLine: 8, EndColumn: 2},
+			},
+		},
+		{
+			Code: `
+declare class Base {
+  /** @deprecated */
+  send(value: string | number): void;
+}
+declare class Derived extends Base {
+  /** @typedef {string} Name */
+  send(value: string): void;
+  /** @deprecated */
+  send(value: number): void;
+}
+declare const api: Derived;
+
+const alias = api.send;
+`,
+			Errors: []rule_tester.InvalidTestCaseError{
+				{MessageId: "deprecated", Line: 14, Column: 19, EndLine: 14, EndColumn: 23},
 			},
 		},
 	})
