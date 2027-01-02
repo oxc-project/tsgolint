@@ -39,14 +39,6 @@ func isAnyLiteral(node *ast.Node) bool {
 	return ast.IsLiteralExpression(node) || ast.IsBooleanLiteral(node) || node.Kind == ast.KindNullKeyword
 }
 
-func isFixableIdentifier(node *ast.Node) bool {
-	if ast.IsIdentifier(node) {
-		name := node.AsIdentifier().Text
-		return name == "undefined" || name == "Infinity" || name == "NaN"
-	}
-	return node.Kind == ast.KindUndefinedKeyword
-}
-
 func startsWithNewline(str string) bool {
 	return strings.HasPrefix(str, "\n") || strings.HasPrefix(str, "\r") || strings.HasPrefix(str, "\u2028") || strings.HasPrefix(str, "\u2029")
 }
@@ -201,6 +193,26 @@ var NoUnnecessaryTemplateExpressionRule = rule.Rule{
 				return false
 			}
 			return hasCommentsInNode(interpolation) || utils.HasCommentsInRange(ctx.SourceFile, core.NewTextRange(nextQuasiLiteral.Pos(), nextQuasiStart))
+		}
+
+		isFixableIdentifier := func(node *ast.Node) bool {
+			if ast.IsIdentifier(node) {
+				name := node.AsIdentifier().Text
+				if name != "undefined" && name != "Infinity" && name != "NaN" {
+					return false
+				}
+				symbol := ctx.TypeChecker.GetSymbolAtLocation(node)
+				if symbol == nil {
+					return true
+				}
+				for _, decl := range symbol.Declarations {
+					if !utils.IsSourceFileDefaultLibrary(ctx.Program, ast.GetSourceFileOfNode(decl)) {
+						return false
+					}
+				}
+				return true
+			}
+			return node.Kind == ast.KindUndefinedKeyword
 		}
 
 		isUnnecessaryValueInterpolation := func(interpolation *ast.Node, nextQuasiLiteral *ast.TemplateMiddleOrTail) bool {

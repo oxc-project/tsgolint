@@ -270,6 +270,33 @@ function foo<T extends string>() {
 		{Code: "declare const s: string;\nconst out = `${s}\\\n`;"},
 		{Code: "type Out = `\\\n${string}`;"},
 		{Code: "const out = `n=${/* comment */ (1)}`;"},
+		{Code: `
+export function withNaN(NaN: string, y: string): string {
+  return ` + "`" + `a${NaN}${y}` + "`" + `;
+}
+export function withInfinity(Infinity: string, y: string): string {
+  return ` + "`" + `a${Infinity}${y}` + "`" + `;
+}
+export function withUndefined(undefined: string, y: string): string {
+  return ` + "`" + `a${undefined}${y}` + "`" + `;
+}
+export function withConstNaN(): string {
+  const NaN = 5;
+  return ` + "`" + `${NaN}` + "`" + `;
+}
+`},
+		{Code: `
+const undefined = 1;
+const Infinity = 2;
+const NaN = 3;
+export const out = ` + "`" + `${undefined}-${Infinity}-${(NaN)}` + "`" + `;
+`},
+		{Code: `
+import { NaN, Infinity, undefined } from './shadow';
+export const out = ` + "`" + `${NaN}-${Infinity}-${undefined}` + "`" + `;
+`, Files: map[string]string{
+			"shadow.ts": "export const NaN = 1;\nexport const Infinity = 2;\nexport const undefined = 3;\n",
+		}},
 	}, []rule_tester.InvalidTestCase{
 		{
 			Code:   "`${1}`;",
