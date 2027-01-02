@@ -151,6 +151,13 @@ compare('a', 'b');
 			"const { bound } = instance;",
 			"const { boundStatic } = ContainsMethods;",
 
+			"instance['unbound']();",
+			"ContainsMethods['unboundStatic']();",
+			"const bound = instance['bound'];",
+			"const double = arith['double'];",
+			"instance['unbound'] = () => {};",
+			"if (instance['unbound']) { }",
+
 			"(instance.bound)();",
 			"(instance.unbound)();",
 
@@ -595,7 +602,46 @@ function foo(arg: ContainsMethods | null) {
 			"ContainsMethods.unboundStatic || 0;",
 
 			"instance.unbound ? instance.unbound : null",
+
+			"const unbound = instance['unbound'];",
+			"const unboundStatic = ContainsMethods['unboundStatic'];",
+			"const unbound = instance[`unbound`];",
+			"instance?.['unbound'] as any;",
 		),
+		[]rule_tester.InvalidTestCase{
+			{
+				Code: `
+class Counter {
+  count = 0;
+  read(): number {
+    return this.count;
+  }
+}
+
+const counter = new Counter();
+export const dotted = counter.read;
+export const bracketed = counter["read"];
+const key = "read";
+export const keyed = Counter.prototype[key];
+`,
+				Errors: []rule_tester.InvalidTestCaseError{
+					{MessageId: "unboundWithoutThisAnnotation", Line: 10, Column: 23},
+					{MessageId: "unboundWithoutThisAnnotation", Line: 11, Column: 26},
+					{MessageId: "unboundWithoutThisAnnotation", Line: 13, Column: 22},
+				},
+			},
+			{
+				Code: `
+class Iterable {
+  *[Symbol.iterator](): Iterator<number> {}
+}
+const iterate = new Iterable()[Symbol.iterator];
+`,
+				Errors: []rule_tester.InvalidTestCaseError{
+					{MessageId: "unboundWithoutThisAnnotation", Line: 5, Column: 17},
+				},
+			},
+		},
 		// here
 		[]rule_tester.InvalidTestCase{
 			{
