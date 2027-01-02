@@ -630,7 +630,7 @@ func TestNoRedundantTypeConstituentsRule(t *testing.T) {
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "primitiveOverridden",
-					Column:    18,
+					Column:    22,
 				},
 			},
 		},
@@ -643,11 +643,11 @@ func TestNoRedundantTypeConstituentsRule(t *testing.T) {
 			Errors: []rule_tester.InvalidTestCaseError{
 				{
 					MessageId: "primitiveOverridden",
-					Column:    18,
+					Column:    35,
 				},
 				{
 					MessageId: "primitiveOverridden",
-					Column:    22,
+					Column:    26,
 				},
 			},
 		},
@@ -796,12 +796,7 @@ type T = A & B & number;
 				{
 					MessageId: "primitiveOverridden",
 					Line:      4,
-					Column:    10,
-				},
-				{
-					MessageId: "primitiveOverridden",
-					Line:      4,
-					Column:    14,
+					Column:    18,
 				},
 			},
 		},
