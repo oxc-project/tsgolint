@@ -17,6 +17,7 @@ type mutation struct {
 type mutationIndex struct {
 	*analysis
 	conditional       bool
+	looping           bool
 	pending           []*ast.Node
 	budget            int
 	refs              map[*ast.Node]*ast.Node
@@ -48,6 +49,7 @@ func (c *analysis) indexMutations() {
 		i.pending = i.pending[1:]
 		if _, called := i.results[fn]; !called {
 			i.results[fn] = nil
+			i.conditional = false
 			fn.ForEachChild(i.visit)
 		}
 	}
@@ -59,6 +61,12 @@ func (c *mutationIndex) spend(n int) bool {
 	return !c.uncertain
 }
 
+func (c *mutationIndex) eval(n *ast.Node) *ast.Node {
+	c.visit(n)
+	return c.value(n)
+}
+
+// Returning true stops the remaining statements in this block.
 func (c *mutationIndex) visit(node *ast.Node) bool {
 	if !c.spend(1) {
 		return true
@@ -70,18 +78,60 @@ func (c *mutationIndex) visit(node *ast.Node) bool {
 		name := node.Name()
 		return name != nil && ast.IsComputedPropertyName(name) && name.ForEachChild(c.visit)
 	}
+	// A later iteration can change a condition that was false on the first pass.
+	loop := ast.IsIterationStatement(node, false)
+	if loop || ast.IsSwitchStatement(node) || ast.IsCatchClause(node) || ast.IsOptionalChain(node) ||
+		ast.IsNullishCoalesce(node) || ast.IsBindingElement(node) ||
+		ast.IsLogicalOrCoalescingAssignmentExpression(node.Parent) && node.Parent.AsBinaryExpression().Right == node {
+		conditional, looping := c.conditional, c.looping
+		c.conditional, c.looping = conditional || !ast.IsForOfStatement(node), looping || loop
+		defer func() { c.conditional, c.looping = conditional, looping }()
+	}
 	switch node.Kind {
+	case ast.KindExpressionStatement:
+		base := ast.GetLeftmostExpression(unwrap(node.Expression()), false)
+		if flow := base.FlowNodeData(); flow != nil && flow.FlowNode != nil && flow.FlowNode.Flags&ast.FlowFlagsUnreachable != 0 {
+			return false
+		}
+	case ast.KindBlock:
+		return node.ForEachChild(c.visit) && (ast.IsIfStatement(node.Parent) || ast.IsBlock(node.Parent))
+	case ast.KindReturnStatement, ast.KindThrowStatement:
+		node.ForEachChild(c.visit)
+		return true
+	case ast.KindIfStatement:
+		stmt := node.AsIfStatement()
+		return c.branch(stmt.Expression, stmt.ThenStatement, stmt.ElseStatement)
+	case ast.KindConditionalExpression:
+		expr := node.AsConditionalExpression()
+		return c.branch(expr.Condition, expr.WhenTrue, expr.WhenFalse)
+	case ast.KindPrefixUnaryExpression:
+		if p := node.AsPrefixUnaryExpression(); p.Operator == ast.KindExclamationToken {
+			delete(c.refs, node)
+			if v := c.eval(p.Operand); ast.IsBooleanLiteral(v) {
+				c.refs[node] = c.boolean(v.Kind == ast.KindFalseKeyword)
+			}
+			return false
+		}
 	case ast.KindBinaryExpression:
-		if ast.IsDestructuringAssignment(node) {
-			b := node.AsBinaryExpression()
+		b := node.AsBinaryExpression()
+		switch b.OperatorToken.Kind {
+		case ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken,
+			ast.KindLessThanToken, ast.KindLessThanEqualsToken, ast.KindGreaterThanToken, ast.KindGreaterThanEqualsToken:
+			c.refs[node] = c.compare(b.OperatorToken.Kind, c.eval(b.Left), c.eval(b.Right))
+			return false
+		case ast.KindAmpersandAmpersandToken:
+			return c.branch(b.Left, b.Right, nil)
+		case ast.KindBarBarToken:
+			return c.branch(b.Left, nil, b.Right)
+		}
+		if b.OperatorToken.Kind == ast.KindEqualsToken && (ast.IsIdentifier(unwrap(b.Left)) || ast.IsDestructuringAssignment(node)) {
 			return c.visit(b.Right) || c.visit(b.Left)
 		}
 	case ast.KindArrayLiteralExpression:
 		if !utils.Some(node.Elements(), ast.IsSpreadElement) {
 			items := make([]*ast.Node, len(node.Elements()))
 			for i, e := range node.Elements() {
-				c.visit(e)
-				items[i] = c.value(e)
+				items[i] = c.eval(e)
 			}
 			c.items[node] = items
 			return false
@@ -96,9 +146,7 @@ func (c *mutationIndex) visit(node *ast.Node) bool {
 		c.refs[node] = v
 		return false
 	}
-	if node.ForEachChild(c.visit) {
-		return true
-	}
+	node.ForEachChild(c.visit)
 	switch node.Kind {
 	case ast.KindSpreadAssignment:
 		c.spreads[node] = c.fields(c.value(node.Expression()), nil)
@@ -122,7 +170,7 @@ func (c *mutationIndex) visit(node *ast.Node) bool {
 		}
 	case ast.KindIdentifier, ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:
 		write := ast.GetAssignmentTarget(node)
-		if (ast.IsIdentifier(node) && write == nil) || c.skipped(node) {
+		if ast.IsIdentifier(node) && write == nil {
 			return false
 		}
 		if write == nil && ast.IsDeleteExpression(node.Parent) {
@@ -156,9 +204,9 @@ func (c *mutationIndex) accessKey(node *ast.Node) *ast.Node {
 
 func (c *mutationIndex) access(node, write, val *ast.Node) {
 	if !ast.IsAccessExpression(node) {
-		if s := c.localBinding(node); s != nil && val != nil {
+		if s := c.localBinding(node); s != nil {
 			d := s.ValueDeclaration()
-			if c.conditional {
+			if c.conditional || c.looping || ast.IsLogicalOrCoalescingAssignmentExpression(write) {
 				c.items[d] = []*ast.Node{c.refs[d], val}
 				val = nil
 			}
@@ -189,78 +237,64 @@ func (c *mutationIndex) access(node, write, val *ast.Node) {
 	}
 }
 
-func (c *mutationIndex) skipped(n *ast.Node) bool {
-	c.conditional = false
-	for p := n.Parent; p != nil && !ast.IsFunctionLike(p); p = p.Parent {
-		if ast.IsSwitchStatement(p) || ast.IsIterationStatement(p, false) && !ast.IsForOfStatement(p) {
-			c.conditional = true
-			break
+// Only a return or throw on both paths makes the next statement unreachable.
+func (c *mutationIndex) branch(test, yes, no *ast.Node) bool {
+	node := test.Parent
+	if v := c.eval(test); !c.looping && ast.IsBooleanLiteral(v) {
+		if v.Kind == ast.KindFalseKeyword {
+			yes = no
 		}
-		if ast.IsIfStatement(p) && !ast.IsNodeDescendantOf(n, p.AsIfStatement().Expression) {
-			_, known := c.condition(p.AsIfStatement().Expression)
-			c.conditional = !known
-			break
+		if ast.IsIfStatement(node) {
+			return yes != nil && c.visit(yes)
 		}
+		if yes != nil {
+			v = c.eval(yes)
+		}
+		c.refs[node] = v
+		return false
 	}
-	for utils.IsAccessExpression(n) || ast.IsNewExpression(n) {
-		n = unwrap(n.Expression())
-	}
-	data := n.FlowNodeData()
-	return data != nil && c.unreachable(data.FlowNode)
+	delete(c.refs, node)
+	conditional := c.conditional
+	c.conditional = true
+	left := yes != nil && c.visit(yes)
+	right := no != nil && c.visit(no)
+	c.conditional = conditional || left || right
+	return left && right
 }
 
-func (c *mutationIndex) unreachable(f *ast.FlowNode) bool {
-	for ; f != nil; f = f.Antecedent {
-		if isDeclarationFlow(f) {
-			continue
-		}
-		if f.Flags&ast.FlowFlagsBranchLabel != 0 {
-			for edge := f.Antecedents; edge != nil; edge = edge.Next {
-				if !c.spend(1) || !c.unreachable(edge.Flow) {
-					return false
-				}
-			}
-			return true
-		}
-		if f.Flags&ast.FlowFlagsCondition == 0 {
-			return f.Flags&ast.FlowFlagsUnreachable != 0
-		}
-		if v, ok := c.condition(f.Node); !ok {
-			c.conditional = true
-		} else if v != (f.Flags&ast.FlowFlagsTrueCondition != 0) {
-			return true
-		}
+func (c *mutationIndex) boolean(b bool) *ast.Node {
+	if b {
+		return c.factory.NewKeywordExpression(ast.KindTrueKeyword)
 	}
-	return false
+	return c.factory.NewKeywordExpression(ast.KindFalseKeyword)
 }
 
-func (c *mutationIndex) condition(n *ast.Node) (bool, bool) {
-	n = c.value(n)
-	if !c.resolving.AddIfAbsent(n) {
-		return false, false
-	}
-	defer c.resolving.Delete(n)
-	if ast.IsPrefixUnaryExpression(n) && n.AsPrefixUnaryExpression().Operator == ast.KindExclamationToken {
-		v, ok := c.condition(n.AsPrefixUnaryExpression().Operand)
-		return !v, ok
-	}
-	if ast.IsBinaryExpression(n) {
-		b := n.AsBinaryExpression()
-		if op := b.OperatorToken.Kind; op == ast.KindEqualsEqualsEqualsToken || op == ast.KindExclamationEqualsEqualsToken {
-			x, y := c.value(b.Left), c.value(b.Right)
-			equal := op == ast.KindEqualsEqualsEqualsToken
-			switch {
-			case ast.IsBooleanLiteral(x) && ast.IsBooleanLiteral(y):
-				return (x.Kind == y.Kind) == equal, true
-			case ast.IsStringOrNumericLiteralLike(x) && ast.IsStringOrNumericLiteralLike(y):
-				return sameKey(x, y) == equal, true
-			case ast.IsAssignmentPattern(x) && ast.IsAssignmentPattern(y) &&
-				(x != y || x.Parent == nil || ast.IsVariableDeclaration(x.Parent) && ast.IsSourceFile(variableScope(x))):
-				return (x == y) == equal, true
-			}
+func (c *mutationIndex) compare(op ast.Kind, x, y *ast.Node) *ast.Node {
+	if ast.IsEqualityOperator(op) {
+		equal := op == ast.KindEqualsEqualsEqualsToken
+		switch {
+		case ast.IsBooleanLiteral(x) && ast.IsBooleanLiteral(y):
+			return c.boolean((x.Kind == y.Kind) == equal)
+		case ast.IsStringOrNumericLiteralLike(x) && ast.IsStringOrNumericLiteralLike(y):
+			return c.boolean(sameKey(x, y) == equal)
+		case ast.IsAssignmentPattern(x) && ast.IsAssignmentPattern(y) &&
+			(x != y || x.Parent == nil || ast.IsVariableDeclaration(x.Parent) && ast.IsSourceFile(variableScope(x))):
+			return c.boolean((x == y) == equal)
+		}
+	} else if ast.IsNumericLiteral(x) && ast.IsNumericLiteral(y) {
+		l, r := c.keyValue(x).Number, c.keyValue(y).Number
+		switch op {
+		case ast.KindLessThanToken:
+			return c.boolean(l < r)
+		case ast.KindLessThanEqualsToken:
+			return c.boolean(l <= r)
+		case ast.KindGreaterThanToken:
+			return c.boolean(l > r)
+		case ast.KindGreaterThanEqualsToken:
+			return c.boolean(l >= r)
 		}
 	}
-	return n.Kind == ast.KindTrueKeyword, ast.IsBooleanLiteral(n)
+	return nil
 }
 
 func (c *mutationIndex) write(m mutation) {

@@ -75,14 +75,6 @@ func (c *mutationIndex) value(n *ast.Node) *ast.Node {
 		if b.OperatorToken.Kind == ast.KindCommaToken || b.OperatorToken.Kind == ast.KindEqualsToken {
 			ref = b.Right
 		}
-	case ast.KindConditionalExpression:
-		cond := n.AsConditionalExpression()
-		if v, ok := c.condition(cond.Condition); ok {
-			ref = cond.WhenFalse
-			if v {
-				ref = cond.WhenTrue
-			}
-		}
 	case ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:
 		if key := c.accessKey(n); key != nil {
 			ref = c.property(c.value(n.Expression()), key.Text())
@@ -94,11 +86,17 @@ func (c *mutationIndex) value(n *ast.Node) *ast.Node {
 // Destructuring reads each property once, even if the source later changes.
 func (c *mutationIndex) bind(d, ref *ast.Node) {
 	if ref == nil || c.isGlobal(ref, "undefined") {
+		if ast.IsParameterDeclaration(d) && d.Initializer() != nil {
+			c.visit(d.Initializer())
+		}
 		ref = c.value(d.Initializer())
 	}
 	c.refs[d] = ref
 	if ref == nil || !ast.IsBindingPattern(d.Name()) {
 		return
+	}
+	if ast.IsParameterDeclaration(d) {
+		c.visit(d.Name())
 	}
 	for i, item := range d.Name().Elements() {
 		if !ast.IsBindingElement(item) || item.AsBindingElement().DotDotDotToken != nil {

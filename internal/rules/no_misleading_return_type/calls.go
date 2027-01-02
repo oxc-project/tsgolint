@@ -94,7 +94,7 @@ func (c *mutationIndex) invoke(fn, receiver *ast.Node, args []*ast.Node) *ast.No
 		c.bind(p, elementAt(args, 0))
 		args = args[min(1, len(args)):]
 	}
-	fn.ForEachChild(c.visit)
+	c.visit(fn.Body())
 	v := c.value(functionExpression(fn, true))
 	// Repeated calls share the syntax node but allocate distinct objects.
 	if fields := c.fields(v, fn); fields != nil {
@@ -114,9 +114,8 @@ func (c *mutationIndex) invoke(fn, receiver *ast.Node, args []*ast.Node) *ast.No
 
 func (c *mutationIndex) call(node *ast.Node) *ast.Node {
 	tc := c.ctx.TypeChecker
-	c.visit(node.Expression())
 	expr := unwrap(node.Expression())
-	fn := c.value(expr)
+	fn := c.eval(node.Expression())
 	var obj, decl *ast.Node
 	if ast.IsAccessExpression(expr) {
 		obj = c.value(expr.Expression())
@@ -134,8 +133,8 @@ func (c *mutationIndex) call(node *ast.Node) *ast.Node {
 		}
 		args = append(args, c.value(arg))
 	}
-	if c.skipped(node) {
-		return nil
+	if len(args) == 1 && ast.IsCallExpression(node) && c.isGlobal(expr, "Boolean") && ast.IsBooleanLiteral(args[0]) {
+		return args[0]
 	}
 	if sig := tc.GetResolvedSignature(node); sig != nil {
 		decl = sig.Declaration()

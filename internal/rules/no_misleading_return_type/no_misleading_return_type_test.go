@@ -2025,6 +2025,11 @@ function read(flag: boolean): string | undefined {
 		"Reflect.set(keys, 'value', 'missing');",
 		"function set(k: typeof keys) { k.value = 'missing'; } set(keys);",
 		"function set(k: typeof keys, enabled: boolean) { if (enabled) k.value = 'missing'; } set(keys, true);",
+		"function set(k: typeof keys, flag: boolean) { const enabled = !flag; flag = true; if (enabled) k.value = 'missing'; } set(keys, false);",
+		"function set(k: typeof keys, flag: boolean) { if (flag !== (flag = false)) k.value = 'missing'; } set(keys, true);",
+		"function set(k: typeof keys, flag: boolean, enabled = !flag) { if (enabled) k.value = 'missing'; } set(keys, true); set(keys, false);",
+		"function set(k: typeof keys, n: number) { n++; if (n > 0) k.value = 'missing'; } set(keys, 0);",
+		"function set(k: typeof keys, flag: boolean) { for (let i = 0; i < 2; i++) { if (flag) k.value = 'missing'; flag = true; } } set(keys, false);",
 		"function set(k = keys) { k.value = 'missing'; } set();",
 		"function set(k: typeof keys) { arguments[0].value = 'missing'; } set.apply(null, [keys]);",
 		"const structuredClone = (k: typeof keys) => k; structuredClone(keys).value = 'missing';",
@@ -2245,6 +2250,8 @@ function afterReassignment(): string | undefined {
 		lookupError("function set(this: typeof keys, k: typeof keys) { this.value = 'missing'; } const run = set.bind({ value: 'id' }); run(keys); run(keys);"),
 		lookupError("[{ value: 'id' }, keys].map(k => ({ k }))[0].k.value = 'missing';"),
 		lookupError("const other = { value: 'missing' }; Object.assign(other, keys); Object.assign(keys, other);"),
+		lookupError("function set(k: typeof keys, enabled: boolean) { if (Boolean(enabled)) return; k.value = 'missing'; } set(keys, true);"),
+		lookupError("function set(k: typeof keys, n: number) { n > 1 && (k.value = 'missing'); } set(keys, 0);"),
 	)
 	valid = append(valid,
 		rule_tester.ValidTestCase{Code: `declare const values: { '\ud83d': string; [key: string]: string };
