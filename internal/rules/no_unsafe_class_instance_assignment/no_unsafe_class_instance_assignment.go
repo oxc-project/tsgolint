@@ -53,6 +53,19 @@ func getClassTarget(t *checker.Type) *checker.Type {
 	return nil
 }
 
+// isSameClass also matches the separate class type that `import * as` creates for an `export =` class.
+func isSameClass(a *checker.Type, b *checker.Type) bool {
+	if a == b {
+		return true
+	}
+	if a == nil || b == nil {
+		return false
+	}
+	aSymbol := checker.Type_symbol(a)
+	bSymbol := checker.Type_symbol(b)
+	return aSymbol != nil && bSymbol != nil && aSymbol.ValueDeclaration != nil && aSymbol.ValueDeclaration == bSymbol.ValueDeclaration
+}
+
 func (c *classInstanceChecker) getNominalClass(t *checker.Type) *checker.Type {
 	var found *checker.Type
 	utils.MatchesTypeOrBaseType(c.typeChecker, t, func(candidate *checker.Type) bool {
@@ -123,7 +136,7 @@ func (c *classInstanceChecker) isInstanceOf(source *checker.Type, classType *che
 			return true
 		}
 		if utils.MatchesTypeOrBaseType(c.typeChecker, part, func(t *checker.Type) bool {
-			return getClassTarget(t) == classTarget
+			return isSameClass(getClassTarget(t), classTarget)
 		}) {
 			return true
 		}
